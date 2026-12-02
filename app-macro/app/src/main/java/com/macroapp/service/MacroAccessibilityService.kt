@@ -24,13 +24,16 @@ import com.macroapp.MainActivity
 import com.macroapp.R
 import com.macroapp.data.MacroRepository
 import com.macroapp.engine.GestureRecorder
+import com.macroapp.engine.Getevent
 import com.macroapp.engine.MacroAction
 import com.macroapp.engine.MacroConfig
 import com.macroapp.engine.Point
+import com.macroapp.engine.RawTouch
 import com.macroapp.engine.ResolvedAction
 import com.macroapp.engine.ResolvedStroke
 import com.macroapp.engine.Scheduler
 import com.macroapp.engine.Step
+import com.macroapp.engine.TouchDevice
 import com.macroapp.engine.resolveExact
 import com.macroapp.service.PanelColors.BEIGE
 import com.macroapp.service.PanelColors.CREAM
@@ -38,6 +41,9 @@ import com.macroapp.service.PanelColors.GOLD
 import com.macroapp.service.PanelColors.NAVY
 import com.macroapp.service.PanelColors.NAVY_LIGHT
 import com.macroapp.service.PanelColors.RED
+import com.macroapp.shell.ShizukuBridge
+import com.macroapp.shell.ShizukuStatus
+import com.macroapp.shell.TouchStream
 import com.macroapp.ui.screenSizePx
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -97,6 +103,7 @@ class MacroAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         windowManager = getSystemService(WindowManager::class.java)
         repo = MacroRepository.get(this)
+        ShizukuBridge.init(this)
         ContextCompat.registerReceiver(
             this, receiver,
             IntentFilter().apply {
@@ -218,7 +225,7 @@ class MacroAccessibilityService : AccessibilityService() {
                     )
                 } else {
                     p.render(
-                        "Grabando", "${state.gestures} gestos", "recording",
+                        if (state.simultaneous) "Grabando (simultáneo)" else "Grabando", "${state.gestures} gestos", "recording",
                         listOf(button(R.drawable.ic_pause, BEIGE, NAVY, "Pausar grabación") { pauseRecording() }, finish, closeButton),
                     )
                 }
@@ -458,11 +465,122 @@ class MacroAccessibilityService : AccessibilityService() {
 
     private fun startRecording(m: PanelMode.Record) {
         replayJob?.cancel()
+        stopTouchStream()
         recorder = GestureRecorder(startedAtMs = SystemClock.uptimeMillis())
-        overlay = RecordingOverlay(this, windowManager, touchSink).also { it.show() }
+        ShizukuBridge.refresh()
+        val simultaneous = ShizukuBridge.status.value == ShizukuStatus.READY
+        overlay = RecordingOverlay(this, windowManager, touchSink, passive = simultaneous).also { it.show() }
         panel?.bringToFront() // el panel debe quedar encima de la capa de grabación
-        DiagLog.add("grabación iniciada")
-        setState(PanelState.Recording(m.macroId, m.macroName, 0))
+        DiagLog.add("grabación iniciada (" + (if (simultaneous) "simultánea con Shizuku" else "con capa") + ")")
+        setState(PanelState.Recording(m.macroId, m.macroName, 0, simultaneous = simultaneous))
+        if (simultaneous) startTouchStream()
+    }
+
+    // ------------------------------------------- grabación simultánea (Shizuku + getevent)
+
+    private var streamJob: Job? = null
+    private val streamFingers = HashSet<Int>()
+    private val streamLast = HashMap<Int, Point>()
+    private var streamIgnoring = false
+
+    private fun startTouchStream() {
+        streamFingers.clear()
+        streamLast.clear()
+        streamIgnoring = false
+        val job = scope.launch {
+            val device = runCatching { TouchStream.findDevice() }
+                .onFailure { DiagLog.add("Shizuku: error al buscar la pantalla táctil: ${it.message}") }
+                .getOrNull()
+            if (device == null) {
+                fallBackToOverlay("no se encontró la pantalla táctil")
+                return@launch
+            }
+            DiagLog.add("pantalla táctil: \"${device.name}\" ${device.path}, X ${device.x.min}..${device.x.max}, Y ${device.y.min}..${device.y.max}")
+            val reason = try {
+                TouchStream.read(device) { events -> scope.launch { onRawTouches(device, events) } }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                "error: ${e.message}"
+            }
+            DiagLog.add("lectura de la pantalla táctil terminada: $reason")
+            if (streamJob === coroutineContext[Job]) fallBackToOverlay(reason)
+        }
+        streamJob = job
+    }
+
+    private fun stopTouchStream() {
+        val job = streamJob ?: return
+        streamJob = null
+        job.cancel()
+        ShizukuBridge.stopAll() // termina getevent para que la lectura se cierre
+    }
+
+    /** Si Shizuku falla a mitad de la grabación, se sigue grabando con la capa normal. */
+    private fun fallBackToOverlay(reason: String) {
+        val st = MacroController.state.value as? PanelState.Recording ?: return
+        if (!st.simultaneous || recorder == null) return
+        streamJob = null
+        DiagLog.add("se cambia a grabación con capa: $reason")
+        toast("Grabación simultánea no disponible ($reason). Se sigue grabando con la capa.")
+        overlay?.hide()
+        overlay = RecordingOverlay(this, windowManager, touchSink).also { if (!st.paused) it.show() }
+        panel?.bringToFront()
+        setState(st.copy(simultaneous = false))
+    }
+
+    private fun onRawTouches(device: TouchDevice, events: List<RawTouch>) {
+        val rec = recorder ?: return
+        val st = MacroController.state.value as? PanelState.Recording ?: return
+        if (!st.simultaneous) return
+        @Suppress("DEPRECATION")
+        val rotation = windowManager.defaultDisplay.rotation
+        val (w, h) = screenSizePx(this)
+        val (nw, nh) = if (rotation % 2 == 1) h to w else w to h
+        fun map(x: Int, y: Int) = Getevent.toScreen(device, x, y, nw, nh, rotation)
+        val ov = overlay
+        for (e in events) when (e) {
+            is RawTouch.Down -> {
+                val p = map(e.x, e.y)
+                if (streamFingers.isEmpty()) {
+                    // Los toques sobre el panel (Terminar, Pausa…) no se graban.
+                    streamIgnoring = panel?.boundsOnScreen()?.contains(p.x.toInt(), p.y.toInt()) == true
+                }
+                streamFingers += e.id
+                streamLast[e.id] = p
+                if (!streamIgnoring) {
+                    rec.pointerDown(e.id, e.timeMs, p)
+                    ov?.trailDown(e.id, p.x, p.y)
+                }
+            }
+            is RawTouch.Move -> {
+                val p = map(e.x, e.y)
+                streamLast[e.id] = p
+                if (!streamIgnoring) {
+                    rec.pointerMove(e.id, e.timeMs, p)
+                    ov?.trailMove(e.id, p.x, p.y)
+                }
+            }
+            is RawTouch.Up -> {
+                streamFingers -= e.id
+                val p = streamLast.remove(e.id)
+                if (!streamIgnoring && p != null) {
+                    ov?.trailUp(e.id)
+                    if (rec.pointerUp(e.id, e.timeMs, p) != null) {
+                        (MacroController.state.value as? PanelState.Recording)?.let {
+                            setState(it.copy(gestures = rec.steps.size))
+                        }
+                    }
+                }
+                if (streamFingers.isEmpty()) streamIgnoring = false
+            }
+            RawTouch.Cancel -> {
+                rec.cancel()
+                streamFingers.clear()
+                streamLast.clear()
+                streamIgnoring = false
+            }
+        }
     }
 
     /**
@@ -549,6 +667,7 @@ class MacroAccessibilityService : AccessibilityService() {
         val target = mode as? PanelMode.Record
         recorder = null
         replayJob?.cancel()
+        stopTouchStream()
         overlay?.hide()
         overlay = null
         val steps = rec.steps

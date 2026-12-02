@@ -37,6 +37,11 @@ class RecordingOverlay(
     context: Context,
     private val windowManager: WindowManager,
     private val sink: TouchSink,
+    /**
+     * Modo simultáneo (Shizuku): la capa no recibe toques, todo llega directo a la app y
+     * el servicio dibuja el rastro con [trailDown], [trailMove] y [trailUp].
+     */
+    private val passive: Boolean = false,
 ) {
     private val dp = context.resources.displayMetrics.density
 
@@ -50,6 +55,7 @@ class RecordingOverlay(
         PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
+        if (passive) flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
@@ -92,8 +98,21 @@ class RecordingOverlay(
         frame.setStroke((4 * dp).toInt(), color)
         labelBg.setColor(color)
         label.setTextColor(if (replaying) PanelColors.NAVY else PanelColors.CREAM)
-        label.text = if (replaying) "Pasando el gesto a la app · espera" else "Grabando · toca y desliza"
+        label.text = when {
+            passive -> "Grabando · usa la app con normalidad"
+            replaying -> "Pasando el gesto a la app · espera"
+            else -> "Grabando · toca y desliza"
+        }
     }
+
+    /** Rastro de un dedo leído directo de la pantalla táctil (coordenadas de pantalla). */
+    fun trailDown(id: Int, x: Float, y: Float) = trails.down(id, x - originX(), y - originY())
+    fun trailMove(id: Int, x: Float, y: Float) = trails.move(id, x - originX(), y - originY())
+    fun trailUp(id: Int) = trails.up(id)
+
+    private val loc = IntArray(2)
+    private fun originX(): Float { view.getLocationOnScreen(loc); return loc[0].toFloat() }
+    private fun originY(): Float { view.getLocationOnScreen(loc); return loc[1].toFloat() }
 
     private var shown = false
 
@@ -170,6 +189,7 @@ private class TrailView(context: Context, private val dp: Float) : View(context)
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PanelColors.NAVY }
     private val paths = LinkedHashMap<Int, android.graphics.Path>()
     private val last = HashMap<Int, PointF>()
+    private val fingers = HashSet<Int>()
     private val clear = Runnable {
         paths.clear()
         last.clear()
@@ -178,27 +198,40 @@ private class TrailView(context: Context, private val dp: Float) : View(context)
 
     fun onTouch(e: MotionEvent) {
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                removeCallbacks(clear)
-                paths.clear()
-                last.clear()
-                start(e, e.actionIndex)
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN ->
+                down(e.getPointerId(e.actionIndex), e.getX(e.actionIndex), e.getY(e.actionIndex))
+            MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) move(e.getPointerId(i), e.getX(i), e.getY(i))
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> up(e.getPointerId(e.actionIndex))
+            MotionEvent.ACTION_CANCEL -> {
+                fingers.clear()
+                postDelayed(clear, 700)
             }
-            MotionEvent.ACTION_POINTER_DOWN -> start(e, e.actionIndex)
-            MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) {
-                val id = e.getPointerId(i)
-                paths[id]?.lineTo(e.getX(i), e.getY(i))
-                last[id] = PointF(e.getX(i), e.getY(i))
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> postDelayed(clear, 700)
         }
+    }
+
+    fun down(id: Int, x: Float, y: Float) {
+        if (fingers.isEmpty()) {
+            removeCallbacks(clear)
+            paths.clear()
+            last.clear()
+        }
+        fingers += id
+        paths[id] = android.graphics.Path().apply { moveTo(x, y) }
+        last[id] = PointF(x, y)
         invalidate()
     }
 
-    private fun start(e: MotionEvent, i: Int) {
-        val id = e.getPointerId(i)
-        paths[id] = android.graphics.Path().apply { moveTo(e.getX(i), e.getY(i)) }
-        last[id] = PointF(e.getX(i), e.getY(i))
+    fun move(id: Int, x: Float, y: Float) {
+        val path = paths[id] ?: return
+        path.lineTo(x, y)
+        last[id] = PointF(x, y)
+        invalidate()
+    }
+
+    fun up(id: Int) {
+        fingers -= id
+        if (fingers.isEmpty()) postDelayed(clear, 700)
+        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {

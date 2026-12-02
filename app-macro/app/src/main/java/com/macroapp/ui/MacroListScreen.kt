@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.macroapp.R
+import com.macroapp.shell.ShizukuBridge
+import com.macroapp.shell.ShizukuStatus
 import com.macroapp.data.MacroRepository
 import com.macroapp.engine.IntervalConfig
 import com.macroapp.engine.MacroConfig
@@ -145,6 +149,7 @@ fun MacroListScreen(
         ) {
             if (!connected) item { AccessibilityCard() }
             item { NotificationPermissionRow() }
+            item { ShizukuRow() }
             if (panel != PanelState.Hidden) item { PanelActiveCard(panel) }
             if (macros.isEmpty()) {
                 item { EmptyState(onRecord = { create(PlaybackMode.SEQUENCE) }, onRandom = { create(PlaybackMode.RANDOM) }) }
@@ -383,6 +388,54 @@ private fun NotificationPermissionRow() {
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Permitir") }
+        }
+    }
+}
+
+/** Estado de Shizuku (grabación simultánea) y el paso que falta para activarla. */
+@Composable
+private fun ShizukuRow() {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { ShizukuBridge.init(context) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        ShizukuBridge.refresh()
+        onPauseOrDispose { }
+    }
+    val status by ShizukuBridge.status.collectAsStateWithLifecycle()
+
+    fun openStore() {
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${ShizukuBridge.PACKAGE}"))
+        val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/"))
+        runCatching { context.startActivity(market) }.onFailure { runCatching { context.startActivity(web) } }
+    }
+
+    val (text, action) = when (status) {
+        ShizukuStatus.READY -> "Grabación simultánea activa (Shizuku)" to null
+        ShizukuStatus.NOT_INSTALLED -> "Grabación simultánea: instala Shizuku" to ("Instalar" to ::openStore)
+        ShizukuStatus.OUTDATED -> "Grabación simultánea: actualiza Shizuku" to ("Actualizar" to ::openStore)
+        ShizukuStatus.NOT_RUNNING -> "Shizuku está detenido: ábrelo e inícialo" to ("Abrir" to {
+            context.packageManager.getLaunchIntentForPackage(ShizukuBridge.PACKAGE)?.let { context.startActivity(it) }
+            Unit
+        })
+        ShizukuStatus.NO_PERMISSION -> "Da permiso a App Macro en Shizuku" to ("Permitir" to { ShizukuBridge.requestPermission() })
+    }
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+    ) {
+        Row(
+            Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppIcon(
+                if (status == ShizukuStatus.READY) R.drawable.ic_check else R.drawable.ic_record,
+                null,
+                tint = MaterialTheme.colorScheme.secondary,
+                size = 20.dp,
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            action?.let { (label, onClick) -> TextButton(onClick = onClick) { Text(label) } }
         }
     }
 }

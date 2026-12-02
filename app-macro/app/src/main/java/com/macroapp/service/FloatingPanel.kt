@@ -140,6 +140,14 @@ class FloatingPanel(
         show()
     }
 
+    /** Zona de la pantalla que ocupa el panel (para no grabar los toques sobre él). */
+    fun boundsOnScreen(): android.graphics.Rect? {
+        if (!shown || !root.isAttachedToWindow) return null
+        val loc = IntArray(2)
+        root.getLocationOnScreen(loc)
+        return android.graphics.Rect(loc[0], loc[1], loc[0] + root.width, loc[1] + root.height)
+    }
+
     /**
      * Actualiza textos y botones. Los botones solo se reconstruyen si cambia [key], para no
      * interrumpir un toque en curso cuando el contador se actualiza muchas veces por segundo.

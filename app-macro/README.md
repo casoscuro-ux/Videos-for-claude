@@ -43,6 +43,18 @@ Las versiones nuevas se instalan encima de la anterior y se conservan tus macros
 
 En el editor tocas un paso para cambiar su espera o borrarlo, y lo reordenas con las flechas.
 
+### Grabación simultánea (Shizuku, opcional)
+Con Shizuku, tus toques llegan a la app **al instante y con normalidad** mientras App Macro solo los anota. Sin Shizuku se usa la grabación con capa (el gesto llega a la app un instante después).
+
+Requiere Android 11 o más nuevo. Una sola vez:
+1. Instala **Shizuku** (botón **Instalar** en App Macro, o desde Google Play).
+2. Abre Shizuku y elige **Iniciar mediante depuración inalámbrica**. Sigue sus pasos: activa *Opciones de desarrollador* (toca 7 veces "Número de compilación") y *Depuración inalámbrica*, y empareja con el código que muestra Shizuku en la notificación.
+3. Vuelve a App Macro y pulsa **Permitir** en la fila de Shizuku.
+
+Tras **cada reinicio del celular** hay que abrir Shizuku y pulsar **Iniciar** otra vez (ya no hace falta emparejar).
+
+Cuando está activa, la fila dice "Grabación simultánea activa (Shizuku)" y el panel muestra "Grabando (simultáneo)". Los toques sobre el panel flotante no se graban. El rastro dorado debe quedar justo bajo tu dedo; si aparece corrido o en espejo, avísame y copia el registro de diagnóstico.
+
 ### Variación aleatoria
 Cada macro tiene dos variaciones:
 - **Tiempo (±%):** cuánto varía la espera entre acciones.
@@ -63,7 +75,7 @@ Las macros nuevas empiezan con ±15 % y ±8 px.
 
 ## Limitaciones
 - Algunas apps (bancos, juegos con anti-trampas) bloquean o ignoran los toques automáticos. Usar macros en juegos en línea puede ir contra sus reglas.
-- **Al grabar, el gesto llega a la app un instante después** de levantar el dedo (unos 30 ms más lo que dure el gesto). Android no deja que una app vea un toque y a la vez lo deje pasar (salvo con root o Shizuku). Si tocas mientras el marco está dorado, ese toque llega a la app pero no se graba y puede cortar el gesto anterior.
+- **Al grabar, el gesto llega a la app un instante después** de levantar el dedo (unos 30 ms más lo que dure el gesto). Android no deja que una app vea un toque y a la vez lo deje pasar (salvo con root o con la grabación simultánea de Shizuku, ver arriba). Si tocas mientras el marco está dorado, ese toque llega a la app pero no se graba y puede cortar el gesto anterior.
 - Si algo falla, en la app abre el menú de tres puntos, toca **Copiar registro de diagnóstico** y pégalo en tu mensaje.
 - Android permite como máximo 10 dedos y 60 segundos por gesto.
 - La app no "ve" la pantalla: no reacciona a lo que aparece, solo toca donde se le indica.

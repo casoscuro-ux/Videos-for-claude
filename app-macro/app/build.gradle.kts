@@ -14,8 +14,8 @@ android {
         applicationId = "com.macroapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5"
+        versionCode = 6
+        versionName = "0.6"
     }
 
     // Llave de depuración fija (contraseña pública "android", no es un secreto):
@@ -43,6 +43,7 @@ android {
 
     buildFeatures {
         compose = true
+        aidl = true // servicio de Shizuku (grabación simultánea)
     }
 
     // Capturas de pantalla en la JVM (Robolectric): ./gradlew :app:testDebugUnitTest
@@ -76,6 +77,9 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
 
+    // Shizuku: leer la pantalla táctil sin interceptar los toques (grabación simultánea).
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
