@@ -1,9 +1,15 @@
 package com.macroapp.engine
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import java.util.UUID
+
 /** Punto en la pantalla, en píxeles. */
+@Serializable
 data class Point(val x: Float, val y: Float)
 
 /** Rectángulo de la pantalla, en píxeles. */
+@Serializable
 data class Area(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     init {
         require(right >= left) { "right ($right) debe ser >= left ($left)" }
@@ -18,8 +24,10 @@ data class Area(val left: Float, val top: Float, val right: Float, val bottom: F
  * Cada cuánto se dispara un evento.
  *
  * El retraso real es [baseMs] ± [jitterPercent] %, elegido al azar en cada ciclo,
- * para que los toques no sean perfectamente regulares.
+ * para que los toques no sean perfectamente regulares. En modo secuencia solo se
+ * usa [jitterPercent], aplicado a los retrasos grabados.
  */
+@Serializable
 data class IntervalConfig(val baseMs: Long, val jitterPercent: Int = 0) {
     init {
         require(baseMs in MIN_DELAY_MS..MAX_DELAY_MS) {
@@ -31,10 +39,10 @@ data class IntervalConfig(val baseMs: Long, val jitterPercent: Int = 0) {
     }
 
     /** Retraso mínimo posible con este jitter. */
-    val minDelayMs: Long get() = maxOf(MIN_DELAY_MS, baseMs - baseMs * jitterPercent / 100)
+    val minDelayMs: Long get() = jitterRange(baseMs, jitterPercent).first
 
     /** Retraso máximo posible con este jitter. */
-    val maxDelayMs: Long get() = baseMs + baseMs * jitterPercent / 100
+    val maxDelayMs: Long get() = jitterRange(baseMs, jitterPercent).last
 
     companion object {
         /** Piso de seguridad: nunca más de 20 eventos por segundo. */
@@ -42,41 +50,79 @@ data class IntervalConfig(val baseMs: Long, val jitterPercent: Int = 0) {
 
         /** Techo: una hora entre eventos. */
         const val MAX_DELAY_MS = 3_600_000L
+
+        /** Rango [base ± pct %], nunca por debajo de [MIN_DELAY_MS]. */
+        fun jitterRange(baseMs: Long, jitterPercent: Int): LongRange {
+            val delta = baseMs * jitterPercent / 100
+            val max = maxOf(MIN_DELAY_MS, baseMs + delta)
+            return maxOf(MIN_DELAY_MS, baseMs - delta)..max
+        }
     }
 }
 
 /**
- * Una acción que la macro puede elegir en cada ciclo.
+ * Una acción que la macro puede ejecutar.
  *
- * [weight] es la probabilidad relativa: con pesos 3 y 1, la primera sale ~75 % de las veces.
- * Peso 0 desactiva la acción sin borrarla.
+ * [weight] solo se usa en modo aleatorio y es la probabilidad relativa: con pesos 3 y 1,
+ * la primera sale ~75 % de las veces. Peso 0 desactiva la acción sin borrarla.
  */
+@Serializable
 sealed interface MacroAction {
     val weight: Int
 
-    /** Toque en un punto fijo. */
+    /**
+     * Toque en un punto. Con [durationMs] largo (ej. 800) es una pulsación prolongada.
+     * [jitterPx] mueve el punto al azar hasta esa distancia en cada eje.
+     */
+    @Serializable
+    @SerialName("tap")
     data class Tap(
         val point: Point,
         val durationMs: Long = DEFAULT_TAP_MS,
+        val jitterPx: Float = 0f,
         override val weight: Int = 1,
-    ) : MacroAction
+    ) : MacroAction {
+        init {
+            requireGestureDuration(durationMs)
+            require(jitterPx >= 0f) { "jitterPx no puede ser negativo" }
+        }
+    }
 
     /** Toque en un punto al azar dentro de [area]. */
+    @Serializable
+    @SerialName("tapInArea")
     data class TapInArea(
         val area: Area,
         val durationMs: Long = DEFAULT_TAP_MS,
         override val weight: Int = 1,
-    ) : MacroAction
+    ) : MacroAction {
+        init {
+            requireGestureDuration(durationMs)
+        }
+    }
 
-    /** Deslizamiento de [from] a [to]. */
+    /**
+     * Deslizamiento de [from] a [to] (para desplazar listas, pasar páginas, etc.).
+     * [jitterPx] mueve el inicio y el final al azar hasta esa distancia en cada eje.
+     */
+    @Serializable
+    @SerialName("swipe")
     data class Swipe(
         val from: Point,
         val to: Point,
-        val durationMs: Long = 300,
+        val durationMs: Long = DEFAULT_SWIPE_MS,
+        val jitterPx: Float = 0f,
         override val weight: Int = 1,
-    ) : MacroAction
+    ) : MacroAction {
+        init {
+            requireGestureDuration(durationMs)
+            require(jitterPx >= 0f) { "jitterPx no puede ser negativo" }
+        }
+    }
 
     /** Pausa extra de duración aleatoria entre [minMs] y [maxMs], sin tocar nada. */
+    @Serializable
+    @SerialName("pause")
     data class Pause(
         val minMs: Long,
         val maxMs: Long,
@@ -89,18 +135,73 @@ sealed interface MacroAction {
 
     companion object {
         const val DEFAULT_TAP_MS = 50L
+        const val DEFAULT_SWIPE_MS = 300L
+
+        /** Límite de Android para un gesto (GestureDescription.getMaxGestureDuration). */
+        const val MAX_GESTURE_MS = 60_000L
+
+        private fun requireGestureDuration(ms: Long) =
+            require(ms in 1..MAX_GESTURE_MS) { "La duración del gesto debe estar entre 1 y $MAX_GESTURE_MS ms (recibido $ms)" }
     }
 }
 
-/** Configuración completa de una macro. */
+/** Cómo se eligen las acciones. */
+@Serializable
+enum class PlaybackMode {
+    /** Cada [IntervalConfig.baseMs] ± jitter se elige una acción al azar según su peso. */
+    RANDOM,
+
+    /** Se reproducen los pasos en orden (por ejemplo, una grabación), con sus propios retrasos. */
+    SEQUENCE,
+}
+
+/** Paso de una secuencia: esperar [delayMs] y luego ejecutar [action]. */
+@Serializable
+data class SequenceStep(val delayMs: Long, val action: MacroAction) {
+    init {
+        require(delayMs >= 0) { "delayMs no puede ser negativo" }
+    }
+}
+
+/**
+ * Configuración completa de una macro.
+ *
+ * Se permite guardar macros incompletas (borradores); [problems] dice qué falta para
+ * poder reproducirla.
+ */
+@Serializable
 data class MacroConfig(
+    val id: String = UUID.randomUUID().toString(),
     val name: String,
-    val interval: IntervalConfig,
-    val actions: List<MacroAction>,
+    val mode: PlaybackMode = PlaybackMode.RANDOM,
+    val interval: IntervalConfig = IntervalConfig(1000),
+    /** Acciones del modo aleatorio. */
+    val actions: List<MacroAction> = emptyList(),
+    /** Pasos del modo secuencia. */
+    val steps: List<SequenceStep> = emptyList(),
+    /** 0 = sin fin. Aleatorio: cantidad de eventos. Secuencia: cantidad de vueltas completas. */
+    val repeat: Int = 0,
 ) {
     init {
-        require(actions.isNotEmpty()) { "La macro necesita al menos una acción" }
-        require(actions.all { it.weight >= 0 }) { "Los pesos no pueden ser negativos" }
-        require(actions.any { it.weight > 0 }) { "Al menos una acción debe tener peso mayor que 0" }
+        require(repeat >= 0) { "repeat no puede ser negativo" }
     }
+
+    /** Motivos por los que no se puede reproducir; vacío si está lista. */
+    fun problems(): List<String> = buildList {
+        when (mode) {
+            PlaybackMode.RANDOM -> {
+                if (actions.isEmpty()) add("Agrega al menos una acción")
+                else if (actions.none { it.weight > 0 }) add("Al menos una acción debe tener probabilidad mayor que 0")
+            }
+            PlaybackMode.SEQUENCE -> {
+                if (steps.isEmpty()) add("Graba o agrega al menos un paso")
+                else if (steps.all { it.action is MacroAction.Pause }) add("La secuencia necesita al menos un toque o deslizamiento")
+            }
+        }
+        if (mode == PlaybackMode.RANDOM && actions.isNotEmpty() && actions.filter { it.weight > 0 }.all { it is MacroAction.Pause }) {
+            add("Las acciones activas son solo pausas: agrega un toque o deslizamiento")
+        }
+    }
+
+    val isPlayable: Boolean get() = problems().isEmpty()
 }

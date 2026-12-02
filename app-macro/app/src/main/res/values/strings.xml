@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">App Macro</string>
+    <string name="accessibility_label">App Macro: toques automáticos</string>
+    <string name="accessibility_description">Permite que App Macro toque y deslice en la pantalla por ti, y que grabe tus toques para repetirlos. No lee el contenido de la pantalla ni de otras apps.</string>
+</resources>

@@ -1,9 +1,11 @@
 package com.macroapp.engine
 
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RandomSchedulerTest {
@@ -13,7 +15,8 @@ class RandomSchedulerTest {
     private fun config(
         interval: IntervalConfig = IntervalConfig(1000, 20),
         vararg actions: MacroAction = arrayOf(MacroAction.Tap(center)),
-    ) = MacroConfig("prueba", interval, actions.toList())
+        repeat: Int = 0,
+    ) = MacroConfig(name = "prueba", interval = interval, actions = actions.toList(), repeat = repeat)
 
     @Test
     fun `sin jitter el retraso es exactamente el base`() {
@@ -68,12 +71,23 @@ class RandomSchedulerTest {
     }
 
     @Test
+    fun `toque con jitter en pixeles queda cerca del punto`() {
+        val s = RandomScheduler(config(actions = arrayOf(MacroAction.Tap(center, jitterPx = 15f))), Random(9))
+        val points = List(5_000) { (s.nextAction() as ResolvedAction.Tap).point }
+        assertTrue(points.all { abs(it.x - center.x) <= 15f && abs(it.y - center.y) <= 15f })
+        assertTrue(points.distinct().size > 100, "el jitter no varía el punto")
+    }
+
+    @Test
     fun `pausa aleatoria queda dentro de su rango`() {
-        val s = RandomScheduler(config(actions = arrayOf(MacroAction.Pause(2000, 5000))), Random(7))
-        repeat(5_000) {
-            val wait = s.nextAction() as ResolvedAction.Wait
-            assertTrue(wait.durationMs in 2000..5000, "pausa ${wait.durationMs}")
-        }
+        // Una macro solo de pausas no es reproducible, así que se combina con un toque poco probable.
+        val s = RandomScheduler(
+            config(actions = arrayOf(MacroAction.Pause(2000, 5000, weight = 1000), MacroAction.Tap(center))),
+            Random(7),
+        )
+        val waits = List(5_000) { s.nextAction() }.filterIsInstance<ResolvedAction.Wait>()
+        assertTrue(waits.size > 4_000)
+        assertTrue(waits.all { it.durationMs in 2000..5000 })
     }
 
     @Test
@@ -81,6 +95,17 @@ class RandomSchedulerTest {
         val swipe = MacroAction.Swipe(Point(0f, 0f), Point(0f, 800f), durationMs = 400)
         val s = RandomScheduler(config(actions = arrayOf(swipe)), Random(8))
         assertEquals(ResolvedAction.Swipe(Point(0f, 0f), Point(0f, 800f), 400), s.nextAction())
+    }
+
+    @Test
+    fun `swipe con jitter mueve inicio y final dentro del margen`() {
+        val swipe = MacroAction.Swipe(Point(540f, 1600f), Point(540f, 600f), jitterPx = 30f)
+        val s = RandomScheduler(config(actions = arrayOf(swipe)), Random(10))
+        repeat(2_000) {
+            val r = s.nextAction() as ResolvedAction.Swipe
+            assertTrue(abs(r.from.x - 540f) <= 30f && abs(r.from.y - 1600f) <= 30f)
+            assertTrue(abs(r.to.x - 540f) <= 30f && abs(r.to.y - 600f) <= 30f)
+        }
     }
 
     @Test
@@ -96,17 +121,34 @@ class RandomSchedulerTest {
     }
 
     @Test
+    fun `repeat limita la cantidad de eventos`() {
+        val s = Scheduler.create(config(repeat = 3), Random(11))
+        repeat(3) { assertTrue(s.next() != null) }
+        assertNull(s.next())
+    }
+
+    @Test
     fun `configuraciones invalidas se rechazan`() {
         assertFailsWith<IllegalArgumentException> { IntervalConfig(10) }
         assertFailsWith<IllegalArgumentException> { IntervalConfig(1000, 101) }
-        assertFailsWith<IllegalArgumentException> { MacroConfig("x", IntervalConfig(1000), emptyList()) }
-        assertFailsWith<IllegalArgumentException> {
-            MacroConfig("x", IntervalConfig(1000), listOf(MacroAction.Tap(center, weight = 0)))
-        }
-        assertFailsWith<IllegalArgumentException> {
-            MacroConfig("x", IntervalConfig(1000), listOf(MacroAction.Tap(center, weight = -1)))
-        }
         assertFailsWith<IllegalArgumentException> { MacroAction.Pause(500, 100) }
+        assertFailsWith<IllegalArgumentException> { MacroAction.Tap(center, durationMs = 0) }
         assertFailsWith<IllegalArgumentException> { Area(10f, 0f, 5f, 0f) }
+        assertFailsWith<IllegalArgumentException> { config(repeat = -1) }
+    }
+
+    @Test
+    fun `macros incompletas se pueden guardar pero no reproducir`() {
+        val empty = MacroConfig(name = "x")
+        assertTrue(empty.problems().isNotEmpty())
+        assertFailsWith<IllegalArgumentException> { Scheduler.create(empty) }
+
+        val allOff = config(actions = arrayOf(MacroAction.Tap(center, weight = 0)))
+        assertTrue(!allOff.isPlayable)
+
+        val onlyPauses = config(actions = arrayOf(MacroAction.Pause(10, 20)))
+        assertTrue(!onlyPauses.isPlayable)
+
+        assertTrue(config().isPlayable)
     }
 }
