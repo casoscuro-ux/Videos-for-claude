@@ -57,8 +57,8 @@ Así parece un dedo real. Las macros nuevas empiezan con ±15 % y ±8 px.
 1. Pulsa **▶ Usar** y abre la app donde quieres usarla.
 2. En el panel flotante:
    - **▶** empieza;
-   - **■** pausa;
-   - **✕** cierra el panel y vuelve a la app.
+   - **❚❚** pausa;
+   - **✕** cierra el panel (te quedas en la app donde estás).
 3. Arrastra el panel desde **⠿** si tapa algo. La macro también toca el panel si está debajo.
 4. Mientras el panel está visible, la pantalla no se apaga.
 
