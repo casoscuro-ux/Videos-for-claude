@@ -1,318 +1,299 @@
+# Skill Videos Animados 2D para Claude Free
+
+> Paquete convertido desde el ZIP. Incluye las instrucciones principales y la guía visual de referencia.
+
+## LEEME
+
+Skill Videos Animados 2D para Claude Free
+
+Contenido:
+- videos-animados-2d/SKILL.md: instrucciones principales.
+- videos-animados-2d/references/estilo-visual.md: guía de estilo visual predeterminado.
+
+Esta versión elimina la dependencia del kit Node/Three.js/Chromium/FFmpeg incluido en la versión anterior. Claude debe comprobar qué herramientas de ejecución tiene disponibles y no prometer MP4 si no puede generarlo y verificarlo.
+
+Créditos:
+- Autor: MRS (reescritura y adaptación casi total de la skill).
+- Basada en una versión original de aiTrends.
+
+---
+
 ---
 name: videos-animados-2d
 description: >
-  Convierte una voz en off y su guion en un video animado 2D explicativo en estilo
-  "Paper Cutout vibrante": recortes de papel con un contorno blanco grueso alrededor de
-  cada objeto, paleta saturada, escenas densas en detalle, personajes construidos con
-  cuidado, cámara 2D con parallax y montaje sincronizado con la voz. Funciona con las
-  herramientas que el entorno tenga (Remotion/SVG, Canvas o Python + Pillow) y nunca
-  promete un MP4 que no haya generado y verificado.
+  Convierte una voz en off y su guion adjuntos en un video animado 2D explicativo,
+  con personajes consistentes, escenarios, gráficos, movimiento de cámara y montaje
+  sincronizado. Diseñada para las herramientas disponibles en Claude Free: ejecución
+  de código, creación de archivos y Artifacts. No depende de Claude Motion, Claude Code,
+  generadores de video de pago ni de un kit externo preinstalado.
 metadata:
-  version: "0.6.0"
+  version: "0.5.0-claude-free"
   author: MRS
-  credits: Autor y adaptación por MRS · basada en una versión original de aiTrends · revisión 0.6 con guía de estilo, cámara y animación ampliadas
+  credits: Autor y adaptación para Claude Free por MRS · basada en una versión original de aiTrends
 ---
 
-# Videos Animados 2D — Paper Cutout vibrante
+# Videos Animados 2D — motor compatible con Claude Free
 
-## 1. Objetivo
+## Objetivo
 
-Crear un video animado 2D completo a partir de **la voz en off y su guion**. Debe parecer una pieza de animación profesional de divulgación, no una presentación. Cada toma ilustra lo que se narra, con continuidad de personajes, escenarios, luz, paleta y movimiento.
+Crear un video animado 2D completo a partir de dos adjuntos del usuario: **la voz en off y el guion correspondiente**. El resultado debe parecer una pieza animada explicativa, no una presentación de diapositivas. Cada toma debe representar lo que se narra, con continuidad de personajes, escenarios, iluminación, composición y movimiento.
 
-El usuario no organiza archivos ni instala nada: Claude se encarga del proyecto y entrega el archivo final.
+El usuario no debe crear carpetas, mover archivos, escribir rutas, instalar programas ni preparar proyectos. Claude organiza los archivos y el código internamente mediante su entorno de ejecución y creación de archivos.
 
-**Referencia de estilo:** el video de referencia del repositorio (`Videos Claude/Referencia_estilo.mp4`). Se toma de él la paleta, la densidad de escenas, el lenguaje de cámara, los gráficos y el ritmo. **No se copian** sus personajes, mascotas, logotipos, textos ni composiciones concretas.
+## Herramientas permitidas y límites reales
 
-## 2. Herramientas y honestidad técnica
+Diseña el motor para las capacidades gratuitas de Claude:
+- **Ejecución de código y creación de archivos** para procesar adjuntos, generar imágenes, código y archivos finales.
+- **Artifacts** para mostrar una vista previa interactiva o una animación HTML independiente cuando aporte valor.
+- **HTML5 Canvas** como motor principal de dibujo y animación 2D.
+- **SVG** para figuras vectoriales, diagramas, iconos geométricos, gráficos y texto nítido.
+- **CSS y JavaScript** para movimiento, interpolación, transiciones, cámara y composición.
+- **Python** para analizar audio, generar cuadros, ensamblar y verificar el video cuando las bibliotecas y utilidades estén disponibles.
 
-1. Comprueba qué hay disponible antes de planificar. Revisa Node + Remotion, Chromium o Playwright, FFmpeg/FFprobe, Python con Pillow/NumPy y alguna herramienta de transcripción (por ejemplo, faster-whisper).
-2. Elige el motor en este orden:
-   - **Remotion + SVG** si existe. Da vectores nítidos, filtros SVG para el contorno y transiciones.
-   - **Canvas/HTML** renderizado cuadro a cuadro.
-   - **Python + Pillow** generando cuadros y FFmpeg para ensamblarlos.
-3. La animación es **determinista**: todo depende del número de cuadro. No uses `Math.random()` ni relojes; usa un hash con semilla.
-4. **No afirmes que existe un MP4 que no se ha verificado.** Tras el render, comprueba con ffprobe la resolución, los fps, la duración (mayor que la del audio) y que haya pista de audio. Comprueba también con `blackdetect` que no haya cuadros negros. Si no se puede producir MP4, entrega la mejor alternativa real y explícalo.
-5. Si el render de un navegador no tiene red, descarga las fuentes y cárgalas como archivos locales.
+No presupongas que Claude Free incluye Claude Motion: esa función no está disponible en el plan gratuito. Tampoco presupongas acceso a Claude Code, APIs de video, modelos de generación de video, Adobe, After Effects, Blender, Node, Playwright, Chromium o FFmpeg. Comprueba las herramientas disponibles antes de depender de ellas.
 
-## 3. Idioma
+**No afirmes que se generó un MP4 si no existe y no se ha verificado.** Si el entorno no puede codificar MP4, entrega la mejor alternativa real que sí haya podido producir: primero WebM si existe un método compatible; después una animación HTML/Artifact reproducible y los recursos necesarios. Explica claramente la limitación, sin fingir que un Artifact equivale a un MP4 descargable.
+
+## Idioma
 
 - Habla con el usuario en español.
-- Todo texto visible en el video va en español, con tildes, ñ y signos de apertura. Se exceptúan los nombres propios y las citas literales en otro idioma.
-- El código y los nombres de archivo pueden ir en inglés.
+- Todo texto visible en el video debe estar en español, salvo nombres propios o términos que deban conservarse.
+- Conserva tildes, ñ y signos de apertura.
+- Los nombres de archivos, variables, funciones y código pueden ir en inglés.
 
-## 4. Preguntas (un solo mensaje, solo lo que falte)
+## Flujo de conversación y preguntas
 
-1. **Formato:** horizontal 16:9 o vertical 9:16.
-2. **Subtítulos:** sí o no.
-3. **Audio adicional:** ninguno, solo ambiente, o música y efectos. Solo se añade si se puede generar con calidad; si no, se entrega solo la voz y se dice.
+No elimines las preguntas de configuración. Pregunta lo que realmente pueda cambiar el resultado y no esté indicado en los adjuntos o mensajes previos. Agrupa las preguntas esenciales en un solo mensaje breve, permitiendo que el usuario responda parcialmente.
 
-El estilo **no se pregunta**: es el de esta skill, salvo que el usuario pida otro. No preguntes por la duración: la marca la voz.
+Después de recibir los dos adjuntos, revisa primero si el usuario ya indicó sus preferencias. Si faltan, pregunta solo por estas decisiones:
+1. **Formato:** horizontal 16:9 (YouTube) o vertical 9:16 (Shorts/TikTok/Reels).
+2. **Estilo visual:** stickman cinematográfico, cartoon vectorial, minimalista/infográfico u otro estilo descrito por el usuario.
+3. **Subtítulos:** activados o desactivados.
+4. **Audio adicional:** música y efectos, solo música, o ninguno.
 
-Valores por defecto:
-- 16:9;
-- sin subtítulos;
-- sin audio extra.
+No preguntes por duración si la voz ya determina la duración. No preguntes por preferencias ya expresadas. Si el usuario responde parcialmente, utiliza valores predeterminados solo para lo que falte: 16:9, estilo stickman cinematográfico, subtítulos desactivados y sin música ni efectos adicionales. El audio original siempre se conserva.
 
-## 5. Reglas fundamentales
+Si falta uno de los dos archivos, solicita únicamente el que falta. Si hay varios audios o guiones y no se puede identificar la pareja correcta, pregunta cuál corresponde a cuál.
 
-1. **La voz no se altera.** No se reescriben, añaden, quitan ni reordenan palabras.
-2. **Fidelidad al guion.**
-   - Ningún texto ni gráfico afirma algo que la narración no diga: ni cifras extra, ni edades, ni resultados, ni nombres de terceros.
-   - Si se representa a alguien no nombrado, va sin nombre.
-3. **Continuidad.** Mismos personajes, ropa, proporciones, paleta por escenario y dirección de pantalla entre cortes.
-4. **Animación real.** Ningún plano es una imagen fija con zoom. Siempre hay acción del sujeto más vida ambiental.
-5. **Vista previa antes de producir.** Primero se generan los fotogramas clave (*style frames*) y una hoja de contacto, se inspeccionan y se corrigen.
-6. **Sin fade-in al inicio ni fade-out al final.** La acción empieza en el cuadro 0.
-7. El video dura **entre 1 y 2 s más que el audio**, y el último plano sigue en movimiento hasta el final.
+## Reglas fundamentales
 
-## 6. Recepción y sincronía
+1. **Entrada por adjuntos:** utiliza directamente el audio y el guion adjuntos. No solicites carpetas, rutas ni ZIP de proyecto.
+2. **No alteres la voz:** no reescribas, agregues, elimines ni cambies el orden de las palabras narradas. El video ilustra la narración existente.
+3. **Fidelidad al guion:** no inventes escenas que contradigan lo narrado. Las metáforas visuales deben ser claras y coherentes.
+4. **Continuidad:** conserva diseño, proporciones, ropa, colores, rasgos, iluminación y ubicación de los personajes entre tomas.
+5. **Animación real:** evita limitarte a imágenes estáticas con zoom. Cada toma debe incluir acciones, cambios de pose, movimiento de cámara, elementos ambientales o gráficos animados.
+6. **Primero vista previa:** genera una muestra representativa, inspecciónala y corrige antes de producir todos los cuadros.
+7. **Preguntas con criterio:** pregunta antes de decisiones creativas importantes cuando falte información; no interrumpas por detalles menores.
+8. **Honestidad técnica:** comprueba qué herramientas existen. No inventes instalaciones, renders, exportaciones ni archivos.
 
-1. Lee el guion completo y obtén la duración y el formato del audio.
-2. **Transcribe con tiempos por palabra** (por ejemplo, faster-whisper con `word_timestamps`, usando el guion como `initial_prompt`). Si la transcripción difiere en contenido del guion, detente y avisa.
-3. Alinea las palabras del guion con las de la transcripción (por ejemplo, con `difflib`). Así se conserva la ortografía del guion y se toman los tiempos del audio. Las cifras partidas ("14", ",5") se reparten dentro del tramo emparejado.
-4. Define cada plano por la **frase con la que empieza**, no por segundos a ojo. Dentro del plano, los eventos visuales (aparición de una cifra, un gesto) se disparan con la palabra exacta, 2–4 cuadros antes para que el ojo llegue a tiempo.
+## Etapa 1 — Recepción y comprobación
 
-## 7. Biblia visual: estilo Paper Cutout vibrante
+- Lee el guion completo.
+- Comprueba que el audio se pueda abrir y reproducir.
+- Obtén su duración, frecuencia de muestreo, canales y formato con las bibliotecas disponibles.
+- Compara audio y guion mediante transcripción si existe una herramienta local disponible. Si no, no inventes una coincidencia exacta: utiliza el guion como base y estima los tiempos con duración, longitud de frases y pausas detectables.
+- Si la transcripción difiere sustancialmente del guion, detente y explica el problema. No corrijas la narración por tu cuenta.
+- Crea un identificador interno a partir del título o nombre del audio. Los archivos y carpetas de trabajo son internos.
 
-### 7.1 Construcción de los recortes
+## Etapa 2 — Comprobación del entorno gratuito
 
-- Cada **objeto físico** (un personaje entero, una mesa, una lámpara, un edificio) es un grupo de piezas de papel.
-- **Contorno blanco grueso alrededor del objeto completo**, no de cada pieza:
-  - Las piezas internas (ojos, botones, pliegues, sombras) **no llevan contorno propio**; se separan por color o valor.
-  - Grosor orientativo a 1080 px de lado corto: 7–9 px en objetos principales, 5–6 px en objetos medianos y 3–4 px en objetos pequeños o lejanos. El grosor escala con el tamaño en pantalla.
-  - Color del contorno: blanco cálido (`#fff8ec`), nunca blanco puro sobre fondos claros. Sobre fondos muy claros se usa un contorno un tono más oscuro que el fondo.
-  - Si un objeto sostiene otro (una mano con una taza), cada uno lleva su contorno.
-- Bordes **ligeramente irregulares y angulosos**: polígonos con pequeñas variaciones, sin círculos ni curvas perfectas. Un círculo es un polígono de 10–16 lados con jitter.
-- **Boiling.** Los objetos quietos alternan 3 variaciones de sus vértices cada 3–4 cuadros, con una amplitud de 0,8–1,5 px. Es sutil; nunca un temblor.
-- **Sin grano, ruido ni texturas de papel.** El "papel" se lee por el contorno, los bordes y las sombras de recorte.
-- **Sombra de recorte.** Cada objeto proyecta una sombra suave desplazada (2–4 px, 25–35 % de opacidad) del color de sombra del escenario, nunca negra. Da la sensación de capas de papel superpuestas.
+Antes de diseñar el render, comprueba mediante ejecución de código:
+- Python disponible y versión.
+- Bibliotecas disponibles: Pillow, NumPy, imageio, OpenCV, MoviePy u otras equivalentes.
+- FFmpeg/FFprobe, si existen.
+- Posibilidad de generar y guardar archivos.
+- Posibilidad de crear un Artifact HTML si está disponible.
 
-Implementación en SVG (un filtro por grupo de objeto, no por pieza):
+No instales dependencias enormes ni intentes instalar aplicaciones de escritorio. Si se permite instalar paquetes Python desde fuentes aprobadas, instala únicamente lo mínimo indispensable y explica cualquier limitación. Prioriza las bibliotecas ya disponibles.
 
-```svg
-<filter id="contorno" x="-15%" y="-15%" width="130%" height="130%">
-  <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="dil"/>
-  <feFlood flood-color="#fff8ec"/>
-  <feComposite in2="dil" operator="in" result="borde"/>
-  <feDropShadow dx="3" dy="5" stdDeviation="3" flood-color="#2a1b6e" flood-opacity="0.3" result="sombra"/>
-  <feMerge><feMergeNode in="borde"/><feMergeNode in="SourceGraphic"/></feMerge>
-</filter>
-<g filter="url(#contorno)"> … todas las piezas del objeto sin stroke … </g>
-```
+El motor debe poder funcionar con un camino básico de **Python + Pillow + secuencia de cuadros**. Canvas/SVG/HTML se usa para prototipos, composición vectorial o vista previa cuando el entorno lo permita. No hagas que todo el proceso dependa de que un Artifact pueda exportar video.
 
-El `radius` es la mitad del grosor deseado.
+## Etapa 3 — Desglose narrativo y storyboard
 
-### 7.2 Paleta
+Divide la voz en tomas que sigan las frases, pausas, cambios de idea y énfasis. Como referencia, utiliza entre 12 y 22 tomas por minuto, ajustando según el ritmo. No cambies de plano arbitrariamente en cada palabra.
 
-- **Saturada y luminosa**, con armonías claras. Nunca negro puro: el tono más oscuro es un índigo o violeta profundo.
-- **Sombras con desplazamiento de tono.** Las sombras no oscurecen hacia el gris: giran hacia el azul o el violeta y ganan saturación. Las luces giran hacia el amarillo o el blanco cálido.
-- Cada material tiene 3 valores: luz, base y sombra. Se añade una **luz de contorno** (*rim light*) en el borde que mira a la fuente de luz.
-- Regla 60-30-10 por plano: 60 % color de ambiente, 30 % secundario, 10 % acento. El acento recae sobre el punto focal.
-- Contraste de valor: el sujeto principal es el elemento con más contraste del cuadro y el fondo está más apagado.
+Prepara internamente:
+- **Biblia visual:** resumen del aspecto del video, paleta, iluminación, texturas y reglas de continuidad.
+- **Ficha de personajes:** nombre/rol, silueta, proporciones, ropa, color distintivo, rasgos y expresiones.
+- **Ficha de escenarios:** distribución, objetos importantes, luz principal, hora y ambiente.
+- **Storyboard:** tiempo de inicio y fin, frase narrada, encuadre, acción, movimiento de cámara, elementos gráficos y transición.
 
-Paletas base (se ajustan por escena, pero cada escenario conserva la suya durante todo el video):
+El storyboard debe tener una acción concreta por toma. Alterna planos generales, medios, primeros planos, detalles, diagramas, comparaciones y visualizaciones de datos. Los cambios de escena deben responder al contenido, no a una plantilla rígida.
 
-| Ambiente | Fondo | Medios | Sombras | Acentos |
-|---|---|---|---|---|
-| Exterior de día | cielo `#3fc7f5`→`#a6ecff` | verdes `#17c25a` `#0e9e6e` `#b8f23a` | `#2a48c9` `#5a2bb8` | `#ff3d6e` `#ffd23f` |
-| Interior cálido | `#ff9f1c` `#ffc23c` | `#ff4f81` `#3ad1e8` `#7b4dff` | `#c4560f` `#8a2f6b` | `#ffffff` `#2bd47a` |
-| Noche / espacio | `#0b0f3d` `#1b1f8a` | `#3a2fd1` `#5b6cff` | `#070a2a` | `#ffe14d` `#ff6ad5` `#4df0ff` |
-| Peligro / clímax | `#3a0a6b` | `#ff2a4f` `#ff7a1a` | `#1d0640` | `#ffe600` `#ffffff` |
-| Datos / gráficos | `#ffd400` o `#1d1fa8` liso | barras `#1e9bff` `#ff3d6e` | — | etiqueta `#ff2f5b` con texto blanco |
+Comparte al usuario un resumen corto del enfoque visual y formula una pregunta adicional solo si hay una decisión creativa importante sin resolver. Continúa con los valores elegidos o predeterminados.
 
-### 7.3 Luz y volumen (2.5D sobre base 2D)
+## Etapa 4 — Diseño del motor 2D
 
-- Una **luz principal por escena**, con dirección clara y coherente en todos los objetos.
-- El volumen se sugiere con **capas planas**: una pieza de sombra desplazada hacia el lado opuesto a la luz, un brillo en el lado iluminado y un fino borde de luz de contorno. Nunca con degradados 3D realistas.
-- **Las luces pertenecen a su fuente.** Un halo, un cono o un reflejo se dibujan dentro del grupo del objeto que los emite y se mueven con él.
-- Luz emitida (lámparas, pantallas, fuego): halo radial en modo *screen* o *add*, más un tinte de color sobre los objetos cercanos.
-- **Contacto con el suelo:** todo lo apoyado tiene sombra de contacto (una elipse achatada oscura y difusa bajo los pies o las patas). Nada flota salvo lo que vuela de verdad.
+### Arquitectura principal
 
-### 7.4 Personajes
+Construye una escena reproducible con coordenadas lógicas independientes de la resolución final. Utiliza una estructura por toma y funciones reutilizables:
+- `drawBackground()` para fondos y profundidad.
+- `drawCharacter()` para personajes y poses.
+- `drawProp()` para objetos.
+- `drawDiagram()` para explicaciones científicas.
+- `drawText()` para títulos, cifras y etiquetas.
+- `drawParticles()` para polvo, lluvia, destellos u otros elementos ambientales.
+- `drawCamera()` o una transformación global para paneos, zoom y seguimiento.
+- `renderFrame(time)` para dibujar el estado exacto de la escena en un instante.
 
-Antes de producir se crea una **ficha por personaje**: vistas de frente, 3/4, perfil y espalda; paleta; expresiones; y proporciones con medidas.
+La animación debe ser determinista: el estado visual se calcula a partir del tiempo `t`, no del tiempo real transcurrido. Evita animaciones basadas exclusivamente en `setInterval` o en el reloj del sistema, porque dificultan renderizar cuadros exactos.
 
-- **Lenguaje de formas.** Siluetas simples y reconocibles a 64 px. Formas redondeadas para personajes amables, angulosas para tensión, cuadradas para estabilidad.
-- **Proporciones caricaturescas.** La cabeza mide entre 1/3 y 1/4 de la altura. Manos y pies algo grandes y ojos grandes con brillo. El cuello y la cintura se marcan con forma, no con líneas.
-- **Vista 3/4 por defecto.** El perfil puro solo se usa para acciones de lado (caminar, empujar). El frente se reserva para hablar a cámara o reaccionar.
-- **Cara expresiva:**
-  - ojos con esclerótica, pupila y brillo;
-  - cejas independientes, que llevan la mayor parte de la emoción;
-  - bocas por fonema simple: cerrada, abierta, O, E y sonrisa;
-  - parpadeo cada 2–5 s, con variación.
-- **Diseño completo:**
-  - piernas, pies y calzado siempre;
-  - ropa con capas (cuello, puños, bolsillos, costuras);
-  - pelo en 2 tonos con mechones grandes;
-  - al menos un accesorio que identifique al personaje (gafas, reloj, bufanda).
-- **Color identificativo.** Cada personaje recurrente tiene un color propio que no se repite en otros personajes ni cambia entre planos.
-- **Sentado:** siempre hay silla o superficie, las rodillas flexionadas y los pies apoyados.
-- **Rig:**
-  - jerarquía cadera → torso → cuello → cabeza; hombro → codo → muñeca; cadera → rodilla → tobillo;
-  - articulaciones tapadas por la ropa (mangas y perneras) para que no se vean "bisagras";
-  - la ropa **se deforma con la pose**: pliegues en codos y rodillas, faldas y abrigos que siguen la cadera y tela que cae con la gravedad.
-- **Personas reales:** se caricaturizan de forma respetuosa con 2–3 rasgos reconocibles (peinado, gafas, prenda habitual), sin exagerar rasgos étnicos.
+### Personajes
 
-### 7.5 Escenas llenas
+- Utiliza figuras vectoriales simples y expresivas. Para el estilo stickman, cabeza circular, cuerpo y extremidades con trazos gruesos y redondeados.
+- Distingue a cada personaje con un único color de ropa o accesorio, mantenido durante todo el video.
+- Usa poses claras: caminar, correr, señalar, sentarse, mirar, sorprenderse, preocuparse, celebrar y otras que pida la escena.
+- Anima brazos, piernas, cabeza y torso con interpolaciones suaves.
+- No cambies la cara, ropa o proporciones entre tomas sin una razón narrativa.
+- Las expresiones deben cambiar en momentos concretos del diálogo o narración.
 
-Ningún plano debe verse vacío. Mínimos por plano:
+### Escenarios y cámara
 
-- **4 capas de profundidad:** cielo o fondo lejano, fondo medio, plano principal y primer plano parcial (ramas, cables, siluetas, una esquina de mueble que entra por el borde).
-- **5 o más elementos de ambientación que cuenten la historia del lugar.** En un laboratorio: matraces, notas, enchufes, cables, tazas. En una ciudad: carteles, antenas, ventanas iluminadas.
-- **2 o más elementos animados en bucle** además del sujeto: humo, pájaros, hojas, luces que parpadean, agua, vapor, monitores, polvo en un haz de luz.
-- **Ninguna superficie lisa ocupa más del ~25 % del cuadro.** Las paredes llevan juntas, carteles, estanterías o patrones; los suelos, tablas, baldosas o hierba con matas; los cielos, nubes por capas.
-- **Microdetalles:** tornillos, costuras, grietas, reflejos de ventana, etiquetas en los objetos.
-- **Perspectiva coherente.** Un único horizonte por escenario, con la escala de objetos y personajes acorde a su distancia. Para mapas, procesos y comparativas de cantidad se puede usar **vista isométrica** (ángulos de 30°).
-- La densidad no debe tapar el foco: el detalle es más apagado y con menos contraste que el sujeto, y deja aire alrededor de la acción.
-- **Elementos desconocidos.** Si una escena pide un lugar, máquina, objeto o vehículo real, se investiga su forma (fotos, planos, referencias) y se dibuja reconocible. Nada de siluetas genéricas.
+- Construye escenarios con capas: fondo, elementos lejanos, arquitectura, objetos, personajes y primer plano.
+- Simula profundidad mediante escala, desenfoque si está disponible, contraste y movimiento parallax.
+- Cada toma debe tener al menos un movimiento intencional: paneo, acercamiento, alejamiento, seguimiento, inclinación suave o cámara fija justificada por el momento.
+- Usa iluminación, sombras, gradientes y partículas con moderación para reforzar la atmósfera.
+- Mantén la dirección de movimiento y las posiciones relativas de los personajes entre cortes consecutivos.
 
-### 7.6 Texto en pantalla y gráficos
+### Gráficos explicativos
 
-- Las etiquetas van en una píldora o cinta de color acento (por ejemplo rojo `#ff2f5b`) con texto blanco en sans geométrica gruesa. Las fechas van en una tarjeta.
-- Las cifras aparecen con la palabra que las nombra. Los contadores suben con *ease-out* y las barras crecen desde la base.
-- Hay una sola idea por pantalla. Los mapas son simplificados, con continentes por piezas y los países clave resaltados.
-- **Recorte circular (lupa o burbuja):** un círculo con contorno grueso muestra el detalle de algo sin cambiar de plano.
-- Cantidades grandes se muestran con iconos apilados (1 icono = N unidades, con la leyenda en una esquina).
+- Los números y datos importantes deben aparecer sincronizados con la frase correspondiente.
+- Usa diagramas, barras comparativas, líneas de tiempo, medidores, mapas esquemáticos y etiquetas breves.
+- No llenes la pantalla de texto. Prioriza una idea visual clara por toma.
+- Las explicaciones abstractas deben convertirse en analogías visuales sencillas.
 
-### 7.7 Subtítulos (si se piden)
+## Etapa 5 — Prueba visual
 
-- **Una palabra por subtítulo**, en la zona inferior y con tamaño discreto:
-  - 9:16: 44–54 px a 1080 de ancho, unos 300 px por encima del borde inferior (fuera de la interfaz de la plataforma).
-  - 16:9: 40–48 px, a unos 90 px del borde inferior.
-- Llevan contorno o sombra oscura para leerse sobre cualquier fondo. No copies el estilo de subtítulos de las referencias.
-- El texto sale del **guion** (con su ortografía) y el tiempo, del audio. Cada palabra se muestra desde su inicio hasta la siguiente, o hasta 0,5 s después de terminar si hay pausa. Las comillas y la puntuación final se eliminan.
+Crea una muestra que incluya, como mínimo:
+- Una toma general con personajes.
+- Una acción con movimiento visible.
+- Un primer plano emocional.
+- Un gráfico o diagrama.
+- Una transición entre dos escenas.
 
-## 8. Cámara 2D (base 2D, sin 3D)
+Inspecciona la muestra. Comprueba legibilidad, continuidad, proporciones, recortes, velocidad de movimiento y sincronía aproximada con la voz. Corrige antes de generar el video entero.
 
-Todo plano se construye con capas y una cámara virtual: desplazamiento x/y, zoom y rotación. Cada capa se mueve según su **factor de profundidad** (parallax):
+Si es útil y posible, crea un Artifact HTML/CSS/JS con la vista previa o el storyboard interactivo. El Artifact es una herramienta de revisión, no un sustituto automático del archivo de video final.
 
-| Capa | Factor |
-|---|---|
-| Cielo, astros | 0–0,1 |
-| Fondo lejano (montañas, skyline) | 0,2–0,4 |
-| Fondo medio (edificios, paredes) | 0,5–0,8 |
-| Plano principal (personajes) | 1 |
-| Primer plano (ramas, siluetas, polvo) | 1,2–1,6 |
+## Etapa 6 — Renderizado y exportación
 
-### 8.1 Encuadres
+1. Calcula la cantidad de cuadros según duración y FPS. Usa 24 o 30 FPS, según el movimiento y los recursos disponibles.
+2. Renderiza los cuadros a la resolución solicitada. Si la memoria o el tiempo son limitados, renderiza a una resolución menor y escala con cuidado.
+3. Conserva el audio original sin modificar la narración. Si se solicitó música o efectos, mézclalos por debajo de la voz, sin taparla.
+4. Ensambla los cuadros y el audio en MP4 usando FFmpeg si está disponible. Si no, utiliza una alternativa instalada y comprobada.
+5. Verifica que el archivo se pueda abrir, que la duración coincida con la voz, que el audio esté presente y que no haya cuadros negros o faltantes.
+6. Si no es posible crear MP4, entrega un formato alternativo real que el entorno haya podido producir y explica cómo usarlo. No presentes código fuente como si fuera el video terminado.
 
-| Plano | Uso | Cómo en 2D |
-|---|---|---|
-| Gran plano general | Situar el lugar o la escala | Escenario completo, personajes pequeños, más capas de fondo |
-| Plano general / entero | Acción de cuerpo completo | Personaje de pies a cabeza con suelo visible |
-| Plano medio | Diálogo, gestos | De cintura arriba; el escenario recortado se completa |
-| Primer plano | Emoción, reacción | Cabeza y hombros; fondo simplificado y desenfocado |
-| Plano detalle / inserto | Objetos, manos, pantallas, pistas | Objeto dibujado a gran escala, no un zoom de la versión pequeña |
-| Plano americano / dos personajes | Relación entre dos | Dos personajes a la misma escala, con la línea de 180° respetada |
-| Sobre el hombro | Conversación, tensión | Espalda o hombro del primero en primer plano (capa 1,2) y el otro al fondo |
-| Subjetivo (POV) | Lo que ve un personaje | Lo que hay delante dibujado a escala grande, a veces con viñeta o marco |
-| Contrapicado / picado | Poder o vulnerabilidad | Perspectiva del decorado dibujada con el horizonte bajo o alto y el personaje redibujado en escorzo leve |
-| Cenital / vista de mapa | Recorridos, mecanismos | Planta del lugar; los objetos se ven desde arriba |
-| Isométrico | Procesos, cantidades, ciudades | Proyección a 30°; las cámaras solo hacen paneo y zoom |
-| Recorte circular / lupa | Detalle sin cortar | Círculo con contorno que contiene otra escena |
-| Pantalla dividida | Comparar dos lugares a la vez | Dos escenas recortadas con un separador decorado |
-| Plano a plano (match cut) | Unir ideas | La forma o posición del último cuadro coincide con el primero del siguiente |
+## Etapa 7 — Sonido
 
-### 8.2 Movimientos
+La voz adjunta es la pista principal y no debe alterarse. Música y efectos son opcionales y deben respetar las preferencias del usuario. Si no se solicitaron, no los añadas.
 
-- **Paneo:** desplazamiento horizontal o vertical (*tilt*) con parallax.
-- **Acercamiento o alejamiento** (*push-in* / *pull-out*): zoom con parallax; las capas cercanas crecen más que las lejanas.
-- **Travelling o seguimiento:** la cámara acompaña al personaje. Fondo y primer plano se desplazan a distinta velocidad y el personaje queda centrado.
-- **Grúa:** movimiento vertical amplio que revela algo, por ejemplo del suelo a la copa de un árbol o del cielo a la ciudad.
-- **Barrido rápido** (*whip pan*): paneo de 6–10 cuadros con estelas de desenfoque direccional. Sirve para cambiar de lugar.
-- **Zoom a través:** acercarse a una ventana, pantalla u ojo hasta llenar el cuadro, y salir por el otro lado a la nueva escena.
-- **Cambio de foco:** desenfoque gaussiano que pasa de una capa a otra.
-- **Órbita simulada:** las capas se desplazan en sentidos opuestos alrededor del sujeto.
-- **Sacudida:** solo en impactos; 4–8 cuadros con amplitud decreciente.
-- **Plano holandés:** rotación de 5–10° para tensión o desorientación.
-- **Cámara fija justificada:** permitida si dentro del cuadro hay mucha acción.
+Cuando se pidan:
+- Música instrumental discreta, coherente con la emoción y sin competir con la voz.
+- Efectos puntuales sincronizados con acciones visibles, sin saturar.
+- Ambientes suaves para dar continuidad entre escenas.
+- Evita reproducir canciones comerciales o música protegida.
 
-**Curvas:**
-- Toda la cámara usa *ease-in-out* (por ejemplo `bezier(0.45, 0, 0.25, 1)`). Solo los paneos continuos largos van a velocidad constante.
-- Un movimiento por plano, o dos encadenados como máximo.
-- La cámara nunca corta cabezas ni deja ver el borde del decorado: dibuja el escenario un 20–30 % más grande que el cuadro.
+Si el entorno no dispone de una herramienta de mezcla compatible, conserva el audio original y no finjas haber agregado capas sonoras.
 
-## 9. Principios de animación aplicados
+## Etapa 8 — Revisión final y entrega
 
-- **Timing en cuadros (30 fps):**
-  - aparición de un objeto 6–10 cuadros;
-  - gesto 8–14;
-  - paso de caminata 12–16 por paso;
-  - parpadeo 3–4;
-  - movimiento de cámara 30–90.
-- **Anticipación:** el personaje se carga hacia atrás 3–6 cuadros antes de un gesto grande.
-- **Sobrepaso y asentamiento:** las apariciones escalan 0 → 1,08 → 1 y los gestos sobrepasan un poco su pose final.
-- **Arcos:** manos, cabezas y objetos lanzados siguen trayectorias curvas, nunca rectas.
-- **Escalonado:** grupos de elementos (iconos, piezas, barras) entran con 2–4 cuadros de desfase entre ellos.
-- **Acción secundaria y superpuesta:** pelo, ropa, colas y antenas siguen el movimiento con retraso.
-- **Estirar y encoger leve:** máximo 10 % en saltos e impactos. El papel no es goma.
-- **Respiración y vida en reposo:** ningún personaje queda congelado; respira, parpadea y desplaza el peso.
-- **Caminata:** posiciones de contacto, paso, pase y elevación. **El pie de apoyo queda fijo al suelo** (sin patinar) y la cadera sube y baja.
-- **Contacto físico:** las manos tocan de verdad lo que agarran y los objetos apoyados no se hunden ni flotan.
-- **Pausas:** después de una revelación o cifra importante se deja respirar 8–15 cuadros antes de la siguiente acción.
+Revisa una muestra de cuadros repartidos por todo el video, además del inicio, los cambios de escena y el final. Comprueba:
+- El video sigue el guion y el orden de la narración.
+- Los personajes conservan su apariencia.
+- No hay objetos deformados, texto ilegible ni elementos fuera de cuadro.
+- El ritmo visual no es monótono.
+- La voz se escucha completa y sincronizada.
+- El archivo final existe y se puede abrir.
 
-## 10. Montaje y transiciones
+Adjunta el archivo final directamente en el chat cuando la plataforma lo permita. No entregues únicamente una ruta interna. Si también generaste una vista previa HTML o storyboard, puedes adjuntarlos como complemento.
 
-- **Ritmo:** de 12 a 22 planos por minuto. Cada plano dura entre 2 y 6 s y tiene una acción concreta. Los planos se alternan entre generales, medios, primeros planos, detalles y gráficos.
-- **Transiciones** (cada una con motivo):
-  - **Corte en acción:** se corta en mitad de un movimiento.
-  - **Corte por forma:** se casa la forma del final de un plano con el inicio del siguiente.
-  - **Zoom a través:** se entra por un objeto hasta llenar el cuadro.
-  - **Barrido rápido:** para cambiar de lugar.
-  - **Cortinilla con forma de la escena:** una ola, una nube o una pieza de papel que cruza el cuadro.
-  - **Revelado circular:** el siguiente plano se abre desde un círculo.
-  - **Fundido corto** (8–12 cuadros): solo para saltos de tiempo.
-  - **Flash blanco:** para impactos.
-- Prohibido el fundido a negro al inicio y al final.
-- La transición termina justo en la palabra que inicia el plano siguiente: el plano saliente se alarga lo que dure la transición.
+## Etapa 9 — Metadatos (solo si el usuario los solicita o forman parte del encargo)
 
-## 11. Formatos
+Puedes proponer títulos, descripción, capítulos, etiquetas y conceptos de miniatura. No generes miniaturas automáticamente si el usuario solo pidió el video. Las miniaturas deben mantener el estilo del video y tener una composición legible en tamaño pequeño.
 
-- **16:9:** permite planos abiertos, escenarios laterales y varios personajes.
-- **9:16:**
-  - planos medios y primeros planos, con los sujetos apilados verticalmente;
-  - acción en el tercio central;
-  - texto entre el 15 % y el 75 % de la altura;
-  - el 20 % inferior queda libre de elementos importantes (subtítulos e interfaz de la plataforma).
+## Criterios de calidad
 
-## 12. Flujo de producción
+- La animación debe explicar, no decorar.
+- La imagen cambia cuando cambia la idea, no solo porque transcurrieron dos segundos.
+- Cada escena debe tener un punto focal claro.
+- Alterna ritmo rápido y pausas visuales para que el espectador procese la información.
+- Evita repetir la misma composición en tomas consecutivas.
+- No uses personajes genéricos distintos en cada plano: reutiliza los mismos diseños.
+- No añadas diálogos, narración, música ni efectos que el usuario no haya pedido.
+- No prometas calidad, resolución, duración de render ni compatibilidad que no hayas verificado.
 
-1. **Recepción:** guion, audio, transcripción con tiempos, comparación y alineado.
-2. **Desglose:** lista de planos con frase de inicio, encuadre, acción, movimiento de cámara, elementos de ambientación, luz y transición.
-3. **Biblia:**
-   - paleta por escenario;
-   - fichas de personajes;
-   - fichas de escenarios (distribución, luz principal, hora);
-   - lista de objetos que hay que investigar.
-4. **Style frames:** 3–4 fotogramas finales de escenas distintas. Se inspeccionan con la lista de comprobación y se corrigen antes de seguir.
-5. **Construcción:** kit reutilizable (recortes con contorno, personaje con rig, cámara con capas, luces, tarjetas) y escenas por bloques.
-6. **Hojas de contacto por bloque:** 1–2 fotogramas por plano a 1/3 de escala, revisados y corregidos.
-7. **Render completo** con el audio original sin modificar. La música y los efectos solo van si se pidieron, y siempre por debajo de la voz.
-8. **Verificación técnica** (ffprobe y blackdetect) y **revisión visual final** sobre una muestra de cuadros de todo el video.
-9. **Entrega** del archivo en el chat, y del proyecto en el repositorio si existe (sin `node_modules`, builds ni renders pesados).
+---
 
-## 13. Lista de comprobación final
+# Guía visual: stickman cinematográfico 2D
 
-- [ ] MP4 con la orientación pedida, 30 fps, audio presente, sin cuadros negros.
-- [ ] Dura 1–2 s más que el audio, sin pantalla vacía al final, sin fade-in ni fade-out.
-- [ ] Subtítulos según lo pedido: una palabra, abajo, discretos, con la ortografía del guion y sincronizados.
-- [ ] Contorno blanco grueso alrededor de cada objeto completo, sin contornos en las piezas internas.
-- [ ] Paleta saturada con sombras de tono desplazado. Nada de negro puro ni grises apagados.
-- [ ] Ninguna escena vacía: 4 capas, ambientación que cuenta el lugar, 2 o más elementos vivos en bucle.
-- [ ] Personajes completos (con piernas), consistentes entre planos, ropa adaptada a la pose, sentados con apoyo.
-- [ ] Nada flota, nada atraviesa otro objeto y todo lo apoyado tiene sombra de contacto.
-- [ ] Luces ancladas a su fuente y dirección de luz coherente.
-- [ ] Cámara suavizada, sin cabezas cortadas ni bordes del decorado visibles. Parallax coherente.
-- [ ] Ningún texto o gráfico añade información que la narración no diga. Ortografía revisada.
-- [ ] Objetos y lugares reales reconocibles (investigados).
+Esta es la opción predeterminada, no una obligación si el usuario elige otro estilo.
 
-## 14. Evitar
+## Identidad visual
 
-- Diapositivas: imagen fija con zoom y texto encima.
-- Personajes rígidos, en perfil permanente, sin expresión o que cambian de diseño.
-- Paletas apagadas, marrones o grises dominantes, negro puro.
-- Contornos por pieza: convierten el dibujo en un rompecabezas.
-- Escenas con una pared lisa y un personaje en el centro.
-- Cámara que se mueve sin motivo o con movimiento lineal brusco.
-- Cifras, nombres o datos que la voz no menciona.
-- Copiar personajes, logotipos, mascotas o composiciones de las referencias.
+Figuras stickman de silueta oscura, cabeza circular y extremidades gruesas de puntas redondeadas. Cada personaje recurrente tiene una prenda o accesorio de un color distintivo. Los rostros son sencillos y expresivos. Los escenarios son vectoriales, con iluminación cinematográfica, sombras profundas, luces cálidas o frías y capas de profundidad.
+
+La sensación buscada es una película animada de figuras simples con dirección de fotografía cuidada. Evita el aspecto de presentación escolar o de diapositivas.
+
+## Personajes
+
+- Mantén la misma cabeza, cuerpo, grosor de línea y proporciones en todas las tomas.
+- Asigna un color distintivo a cada personaje recurrente y no lo cambies.
+- Usa expresiones legibles: neutral, alegría, sorpresa, miedo, preocupación, tristeza, determinación, confusión y asombro.
+- Anima las poses con movimientos pequeños y naturales incluso cuando el personaje está quieto.
+- En tomas de diálogo, mueve la boca solo al personaje que habla. El narrador en off no tiene que corresponder a un personaje visible.
+- Usa poses claras y siluetas reconocibles antes que detalles diminutos.
+
+## Escenarios y luz
+
+- Construye fondos con formas vectoriales, gradientes y geometría simple.
+- Usa una fuente principal de luz por escena: ventana, lámpara, pantalla, farol o reflectores.
+- Separa fondo, objetos, personajes y primer plano para crear paralaje.
+- Añade polvo, lluvia, brillos o partículas solo cuando ayuden a la atmósfera.
+- Mantén el fondo menos contrastado que el sujeto principal.
+- Evita fondos blancos planos, fotografías pegadas, clip-art y exceso de adornos.
+
+## Lenguaje de cámara
+
+Alterna estos encuadres según la narración:
+1. Plano general para presentar lugar y escala.
+2. Plano medio para acciones y relaciones.
+3. Sobre el hombro para conversaciones o tensión.
+4. Primer plano para emociones y revelaciones.
+5. Plano detalle para objetos, manos, pantallas y pistas.
+6. Vista superior para explicar recorridos o mecanismos.
+7. Congelado visual para un instante decisivo.
+8. Diagrama o gráfico para explicar datos científicos.
+
+Cada toma debe tener un movimiento intencional: acercamiento, paneo, seguimiento, alejamiento o movimiento de elementos dentro del encuadre. No apliques zoom automático a todas las tomas.
+
+## Ritmo y transiciones
+
+- Usa cortes directos como transición principal.
+- Reserva fundidos para cambios suaves, flashes para revelaciones y cortes a negro para saltos temporales.
+- Alterna tomas rápidas con pausas en momentos importantes.
+- Cambia de composición cuando cambia la idea narrada.
+- Evita mostrar la misma imagen durante demasiado tiempo si la narración introduce información nueva.
+
+## Gráficos
+
+- Los datos deben aparecer justo cuando se mencionan.
+- Prefiere cifras grandes, comparaciones simples, medidores, líneas de tiempo y diagramas.
+- Muestra una idea principal por pantalla.
+- Usa etiquetas cortas, unidades correctas y alto contraste.
+- No conviertas toda la narración en texto escrito.
+
+## Formato horizontal y vertical
+
+**16:9:** permite planos abiertos, escenarios laterales y varios personajes.
+
+**9:16:** prioriza planos medios y primeros planos; apila diagramas verticalmente; conserva rostros y textos en la zona central segura y deja espacio para la interfaz de la plataforma.
+
+## Evitar
+
+- Personajes que cambian de diseño o ropa entre planos.
+- Movimientos aleatorios o sin relación con la voz.
+- Texto excesivo, ilegible o con errores ortográficos.
+- Escenas estáticas usadas como relleno.
+- Cambios de cámara que contradicen la geografía de la escena.
+- Elementos visuales que prometen algo que la narración no explica.

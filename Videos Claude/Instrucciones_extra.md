@@ -4,7 +4,7 @@
 
 -   Entrega el resultado como video **MP4**.
 -   Estilo visual: **Paper Cutout vibrante** (definido en la skill
-    `Skill_VideosAnimados2D_Claude_Free.md`), sin grano ni textura de
+    `Skill Nueva (Usar como prioridad, solo si el usuario no especifica cual usar).md`), sin grano ni textura de
     ruido.
 -   Orientación y relación de aspecto: **\[EL USUARIO ESPECIFICA LA
     ORIENTACIÓN Y LA RELACIÓN DE ASPECTO\]**.
@@ -72,6 +72,10 @@
 -   Mantén un ritmo visual constante. Evita escenas estáticas o vacías:
     casi todos los elementos deben tener algún movimiento intencional,
     aunque sea sutil.
+-   La vista de cada objeto y personaje depende de la posición de la
+    cámara (3/4 solo cuando la cámara está a 3/4; caras laterales o
+    superiores según el movimiento). El contorno blanco siempre rodea
+    la silueta completa, sea cual sea la vista.
 -   Usa los planos y movimientos de cámara 2D descritos en la skill
     (generales, medios, primeros planos, detalle, sobre el hombro,
     picado y contrapicado, cenital, isométrico, recorte circular,
