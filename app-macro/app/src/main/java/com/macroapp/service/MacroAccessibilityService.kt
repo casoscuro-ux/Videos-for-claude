@@ -14,6 +14,7 @@ import android.content.pm.PackageManager
 import android.graphics.Path
 import android.os.Build
 import android.os.SystemClock
+import android.view.Choreographer
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
@@ -23,12 +24,14 @@ import com.macroapp.MainActivity
 import com.macroapp.R
 import com.macroapp.data.MacroRepository
 import com.macroapp.engine.GestureRecorder
+import com.macroapp.engine.MacroAction
 import com.macroapp.engine.MacroConfig
 import com.macroapp.engine.Point
 import com.macroapp.engine.ResolvedAction
 import com.macroapp.engine.ResolvedStroke
 import com.macroapp.engine.Scheduler
 import com.macroapp.engine.Step
+import com.macroapp.engine.resolveExact
 import com.macroapp.service.PanelColors.BEIGE
 import com.macroapp.service.PanelColors.CREAM
 import com.macroapp.service.PanelColors.GOLD
@@ -76,6 +79,10 @@ class MacroAccessibilityService : AccessibilityService() {
 
     // Grabación.
     private var recorder: GestureRecorder? = null
+    private var replayJob: Job? = null
+    private var replaying = false
+    private var injecting = false
+    private var injectedHitOverlay = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -267,6 +274,7 @@ class MacroAccessibilityService : AccessibilityService() {
             return
         }
         stopRun(updateState = false)
+        DiagLog.add("macro iniciada: ${macro.mode}, ${macro.actions.size + macro.steps.size} acciones")
         runMacro = macro
         scheduler = s
         pendingStep = null
@@ -305,6 +313,7 @@ class MacroAccessibilityService : AccessibilityService() {
     }
 
     private fun pauseRun() {
+        DiagLog.add("macro en pausa")
         val job = runJob ?: return
         val macro = runMacro ?: return
         runJob = null
@@ -323,6 +332,7 @@ class MacroAccessibilityService : AccessibilityService() {
 
     private fun stopRun(updateState: Boolean) {
         val wasRunning = runMacro != null
+        if (wasRunning) DiagLog.add("macro detenida")
         runJob?.cancel()
         runJob = null
         clearRun()
@@ -350,24 +360,41 @@ class MacroAccessibilityService : AccessibilityService() {
      * Devuelve `false` si Android lo rechazó o lo canceló (por ejemplo, porque tocaste la pantalla).
      */
     private suspend fun dispatch(strokes: List<ResolvedStroke>): Boolean {
-        val gesture = runCatching { buildGesture(strokes) }.getOrNull() ?: return false
         val expected = strokes.maxOf { it.startMs + it.durationMs }
+        val desc = "${strokes.size} dedo(s), ${strokes.sumOf { it.points.size }} puntos, $expected ms"
+        val gesture = runCatching { buildGesture(strokes) }.getOrElse {
+            DiagLog.add("gesto inválido ($desc): ${it.message}")
+            return false
+        }
+        val started = SystemClock.uptimeMillis()
         // Si Android nunca avisa que terminó, la macro no se queda colgada.
-        return withTimeoutOrNull(expected + DISPATCH_GRACE_MS) { awaitGesture(gesture) } ?: false
+        val result = withTimeoutOrNull(expected + DISPATCH_GRACE_MS) { awaitGesture(gesture) }
+        val took = SystemClock.uptimeMillis() - started
+        DiagLog.add(
+            "gesto $desc → " + when (result) {
+                null -> "SIN RESPUESTA tras $took ms"
+                GestureOutcome.COMPLETED -> "terminado en $took ms"
+                GestureOutcome.CANCELLED -> "CANCELADO por Android a los $took ms"
+                GestureOutcome.REJECTED -> "RECHAZADO por Android"
+            },
+        )
+        return result == GestureOutcome.COMPLETED
     }
 
-    private suspend fun awaitGesture(gesture: GestureDescription): Boolean {
+    private enum class GestureOutcome { COMPLETED, CANCELLED, REJECTED }
+
+    private suspend fun awaitGesture(gesture: GestureDescription): GestureOutcome {
         return suspendCancellableCoroutine { cont ->
             val callback = object : GestureResultCallback() {
                 override fun onCompleted(g: GestureDescription) {
-                    if (cont.isActive) cont.resume(true)
+                    if (cont.isActive) cont.resume(GestureOutcome.COMPLETED)
                 }
 
                 override fun onCancelled(g: GestureDescription) {
-                    if (cont.isActive) cont.resume(false)
+                    if (cont.isActive) cont.resume(GestureOutcome.CANCELLED)
                 }
             }
-            if (!dispatchGesture(gesture, callback, null) && cont.isActive) cont.resume(false)
+            if (!dispatchGesture(gesture, callback, null) && cont.isActive) cont.resume(GestureOutcome.REJECTED)
         }
     }
 
@@ -392,34 +419,96 @@ class MacroAccessibilityService : AccessibilityService() {
 
     // ---------------------------------------------------------------- grabar
 
-    /** Solo guarda los movimientos: la app de abajo no recibe nada mientras se graba. */
     private val touchSink = object : TouchSink {
         override fun down(pointerId: Int, timeMs: Long, p: Point) {
+            if (ignoreTouch("abajo")) return
             recorder?.pointerDown(pointerId, timeMs, p)
         }
 
         override fun move(pointerId: Int, timeMs: Long, p: Point) {
+            if (replaying) return
             recorder?.pointerMove(pointerId, timeMs, p)
         }
 
         override fun up(pointerId: Int, timeMs: Long, p: Point) {
+            if (replaying) return
             val rec = recorder ?: return
-            rec.pointerUp(pointerId, timeMs, p) ?: return
+            val action = rec.pointerUp(pointerId, timeMs, p) ?: return
             (MacroController.state.value as? PanelState.Recording)?.let {
                 setState(it.copy(gestures = rec.steps.size))
             }
+            replay(action)
         }
 
         override fun cancel() {
-            recorder?.cancel()
+            if (!replaying) recorder?.cancel()
         }
     }
 
+    /**
+     * Mientras se pasa un gesto a la app, lo que llegue a la capa no se graba. Si llega justo
+     * cuando se inyecta, es el propio gesto que chocó con la capa (se reintenta).
+     */
+    private fun ignoreTouch(what: String): Boolean {
+        if (!replaying) return false
+        if (injecting) injectedHitOverlay = true
+        DiagLog.add("toque ($what) durante el paso a la app: " + if (injecting) "era el gesto inyectado" else "ignorado")
+        return true
+    }
+
     private fun startRecording(m: PanelMode.Record) {
+        replayJob?.cancel()
         recorder = GestureRecorder(startedAtMs = SystemClock.uptimeMillis())
         overlay = RecordingOverlay(this, windowManager, touchSink).also { it.show() }
         panel?.bringToFront() // el panel debe quedar encima de la capa de grabación
+        DiagLog.add("grabación iniciada")
         setState(PanelState.Recording(m.macroId, m.macroName, 0))
+    }
+
+    /**
+     * Pasa a la app de abajo el gesto recién grabado, para que reaccione.
+     *
+     * Android no deja que un toque real atraviese la capa y a la vez se registre (salvo con root),
+     * así que se repite apenas se levanta el dedo: la capa se vuelve transparente a los toques,
+     * se espera 1 a 2 cuadros, se envía el gesto y, si aun así chocó con la capa, se repite una vez.
+     * El marco se pone dorado mientras tanto para indicar que hay que esperar.
+     */
+    private fun replay(action: MacroAction) {
+        val gesture = action.resolveExact() ?: return
+        replaying = true
+        overlay?.setReplaying(true)
+        replayJob = scope.launch {
+            try {
+                overlay?.setTouchable(false)
+                for (attempt in 1..2) {
+                    awaitFrames(2)
+                    injectedHitOverlay = false
+                    injecting = true
+                    perform(gesture)
+                    injecting = false
+                    if (!injectedHitOverlay) break
+                    DiagLog.add("el gesto chocó con la capa (intento $attempt)")
+                }
+            } finally {
+                injecting = false
+                overlay?.setTouchable(true)
+                overlay?.setReplaying(false)
+                replaying = false
+            }
+        }
+    }
+
+    /** Espera [n] cuadros de pantalla (con tope por si la pantalla no está dibujando). */
+    private suspend fun awaitFrames(n: Int) {
+        repeat(n) {
+            withTimeoutOrNull(FRAME_TIMEOUT_MS) {
+                suspendCancellableCoroutine { cont ->
+                    val cb = Choreographer.FrameCallback { if (cont.isActive) cont.resume(Unit) }
+                    Choreographer.getInstance().postFrameCallback(cb)
+                    cont.invokeOnCancellation { Choreographer.getInstance().removeFrameCallback(cb) }
+                }
+            }
+        }
     }
 
     /** Quita la capa para usar la app con normalidad; ese tiempo no cuenta como espera. */
@@ -427,6 +516,7 @@ class MacroAccessibilityService : AccessibilityService() {
         val rec = recorder ?: return
         val st = MacroController.state.value as? PanelState.Recording ?: return
         rec.pause(SystemClock.uptimeMillis())
+        replayJob?.cancel()
         overlay?.hide()
         setState(st.copy(paused = true))
     }
@@ -458,6 +548,7 @@ class MacroAccessibilityService : AccessibilityService() {
         val rec = recorder ?: return 0
         val target = mode as? PanelMode.Record
         recorder = null
+        replayJob?.cancel()
         overlay?.hide()
         overlay = null
         val steps = rec.steps
@@ -522,5 +613,6 @@ class MacroAccessibilityService : AccessibilityService() {
         const val CHANNEL_ID = "macro_activa"
         const val NOTIFICATION_ID = 1
         const val DISPATCH_GRACE_MS = 2_000L
+        const val FRAME_TIMEOUT_MS = 40L
     }
 }

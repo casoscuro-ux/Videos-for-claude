@@ -35,8 +35,10 @@ Las versiones nuevas se instalan encima de la anterior y se conservan tus macros
 ### Macro grabada
 1. Elige el modo **Grabada** y pulsa **Grabar**.
 2. La app se va al fondo y aparece un panel flotante. Abre la app donde quieres grabar.
-3. Pulsa el botón rojo de grabar en el panel. Toca, mantén y desliza, también con varios dedos: cada gesto se graba con su recorrido y sus tiempos, y su rastro se dibuja en pantalla.
-   Mientras grabas, la app de abajo **no recibe** tus toques: solo se guardan los movimientos. Si necesitas usarla (por ejemplo, para cambiar de pantalla), pulsa **pausa** en el panel, haz lo que necesites y pulsa **grabar** para seguir. El tiempo en pausa no cuenta como espera.
+3. Pulsa el botón rojo de grabar en el panel. Toca, mantén y desliza, también con varios dedos: cada gesto se guarda con sus coordenadas, su recorrido y sus tiempos (los ves como números en el editor), su rastro se dibuja en pantalla y **se pasa a la app** para que reaccione.
+   - Marco **rojo**: puedes tocar.
+   - Marco **dorado** ("Pasando el gesto a la app · espera"): la app está recibiendo tu gesto; espera a que vuelva el rojo antes de tocar de nuevo.
+   - Con **pausa** usas la app con normalidad sin grabar; el tiempo en pausa no cuenta como espera.
 4. Pulsa el cuadrado (detener) para terminar. La grabación se guarda y sigues en la misma app. El panel ofrece **Editar**, **Probar**, **Grabar más** y **Cerrar**.
 
 En el editor tocas un paso para cambiar su espera o borrarlo, y lo reordenas con las flechas.
@@ -61,7 +63,8 @@ Las macros nuevas empiezan con ±15 % y ±8 px.
 
 ## Limitaciones
 - Algunas apps (bancos, juegos con anti-trampas) bloquean o ignoran los toques automáticos. Usar macros en juegos en línea puede ir contra sus reglas.
-- Android no deja que una app observe los toques sin interceptarlos (salvo con root), por eso al grabar la app de abajo no reacciona. Usa la pausa de grabación para moverte por ella.
+- **Al grabar, el gesto llega a la app un instante después** de levantar el dedo (unos 30 ms más lo que dure el gesto). Android no deja que una app vea un toque y a la vez lo deje pasar (salvo con root o Shizuku). Si tocas mientras el marco está dorado, ese toque llega a la app pero no se graba y puede cortar el gesto anterior.
+- Si algo falla, en la app abre el menú de tres puntos, toca **Copiar registro de diagnóstico** y pégalo en tu mensaje.
 - Android permite como máximo 10 dedos y 60 segundos por gesto.
 - La app no "ve" la pantalla: no reacciona a lo que aparece, solo toca donde se le indica.
 

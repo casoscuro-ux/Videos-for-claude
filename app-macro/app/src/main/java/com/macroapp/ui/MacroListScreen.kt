@@ -115,7 +115,10 @@ fun MacroListScreen(
                         }
                     }
                 },
-                actions = { ServiceStatus(connected) },
+                actions = {
+                    ServiceStatus(connected)
+                    DiagnosticsMenu()
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -415,6 +418,33 @@ private fun PanelActiveCard(state: PanelState) {
             TextButton(onClick = { MacroController.closePanel() }) {
                 Text("Detener", color = MaterialTheme.colorScheme.secondary)
             }
+        }
+    }
+}
+
+/** Menú con "Copiar registro": lo que pasó con los gestos, para pegarlo en un mensaje si algo falla. */
+@Composable
+private fun DiagnosticsMenu() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { AppIcon(R.drawable.ic_more_vert, "Más opciones") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("Copiar registro de diagnóstico") },
+                leadingIcon = { AppIcon(R.drawable.ic_copy, null, size = 20.dp) },
+                onClick = {
+                    open = false
+                    val version = runCatching {
+                        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                    }.getOrNull()
+                    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                    clipboard.setPrimaryClip(
+                        android.content.ClipData.newPlainText("Registro App Macro", com.macroapp.service.DiagLog.dump(version)),
+                    )
+                    android.widget.Toast.makeText(context, "Registro copiado: pégalo en tu mensaje", android.widget.Toast.LENGTH_SHORT).show()
+                },
+            )
         }
     }
 }

@@ -29,8 +29,8 @@ interface TouchSink {
  * Capa transparente a pantalla completa que captura los toques mientras se graba,
  * con todos los dedos (multi-touch) y cada punto intermedio del recorrido.
  *
- * Solo guarda los movimientos: no los repite en la app de abajo. Dibuja el rastro de
- * cada dedo para que se vea lo que quedó grabado.
+ * Cada gesto terminado se pasa a la app de abajo (lo hace el servicio). Dibuja el rastro
+ * de cada dedo para que se vea lo que quedó grabado.
  */
 @SuppressLint("ClickableViewAccessibility")
 class RecordingOverlay(
@@ -57,30 +57,42 @@ class RecordingOverlay(
 
     private val trails = TrailView(context, dp)
 
+    private val frame = GradientDrawable().apply { setColor(0x0FA8443F) }
+    private val labelBg = GradientDrawable().apply { cornerRadius = 20 * dp }
+    private val label = TextView(context).apply {
+        textSize = 13f
+        setTextColor(PanelColors.CREAM)
+        background = labelBg
+        setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
+    }
+
     private val view = FrameLayout(context).apply {
         addView(trails, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        // Marco rojo apagado alrededor de la pantalla: indica que se está grabando.
-        background = GradientDrawable().apply {
-            setColor(0x0FA8443F)
-            setStroke((3 * dp).toInt(), 0xCCA8443F.toInt())
-        }
+        background = frame
         addView(
-            TextView(context).apply {
-                text = "Grabando · solo se guardan tus movimientos"
-                textSize = 13f
-                setTextColor(PanelColors.CREAM)
-                background = GradientDrawable().apply {
-                    cornerRadius = 20 * dp
-                    setColor(PanelColors.RED)
-                }
-                setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
-            },
+            label,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
             ).apply { bottomMargin = (96 * dp).toInt() },
         )
+    }
+
+    init {
+        setReplaying(false)
+    }
+
+    /**
+     * Marco rojo: grabando, se puede tocar. Marco dorado: se está pasando el gesto a la app;
+     * hay que esperar a que vuelva el rojo antes del siguiente toque.
+     */
+    fun setReplaying(replaying: Boolean) {
+        val color = if (replaying) PanelColors.GOLD else PanelColors.RED
+        frame.setStroke((4 * dp).toInt(), color)
+        labelBg.setColor(color)
+        label.setTextColor(if (replaying) PanelColors.NAVY else PanelColors.CREAM)
+        label.text = if (replaying) "Pasando el gesto a la app · espera" else "Grabando · toca y desliza"
     }
 
     private var shown = false
@@ -133,6 +145,16 @@ class RecordingOverlay(
             runCatching { windowManager.removeView(view) }
             shown = false
         }
+    }
+
+    /** Con `false`, los toques pasan a la app de abajo (mientras se le pasa un gesto). */
+    fun setTouchable(touchable: Boolean) {
+        params.flags = if (touchable) {
+            params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+        } else {
+            params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        }
+        if (shown) runCatching { windowManager.updateViewLayout(view, params) }
     }
 }
 
