@@ -40,14 +40,21 @@ class RecordingOverlay(
     }
 
     private val view = FrameLayout(context).apply {
-        setBackgroundColor(0x1AFF1744) // rojo muy suave: indica que se está grabando
+        // Marco rojo suave alrededor de la pantalla: indica que se está grabando.
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(0x0FFF1744)
+            setStroke((3 * dp).toInt(), 0x99FF1744.toInt())
+        }
         addView(
             TextView(context).apply {
-                text = "● Grabando — toca y desliza con normalidad"
+                text = "●  Grabando · toca y desliza con normalidad"
                 textSize = 13f
                 setTextColor(0xFFFFFFFF.toInt())
-                setBackgroundColor(0xCCB71C1C.toInt())
-                setPadding((12 * dp).toInt(), (6 * dp).toInt(), (12 * dp).toInt(), (6 * dp).toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 20 * dp
+                    setColor(0xE6C62828.toInt())
+                }
+                setPadding((16 * dp).toInt(), (8 * dp).toInt(), (16 * dp).toInt(), (8 * dp).toInt())
             },
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,

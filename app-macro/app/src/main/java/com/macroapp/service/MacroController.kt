@@ -18,6 +18,8 @@ sealed interface PanelState {
     data class Ready(val mode: PanelMode, val note: String? = null) : PanelState
     data class Running(val macro: MacroConfig, val events: Int) : PanelState
     data class Recording(val macroId: String, val macroName: String, val gestures: Int) : PanelState
+    /** Grabación guardada: el panel ofrece Editar, Probar o Grabar más. */
+    data class Recorded(val macroId: String, val macroName: String, val gestures: Int) : PanelState
 }
 
 /**
@@ -60,6 +62,6 @@ object MacroController {
         service?.showPanel(PanelMode.Record(macroId, macroName)) != null
 
     fun closePanel() {
-        service?.closePanel(returnToApp = false)
+        service?.closePanel()
     }
 }

@@ -31,15 +31,22 @@ interface Scheduler {
     }
 }
 
-/** Resuelve los valores aleatorios de una acción (zona, jitter en píxeles, pausas). */
-internal class ActionResolver(private val random: Random) {
+/**
+ * Resuelve los valores aleatorios de una acción (zona, variación de posición, pausas).
+ * [positionJitterPx] es la variación global de la macro; se suma a la de cada acción.
+ */
+internal class ActionResolver(private val random: Random, private val positionJitterPx: Float = 0f) {
 
     fun resolve(action: MacroAction): ResolvedAction = when (action) {
-        is MacroAction.Tap -> ResolvedAction.Tap(jitter(action.point, action.jitterPx), action.durationMs)
+        is MacroAction.Tap -> ResolvedAction.Tap(
+            jitter(action.point, action.jitterPx + positionJitterPx),
+            action.durationMs,
+        )
+        // La zona ya elige un punto al azar; la variación global no aplica.
         is MacroAction.TapInArea -> ResolvedAction.Tap(randomPointIn(action.area), action.durationMs)
         is MacroAction.Swipe -> ResolvedAction.Swipe(
-            jitter(action.from, action.jitterPx),
-            jitter(action.to, action.jitterPx),
+            jitter(action.from, action.jitterPx + positionJitterPx),
+            jitter(action.to, action.jitterPx + positionJitterPx),
             action.durationMs,
         )
         is MacroAction.Pause -> ResolvedAction.Wait(randomLong(action.minMs, action.maxMs))
@@ -78,7 +85,7 @@ class RandomScheduler(
     private val config: MacroConfig,
     random: Random = Random.Default,
 ) : Scheduler {
-    private val resolver = ActionResolver(random)
+    private val resolver = ActionResolver(random, config.positionJitterPx)
     private val rng = random
     private val activeActions = config.actions.filter { it.weight > 0 }
     private val totalWeight = activeActions.sumOf { it.weight }
@@ -119,7 +126,7 @@ class SequenceScheduler(
     private val config: MacroConfig,
     random: Random = Random.Default,
 ) : Scheduler {
-    private val resolver = ActionResolver(random)
+    private val resolver = ActionResolver(random, config.positionJitterPx)
     private var index = 0
     private var loops = 0
 

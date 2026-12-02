@@ -44,6 +44,23 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Capturas de pantalla en la JVM (Robolectric): ./gradlew :app:testDebugUnitTest
+    // Las imágenes quedan en app/build/screenshots/.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("roborazzi.test.record", "true")
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // Opcional: carpeta con los jar android-all ya descargados (sin conexión).
+                System.getenv("ROBOLECTRIC_DEPS_DIR")?.let { dir ->
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", dir)
+                }
+            }
+        }
+    }
 }
 
 kotlin {
@@ -65,4 +82,10 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.36.0")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

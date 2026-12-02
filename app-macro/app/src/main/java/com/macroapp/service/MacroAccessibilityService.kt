@@ -33,6 +33,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -56,10 +57,11 @@ class MacroAccessibilityService : AccessibilityService() {
     private var runJob: Job? = null
     private var recorder: GestureRecorder? = null
     private var replaying = false
+    private var saveJob: Job? = null
     private var receiverRegistered = false
 
     private val stopReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = closePanel(returnToApp = false)
+        override fun onReceive(context: Context, intent: Intent) = closePanel()
     }
 
     override fun onServiceConnected() {
@@ -86,7 +88,7 @@ class MacroAccessibilityService : AccessibilityService() {
     }
 
     private fun teardown() {
-        if (panel != null) closePanel(returnToApp = false)
+        if (panel != null) closePanel()
         if (receiverRegistered) {
             runCatching { unregisterReceiver(stopReceiver) }
             receiverRegistered = false
@@ -98,20 +100,18 @@ class MacroAccessibilityService : AccessibilityService() {
 
     /** Muestra el panel flotante (cierra el anterior si lo hubiera). */
     fun showPanel(newMode: PanelMode) {
-        if (panel != null) closePanel(returnToApp = false)
+        if (panel != null) closePanel()
         mode = newMode
-        panel = FloatingPanel(
-            context = this,
-            windowManager = windowManager,
-            onMain = ::onMainButton,
-            onClose = { closePanel(returnToApp = true) },
-        ).also { it.show() }
+        panel = FloatingPanel(this, windowManager).also { it.show() }
         setState(PanelState.Ready(newMode))
     }
 
-    /** Detiene todo, guarda lo grabado y quita el panel. */
-    fun closePanel(returnToApp: Boolean) {
-        if (recorder != null) finishRecording()
+    /** Detiene todo, guarda lo grabado y quita el panel. Se queda en la app actual. */
+    fun closePanel() {
+        if (recorder != null) {
+            val n = finishRecording()
+            if (n > 0) toast("Guardados $n gestos")
+        }
         stopRun(updateState = false)
         overlay?.hide()
         overlay = null
@@ -119,19 +119,6 @@ class MacroAccessibilityService : AccessibilityService() {
         panel = null
         mode = null
         setState(PanelState.Hidden)
-        if (returnToApp) openApp()
-    }
-
-    private fun onMainButton() {
-        when (val s = MacroController.state.value) {
-            is PanelState.Ready -> when (val m = s.mode) {
-                is PanelMode.Play -> startRun(m.macro)
-                is PanelMode.Record -> startRecording(m)
-            }
-            is PanelState.Running -> stopRun(updateState = true)
-            is PanelState.Recording -> closePanel(returnToApp = true)
-            PanelState.Hidden -> Unit
-        }
     }
 
     private fun setState(state: PanelState) {
@@ -142,32 +129,73 @@ class MacroAccessibilityService : AccessibilityService() {
         if (previous::class != state::class || state is PanelState.Ready) updateNotification(state)
     }
 
+    private fun button(label: String, color: Int, description: String, onClick: () -> Unit) =
+        PanelButton(label, color, description, onClick)
+
+    private val closeButton get() = button("✕", GRAY, "Cerrar panel") { closePanel() }
+
     private fun renderPanel(state: PanelState) {
         val p = panel ?: return
         when (state) {
             is PanelState.Ready -> when (val m = state.mode) {
                 is PanelMode.Play -> p.render(
-                    "${m.macro.name}\n${state.note ?: "Pulsa ▶ para empezar"}", "▶", GREEN, "Iniciar macro",
+                    m.macro.name, state.note ?: "Pulsa ▶ para empezar", "ready-play-${m.macro.id}",
+                    listOf(button("▶", GREEN, "Iniciar macro") { startRun(m.macro) }, closeButton),
                 )
                 is PanelMode.Record -> p.render(
-                    "Grabar en:\n${m.macroName}", "●", RED, "Empezar a grabar",
+                    "Grabar: ${m.macroName}", state.note ?: "Pulsa ● y usa la app", "ready-record",
+                    listOf(button("●", RED, "Empezar a grabar") { startRecording(m) }, closeButton),
                 )
             }
             is PanelState.Running -> p.render(
-                "${state.macro.name}\n${state.events} eventos", "■", ORANGE, "Pausar macro",
+                state.macro.name, "En marcha · ${state.events} eventos", "running-${state.macro.id}",
+                listOf(button("❚❚", ORANGE, "Pausar macro") { stopRun(updateState = true) }, closeButton),
             )
             is PanelState.Recording -> p.render(
-                "Grabando\n${state.gestures} gestos", "■", RED, "Terminar y guardar",
+                "● Grabando", "${state.gestures} gestos", "recording",
+                listOf(button("■", RED, "Terminar grabación") { stopRecording() }, closeButton),
+            )
+            is PanelState.Recorded -> p.render(
+                "✓ ${state.gestures} gestos guardados", state.macroName, "recorded-${state.macroId}",
+                listOf(
+                    button("✎", BLUE, "Editar macro") { editMacro(state.macroId) },
+                    button("▶", GREEN, "Probar macro") { playSaved(state.macroId) },
+                    button("●", RED, "Grabar más") { (mode as? PanelMode.Record)?.let(::startRecording) },
+                    closeButton,
+                ),
             )
             PanelState.Hidden -> Unit
         }
     }
 
-    private fun openApp() {
-        startActivity(
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        )
+    /** Cierra el panel y abre la app directamente en el editor de la macro. */
+    private fun editMacro(macroId: String) {
+        closePanel() // si aún se grababa, esto lanza el guardado en saveJob
+        val save = saveJob
+        scope.launch {
+            save?.join() // que lo grabado ya esté guardado al abrir el editor
+            startActivity(
+                Intent(this@MacroAccessibilityService, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    .putExtra(MainActivity.EXTRA_EDIT_MACRO_ID, macroId),
+            )
+        }
+    }
+
+    /** Reproduce la macro tal como quedó guardada (incluida la grabación recién hecha). */
+    private fun playSaved(macroId: String) {
+        scope.launch {
+            saveJob?.join()
+            val macro = repo.macro(macroId).first()
+            when {
+                macro == null -> toast("La macro ya no existe")
+                !macro.isPlayable -> toast(macro.problems().first())
+                else -> {
+                    mode = PanelMode.Play(macro)
+                    startRun(macro)
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------- reproducir
@@ -278,19 +306,30 @@ class MacroAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun finishRecording() {
-        val rec = recorder ?: return
+    /** Botón ■: guarda y deja el panel con Editar / Probar / Grabar más (sin salir de la app). */
+    private fun stopRecording() {
+        val target = mode as? PanelMode.Record ?: return
+        val n = finishRecording()
+        setState(
+            if (n > 0) {
+                PanelState.Recorded(target.macroId, target.macroName, n)
+            } else {
+                PanelState.Ready(target, "No se grabó ningún gesto")
+            },
+        )
+    }
+
+    /** Quita la capa de grabación y guarda lo grabado. Devuelve cuántos gestos se guardaron. */
+    private fun finishRecording(): Int {
+        val rec = recorder ?: return 0
         val target = mode as? PanelMode.Record
         recorder = null
         overlay?.hide()
         overlay = null
         val steps = rec.steps
-        if (target != null && steps.isNotEmpty()) {
-            scope.launch { repo.appendRecording(target.macroId, steps) }
-            toast("Guardados ${steps.size} gestos en \"${target.macroName}\"")
-        } else {
-            toast("No se grabó ningún gesto")
-        }
+        if (target == null || steps.isEmpty()) return 0
+        saveJob = scope.launch { repo.appendRecording(target.macroId, steps) }
+        return steps.size
     }
 
     // ---------------------------------------------------------------- notificación
@@ -302,6 +341,7 @@ class MacroAccessibilityService : AccessibilityService() {
             is PanelState.Ready -> "Panel abierto: pulsa ▶ o ● en el panel flotante"
             is PanelState.Running -> "Macro en marcha: ${state.macro.name}"
             is PanelState.Recording -> "Grabando gestos para: ${state.macroName}"
+            is PanelState.Recorded -> "Grabación guardada en: ${state.macroName}"
         }
         if (text == null) {
             nm.cancel(NOTIFICATION_ID)
@@ -343,5 +383,7 @@ class MacroAccessibilityService : AccessibilityService() {
         const val GREEN = 0xFF2E7D32.toInt()
         const val RED = 0xFFC62828.toInt()
         const val ORANGE = 0xFFEF6C00.toInt()
+        const val BLUE = 0xFF5B4CF0.toInt()
+        const val GRAY = 0xFF4A4760.toInt()
     }
 }

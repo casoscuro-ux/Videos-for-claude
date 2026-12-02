@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
 private const val X = "X"
 private const val Y = "Y"
 private const val DURATION = "Duración (ms)"
-private const val JITTER = "Variación (px)"
+private const val JITTER = "Variación extra (px)"
 private const val LEFT = "Izquierda"
 private const val TOP = "Arriba"
 private const val RIGHT = "Derecha"
@@ -78,16 +78,16 @@ private fun build(initial: MacroAction, f: Map<String, String>): MacroAction {
 }
 
 private fun title(a: MacroAction) = when (a) {
-    is MacroAction.Tap -> "Toque"
-    is MacroAction.TapInArea -> "Toque al azar en zona"
-    is MacroAction.Swipe -> "Deslizamiento"
-    is MacroAction.Pause -> "Pausa aleatoria"
+    is MacroAction.Tap -> "👆  Toque"
+    is MacroAction.TapInArea -> "🎯  Toque al azar en zona"
+    is MacroAction.Swipe -> "↕  Deslizamiento"
+    is MacroAction.Pause -> "⏸  Pausa aleatoria"
 }
 
 private fun hint(a: MacroAction, screen: Pair<Int, Int>) = when (a) {
-    is MacroAction.Tap -> "Para una pulsación larga usa 500 ms o más. La variación mueve el punto al azar."
+    is MacroAction.Tap -> "Para una pulsación larga usa 500 ms o más. La variación extra se suma a la de la macro."
     is MacroAction.TapInArea -> "Cada vez toca un punto distinto dentro del rectángulo."
-    is MacroAction.Swipe -> "Más duración = deslizamiento más lento. La variación mueve inicio y final al azar."
+    is MacroAction.Swipe -> "Más duración = deslizamiento más lento. La variación extra se suma a la de la macro."
     is MacroAction.Pause -> "Espera un tiempo al azar entre el mínimo y el máximo."
 } + "\nTu pantalla: ${screen.first} × ${screen.second} px."
 

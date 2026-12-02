@@ -104,6 +104,45 @@ class SequenceAndRecordingTest {
     }
 
     @Test
+    fun `la variacion de posicion global mueve toques y deslizamientos grabados`() {
+        val cfg = sequence().copy(positionJitterPx = 12f)
+        val s = Scheduler.create(cfg, Random(20))
+        val taps = mutableListOf<ResolvedAction.Tap>()
+        val swipes = mutableListOf<ResolvedAction.Swipe>()
+        repeat(4_000) {
+            when (val a = s.next()!!.action) {
+                is ResolvedAction.Tap -> taps += a
+                is ResolvedAction.Swipe -> swipes += a
+                else -> Unit
+            }
+        }
+        fun near(p: Point, q: Point, d: Float) = kotlin.math.abs(p.x - q.x) <= d && kotlin.math.abs(p.y - q.y) <= d
+        assertTrue(taps.all { near(it.point, tapA.point, 12f) })
+        assertTrue(swipes.all { near(it.from, swipe.from, 12f) && near(it.to, swipe.to, 12f) })
+        assertTrue(taps.map { it.point }.distinct().size > 100, "los toques no varían")
+        assertTrue(swipes.map { it.from to it.to }.distinct().size > 100, "los deslizamientos no varían")
+    }
+
+    @Test
+    fun `la variacion global se suma a la propia de la accion`() {
+        val cfg = MacroConfig(
+            name = "x",
+            actions = listOf(MacroAction.Tap(Point(500f, 500f), jitterPx = 5f)),
+            positionJitterPx = 10f,
+        )
+        val s = Scheduler.create(cfg, Random(21))
+        val xs = List(5_000) { (s.next()!!.action as ResolvedAction.Tap).point.x }
+        assertTrue(xs.all { it in 485f..515f })
+        assertTrue(xs.min() < 488f && xs.max() > 512f, "no usa todo el margen: ${xs.min()}..${xs.max()}")
+    }
+
+    @Test
+    fun `variacion de posicion fuera de rango se rechaza`() {
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MacroConfig(name = "x", positionJitterPx = -1f) }
+        kotlin.test.assertFailsWith<IllegalArgumentException> { MacroConfig(name = "x", positionJitterPx = 500f) }
+    }
+
+    @Test
     fun `json dañado devuelve lista vacia en vez de fallar`() {
         assertEquals(emptyList(), MacroJson.decode(null))
         assertEquals(emptyList(), MacroJson.decode("{no es json"))

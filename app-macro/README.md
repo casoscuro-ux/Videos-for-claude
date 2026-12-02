@@ -31,16 +31,27 @@ Las versiones nuevas se instalan encima de la anterior y se conservan tus macros
    - **● Grabar toques:** haces los gestos en la app real y cada uno queda como acción.
 4. La **probabilidad** de cada acción es relativa. Con 3 y 1, la primera sale el 75 % de las veces. Con 0, la acción queda desactivada.
 
-### Macro grabada (secuencia)
-1. Cambia el modo a **Secuencia (grabada)** y pulsa **● Grabar toques**.
+### Macro grabada
+1. Elige el modo **Grabada** y pulsa **● Grabar toques en pantalla**.
 2. La app se va al fondo y aparece un panel flotante. Abre la app donde quieres grabar.
 3. Pulsa **●** en el panel. Toca, mantén y desliza con normalidad: cada gesto se graba con sus tiempos y también llega a la app.
-4. Pulsa **■** para terminar. Vuelves al editor con los pasos guardados.
+4. Pulsa **■** para terminar. La grabación se guarda y sigues en la misma app. El panel ofrece:
+   - **✎ Editar:** abre la app directamente en el editor de esa macro;
+   - **▶ Probar:** la reproduce ahí mismo;
+   - **● Grabar más:** agrega más gestos;
+   - **✕ Cerrar:** quita el panel.
 
 En el editor puedes:
 - cambiar la espera de cada paso;
 - reordenar los pasos;
 - añadir variación aleatoria a los tiempos.
+
+### Variación aleatoria
+Cada macro tiene dos variaciones:
+- **Tiempo (±%):** cuánto varía la espera entre acciones.
+- **Posición (±px):** cuánto se mueve al azar cada toque y deslizamiento. En los deslizamientos varían el inicio y el final.
+
+Así parece un dedo real. Las macros nuevas empiezan con ±15 % y ±8 px.
 
 ### Usar una macro
 1. Pulsa **▶ Usar** y abre la app donde quieres usarla.
@@ -55,6 +66,20 @@ En el editor puedes:
 - Algunas apps (bancos, juegos con anti-trampas) bloquean o ignoran los toques automáticos. Usar macros en juegos en línea puede ir contra sus reglas.
 - Mientras grabas, cada gesto se reproduce un instante después de que levantas el dedo. Los gestos con varios dedos (pellizcar) no se graban.
 - La app no "ve" la pantalla: no reacciona a lo que aparece, solo toca donde se le indica.
+
+## Capturas
+
+| Inicio | Editor (aleatoria) | Editor (grabada) |
+|---|---|---|
+| ![](docs/capturas/lista.png) | ![](docs/capturas/editor_aleatoria.png) | ![](docs/capturas/editor_grabada.png) |
+
+Para generarlas:
+
+```
+./gradlew :app:testDebugUnitTest
+```
+
+Usan Robolectric y quedan en `app/build/screenshots/`.
 
 ## Estructura
 - `engine/`: motor en Kotlin puro (intervalos, eventos aleatorios, secuencias, grabación, JSON) con pruebas: `./gradlew :engine:test`.

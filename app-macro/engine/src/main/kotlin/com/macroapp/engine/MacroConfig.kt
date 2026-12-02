@@ -181,9 +181,22 @@ data class MacroConfig(
     val steps: List<SequenceStep> = emptyList(),
     /** 0 = sin fin. Aleatorio: cantidad de eventos. Secuencia: cantidad de vueltas completas. */
     val repeat: Int = 0,
+    /**
+     * Variación aleatoria de posición, en píxeles, para TODOS los toques y deslizamientos
+     * (en ambos modos). Se suma al `jitterPx` propio de cada acción. Simula un dedo real,
+     * que nunca toca exactamente el mismo punto.
+     */
+    val positionJitterPx: Float = 0f,
 ) {
     init {
         require(repeat >= 0) { "repeat no puede ser negativo" }
+        require(positionJitterPx in 0f..MAX_POSITION_JITTER_PX) {
+            "positionJitterPx debe estar entre 0 y $MAX_POSITION_JITTER_PX (recibido $positionJitterPx)"
+        }
+    }
+
+    companion object {
+        const val MAX_POSITION_JITTER_PX = 200f
     }
 
     /** Motivos por los que no se puede reproducir; vacío si está lista. */
