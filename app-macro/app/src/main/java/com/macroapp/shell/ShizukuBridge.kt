@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -99,9 +101,9 @@ object ShizukuBridge {
     }
 
     /** Conecta (o reutiliza) el servicio con permisos de depuración. */
-    private suspend fun shell(): IShellService {
-        shell?.takeIf { it.asBinder().pingBinder() }?.let { return it }
-        return withTimeout(10_000) {
+    private suspend fun shell(): IShellService = withContext(Dispatchers.Main) {
+        shell?.takeIf { it.asBinder().pingBinder() }?.let { return@withContext it }
+        withTimeout(10_000) {
             suspendCancellableCoroutine { cont ->
                 pending = cont
                 try {
@@ -113,6 +115,9 @@ object ShizukuBridge {
             }
         }
     }
+
+    /** Lee la pantalla táctil sin búfer (ver [IShellService.readTouch]). */
+    suspend fun readTouch(devicePath: String): ParcelFileDescriptor = shell().readTouch(devicePath)
 
     /** Ejecuta un comando como "shell" y devuelve su salida como flujo de texto. */
     suspend fun run(vararg command: String): ParcelFileDescriptor = shell().run(arrayOf(*command))

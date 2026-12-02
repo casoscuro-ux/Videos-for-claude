@@ -29,13 +29,18 @@ object Getevent {
     private val AXIS = Regex("""(ABS_MT_POSITION_[XY])\s*:\s*value\s+-?\d+,\s*min\s+(-?\d+),\s*max\s+(-?\d+)""")
     private val NAME = Regex("""name:\s*"([^"]*)"""")
 
-    /** Busca en `getevent -pl` el dispositivo multitáctil (prefiere los de pantalla, INPUT_PROP_DIRECT). */
+    /**
+     * Busca en `getevent -pl` el dispositivo multitáctil (prefiere los de pantalla, INPUT_PROP_DIRECT).
+     * Devuelve `null` si no hay ninguno con protocolo de ranuras (tipo B).
+     */
     fun findTouchDevice(output: String): TouchDevice? {
         val candidates = output.split("add device").drop(1).mapNotNull { block ->
             val path = block.substringAfter(":").lineSequence().first().trim()
             val axes = AXIS.findAll(block).associate { m ->
                 m.groupValues[1] to TouchAxis(m.groupValues[2].toInt(), m.groupValues[3].toInt())
             }
+            // Solo el protocolo moderno (tipo B, con ranuras por dedo); el tipo A no se puede leer bien.
+            if ("ABS_MT_SLOT" !in block && "ABS_MT_TRACKING_ID" !in block) return@mapNotNull null
             val x = axes["ABS_MT_POSITION_X"] ?: return@mapNotNull null
             val y = axes["ABS_MT_POSITION_Y"] ?: return@mapNotNull null
             val name = NAME.find(block)?.groupValues?.get(1).orEmpty()

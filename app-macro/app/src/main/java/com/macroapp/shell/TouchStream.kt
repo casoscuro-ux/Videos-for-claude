@@ -11,10 +11,25 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
- * Lee la pantalla táctil con `getevent` a través de Shizuku. Los toques siguen llegando a
+ * Lee la pantalla táctil a través de Shizuku (permisos de depuración). Los toques siguen llegando a
  * las apps con normalidad: esto solo los observa.
  */
 object TouchStream {
+
+    /** Contadores para el registro de diagnóstico. */
+    class Stats {
+        @Volatile var lines = 0
+        @Volatile var events = 0
+        @Volatile var firstEventMs: Long? = null
+        override fun toString() = "$lines líneas, $events eventos, primer evento a ${firstEventMs ?: "-"} ms"
+    }
+
+    private fun timeOf(e: RawTouch): Long? = when (e) {
+        is RawTouch.Down -> e.timeMs
+        is RawTouch.Move -> e.timeMs
+        is RawTouch.Up -> e.timeMs
+        RawTouch.Cancel -> null
+    }
 
     /** Busca la pantalla táctil y sus rangos. */
     suspend fun findDevice(): TouchDevice? = withContext(Dispatchers.IO) {
@@ -27,9 +42,9 @@ object TouchStream {
      * Lee los toques de [device] hasta que se cancele la corrutina. [onEvents] se llama con
      * cada grupo de eventos (en el hilo de lectura). Devuelve el motivo si termina solo.
      */
-    suspend fun read(device: TouchDevice, onEvents: (List<RawTouch>) -> Unit): String =
+    suspend fun read(device: TouchDevice, stats: Stats, onEvents: (List<RawTouch>) -> Unit): String =
         withContext(Dispatchers.IO) {
-            val out = ShizukuBridge.run("getevent", "-lt", device.path)
+            val out = ShizukuBridge.readTouch(device.path)
             val stream = ParcelFileDescriptor.AutoCloseInputStream(out)
             val parser = GeteventParser()
             val reader = stream.bufferedReader()
@@ -37,12 +52,17 @@ object TouchStream {
                 while (true) {
                     currentCoroutineContext().ensureActive()
                     val line = reader.readLine() ?: break
-                    // Si getevent no puede abrir la pantalla táctil lo dice en texto.
+                    // Si no se puede abrir la pantalla táctil, el servicio lo dice en texto.
                     if (line.startsWith("could not open")) return@withContext line
+                    stats.lines++
                     val events = parser.feed(line)
-                    if (events.isNotEmpty()) onEvents(events)
+                    if (events.isNotEmpty()) {
+                        if (stats.events == 0) stats.firstEventMs = events.firstNotNullOfOrNull(::timeOf)
+                        stats.events += events.size
+                        onEvents(events)
+                    }
                 }
-                "getevent terminó"
+                "la lectura terminó"
             } finally {
                 runCatching { stream.close() }
             }

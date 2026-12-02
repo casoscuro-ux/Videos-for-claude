@@ -8,6 +8,10 @@ interface IShellService {
     // Ejecuta un comando y devuelve su salida (con los errores mezclados) como flujo.
     ParcelFileDescriptor run(in String[] command) = 1;
 
-    // Termina todos los comandos que sigan corriendo.
+    // Termina todos los comandos y lecturas que sigan corriendo.
     void stopAll() = 2;
+
+    // Lee la pantalla táctil (/dev/input/eventN) y devuelve cada evento como texto con el
+    // formato de "getevent -lt", enviando cada grupo apenas llega (sin búfer).
+    ParcelFileDescriptor readTouch(String devicePath) = 3;
 }

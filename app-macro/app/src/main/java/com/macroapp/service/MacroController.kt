@@ -25,6 +25,8 @@ sealed interface PanelState {
         val paused: Boolean = false,
         /** Con Shizuku: los toques llegan a la app al instante y solo se observan. */
         val simultaneous: Boolean = false,
+        /** Simultáneo pero aún conectando con Shizuku (los toques todavía no se graban). */
+        val connecting: Boolean = false,
     ) : PanelState
     /** Grabación guardada: el panel ofrece Editar, Probar o Grabar más. */
     data class Recorded(val macroId: String, val macroName: String, val gestures: Int) : PanelState

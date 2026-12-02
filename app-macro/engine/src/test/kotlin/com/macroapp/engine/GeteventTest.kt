@@ -42,6 +42,21 @@ add device 2: /dev/input/event2
         assertNull(Getevent.findTouchDevice(listing.substringBefore("add device 2")))
     }
 
+    @Test
+    fun oldTypeAProtocolIsNotUsed() {
+        val typeA = """
+add device 1: /dev/input/event1
+  name:     "old_ts"
+  events:
+    ABS (0003): ABS_MT_TOUCH_MAJOR    : value 0, min 0, max 255, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_X     : value 0, min 0, max 479, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_Y     : value 0, min 0, max 799, fuzz 0, flat 0, resolution 0
+  input props:
+    INPUT_PROP_DIRECT
+""".trimIndent()
+        assertNull(Getevent.findTouchDevice(typeA))
+    }
+
     private fun lines(vararg l: String) = l.toList()
 
     @Test

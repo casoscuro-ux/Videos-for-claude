@@ -225,7 +225,13 @@ class MacroAccessibilityService : AccessibilityService() {
                     )
                 } else {
                     p.render(
-                        if (state.simultaneous) "Grabando (simultáneo)" else "Grabando", "${state.gestures} gestos", "recording",
+                        when {
+                            state.connecting -> "Conectando con Shizuku…"
+                            state.simultaneous -> "Grabando (simultáneo)"
+                            else -> "Grabando"
+                        },
+                        if (state.connecting) "Espera un momento" else "${state.gestures} gestos",
+                        "recording",
                         listOf(button(R.drawable.ic_pause, BEIGE, NAVY, "Pausar grabación") { pauseRecording() }, finish, closeButton),
                     )
                 }
@@ -472,7 +478,7 @@ class MacroAccessibilityService : AccessibilityService() {
         overlay = RecordingOverlay(this, windowManager, touchSink, passive = simultaneous).also { it.show() }
         panel?.bringToFront() // el panel debe quedar encima de la capa de grabación
         DiagLog.add("grabación iniciada (" + (if (simultaneous) "simultánea con Shizuku" else "con capa") + ")")
-        setState(PanelState.Recording(m.macroId, m.macroName, 0, simultaneous = simultaneous))
+        setState(PanelState.Recording(m.macroId, m.macroName, 0, simultaneous = simultaneous, connecting = simultaneous))
         if (simultaneous) startTouchStream()
     }
 
@@ -492,18 +498,21 @@ class MacroAccessibilityService : AccessibilityService() {
                 .onFailure { DiagLog.add("Shizuku: error al buscar la pantalla táctil: ${it.message}") }
                 .getOrNull()
             if (device == null) {
-                fallBackToOverlay("no se encontró la pantalla táctil")
+                fallBackToOverlay("no se encontró una pantalla táctil compatible")
                 return@launch
             }
             DiagLog.add("pantalla táctil: \"${device.name}\" ${device.path}, X ${device.x.min}..${device.x.max}, Y ${device.y.min}..${device.y.max}")
+            (MacroController.state.value as? PanelState.Recording)?.let { setState(it.copy(connecting = false)) }
+            val stats = TouchStream.Stats()
             val reason = try {
-                TouchStream.read(device) { events -> scope.launch { onRawTouches(device, events) } }
+                TouchStream.read(device, stats) { events -> scope.launch { onRawTouches(device, events) } }
             } catch (e: kotlinx.coroutines.CancellationException) {
+                DiagLog.add("lectura detenida: $stats; ahora ${SystemClock.uptimeMillis()} ms")
                 throw e
             } catch (e: Exception) {
                 "error: ${e.message}"
             }
-            DiagLog.add("lectura de la pantalla táctil terminada: $reason")
+            DiagLog.add("lectura de la pantalla táctil terminada: $reason; $stats; ahora ${SystemClock.uptimeMillis()} ms")
             if (streamJob === coroutineContext[Job]) fallBackToOverlay(reason)
         }
         streamJob = job
@@ -526,13 +535,13 @@ class MacroAccessibilityService : AccessibilityService() {
         overlay?.hide()
         overlay = RecordingOverlay(this, windowManager, touchSink).also { if (!st.paused) it.show() }
         panel?.bringToFront()
-        setState(st.copy(simultaneous = false))
+        setState(st.copy(simultaneous = false, connecting = false))
     }
 
     private fun onRawTouches(device: TouchDevice, events: List<RawTouch>) {
         val rec = recorder ?: return
         val st = MacroController.state.value as? PanelState.Recording ?: return
-        if (!st.simultaneous) return
+        if (!st.simultaneous || st.connecting) return
         @Suppress("DEPRECATION")
         val rotation = windowManager.defaultDisplay.rotation
         val (w, h) = screenSizePx(this)
