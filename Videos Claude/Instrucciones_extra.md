@@ -50,6 +50,9 @@
 -   Mantén las luces vinculadas a la fuente que las produce. Una luz
     debe moverse y cambiar de posición junto con su objeto emisor; no
     debe quedar suspendida en un lugar independiente.
+-   Las sombras tienen la forma del objeto que las proyecta, van
+    siempre por debajo de los contornos y no traspasan otros objetos:
+    solo caen sobre la superficie que las recibe.
 -   Añade iluminación y sombras de acuerdo con cada escena, tanto en
     interiores como en exteriores. La iluminación debe respetar la
     dirección, intensidad y ubicación de sus fuentes.
@@ -69,13 +72,16 @@
 
 ## Cámara, ritmo y transiciones
 
+-   Las animaciones deben ser continuas, ricas y variadas, nunca bucles
+    idénticos que se repiten mecánicamente.
 -   Mantén un ritmo visual constante. Evita escenas estáticas o vacías:
     casi todos los elementos deben tener algún movimiento intencional,
     aunque sea sutil.
--   La vista de cada objeto y personaje depende de la posición de la
-    cámara (3/4 solo cuando la cámara está a 3/4; caras laterales o
-    superiores según el movimiento). El contorno blanco siempre rodea
-    la silueta completa, sea cual sea la vista.
+-   La vista de cada objeto y personaje depende de dónde se coloca la
+    cámara en cada plano (3/4 solo cuando la cámara está a 3/4). Cambia
+    entre planos, nunca mientras la cámara se mueve dentro de un plano.
+    El contorno blanco siempre rodea la silueta completa, sea cual sea
+    la vista.
 -   Usa los planos y movimientos de cámara 2D descritos en la skill
     (generales, medios, primeros planos, detalle, sobre el hombro,
     picado y contrapicado, cenital, isométrico, recorte circular,

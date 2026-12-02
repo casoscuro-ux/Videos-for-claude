@@ -8,9 +8,9 @@ description: >
   herramientas que el entorno tenga (Remotion/SVG, Canvas o Python + Pillow) y nunca
   promete un MP4 que no haya generado y verificado.
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
   author: MRS
-  credits: Autor y adaptación por MRS · basada en una versión original de aiTrends · revisión 0.7 con guía de estilo, cámara, vistas dependientes de cámara y animación ampliadas
+  credits: Autor y adaptación por MRS · basada en una versión original de aiTrends · revisión 0.8 con sombras y luces correctas, vistas por plano, personajes multivista y animación continua
 ---
 
 # Videos Animados 2D — Paper Cutout vibrante
@@ -79,23 +79,40 @@ Valores por defecto:
 - Cada **objeto físico** (un personaje entero, una mesa, una lámpara, un edificio) es un grupo de piezas de papel.
 - **Contorno blanco grueso alrededor del objeto completo**, no de cada pieza:
   - Las piezas internas (ojos, botones, pliegues, sombras) **no llevan contorno propio**; se separan por color o valor.
-  - Grosor orientativo a 1080 px de lado corto: 7–9 px en objetos principales, 5–6 px en objetos medianos y 3–4 px en objetos pequeños o lejanos. El grosor escala con el tamaño en pantalla.
+  - **Contorno grande.** Grosor orientativo a 1080 px de lado corto: 12–16 px en personajes y objetos principales, 9–11 px en objetos medianos y 6–8 px en objetos pequeños o lejanos. Un contorno fino se pierde y deja de leerse como recorte.
   - Color del contorno: blanco cálido (`#fff8ec`), nunca blanco puro sobre fondos claros. Sobre fondos muy claros se usa un contorno un tono más oscuro que el fondo.
   - Si un objeto sostiene otro (una mano con una taza), cada uno lleva su contorno.
   - **El contorno siempre rodea la silueta completa del objeto, sea cual sea su vista, su pose o la posición de la cámara.** Cuando la vista cambia (giro, órbita, picado), el contorno se recalcula sobre la nueva silueta en cada cuadro; nunca queda fijo a la forma anterior ni se parte en piezas.
 - Bordes **ligeramente irregulares y angulosos**: polígonos con pequeñas variaciones, sin círculos ni curvas perfectas. Un círculo es un polígono de 10–16 lados con jitter.
 - **Boiling.** Los objetos quietos alternan 3 variaciones de sus vértices cada 3–4 cuadros, con una amplitud de 0,8–1,5 px. Es sutil; nunca un temblor.
 - **Sin grano, ruido ni texturas de papel.** El "papel" se lee por el contorno, los bordes y las sombras de recorte.
-- **Sombra de recorte.** Cada objeto proyecta una sombra suave desplazada (2–4 px, 25–35 % de opacidad) del color de sombra del escenario, nunca negra. Da la sensación de capas de papel superpuestas.
+- **Sombra de recorte.** Cada objeto proyecta una sombra desplazada (4–8 px, 25–35 % de opacidad) del color de sombra del escenario, nunca negra. Da la sensación de capas de papel superpuestas.
 
-Implementación en SVG (un filtro por grupo de objeto, no por pieza):
+### 7.1b Sombras: restricciones
+
+- **La sombra tiene la forma exacta del objeto que la proyecta.** Es su silueta completa, incluido el contorno blanco, desplazada o proyectada. Nunca es una elipse genérica, salvo la sombra de contacto bajo los pies.
+- **La sombra va siempre por debajo del contorno.** Nunca se dibuja encima del contorno blanco de ningún objeto, ni del propio ni de los vecinos.
+- **La sombra no traspasa objetos.** Solo cae sobre la superficie que está detrás o debajo (pared, suelo, mesa) y se recorta a ella. Si otro objeto está delante de esa superficie, la sombra queda oculta por él, no pintada encima.
+- **Orden de dibujo por capa:**
+  1. superficie receptora (pared o suelo);
+  2. todas las sombras de los objetos de esa capa;
+  3. los objetos con su contorno, del más lejano al más cercano.
+- **Sombra proyectada en el suelo** (cuando hay una luz clara): es la silueta del objeto aplastada y sesgada en la dirección contraria a la luz, que nace de los puntos de contacto. Se acorta cuando la luz está alta y se alarga cuando está baja.
+- **Las sombras se recalculan con la luz.** Si la fuente se mueve o hay dos fuentes, hay dos sombras con distinta intensidad. No hay sombras de luces que no existen en el plano.
+- **Sombras internas** (pliegues, la cara en sombra de un volumen): van dentro de la silueta, recortadas a la pieza que oscurecen, y nunca salen por fuera del contorno.
+
+Implementación recomendada en SVG (dos pasadas por capa):
+- **Pasada de sombras:** cada grupo de objeto se dibuja con un filtro que dilata su silueta, la rellena del color de sombra, la desplaza y no dibuja nada más. Para que la sombra se quede sobre su superficie se recorta con `clipPath` a la pared o al suelo.
+- **Pasada de cuerpos:** el mismo grupo se dibuja con el filtro de contorno, que dilata la silueta, la rellena de blanco y dibuja el gráfico encima.
+- Así ninguna sombra queda nunca por encima de un contorno.
+
+Implementación en SVG del contorno (un filtro por grupo de objeto, no por pieza; la sombra va en una pasada aparte, ver 7.1b):
 
 ```svg
 <filter id="contorno" x="-15%" y="-15%" width="130%" height="130%">
-  <feMorphology in="SourceAlpha" operator="dilate" radius="4" result="dil"/>
+  <feMorphology in="SourceAlpha" operator="dilate" radius="7" result="dil"/>
   <feFlood flood-color="#fff8ec"/>
   <feComposite in2="dil" operator="in" result="borde"/>
-  <feDropShadow dx="3" dy="5" stdDeviation="3" flood-color="#2a1b6e" flood-opacity="0.3" result="sombra"/>
   <feMerge><feMergeNode in="borde"/><feMergeNode in="SourceGraphic"/></feMerge>
 </filter>
 <g filter="url(#contorno)"> … todas las piezas del objeto sin stroke … </g>
@@ -123,9 +140,18 @@ Paletas base (se ajustan por escena, pero cada escenario conserva la suya durant
 
 ### 7.3 Luz y volumen (2.5D sobre base 2D)
 
+**Modelo de iluminación por escena** (no basta con pegar un halo encima):
+
+1. **Ambiente.** Cada escena tiene un nivel de luz ambiente (día alto, interior medio, noche bajo). Se aplica como una capa de oscuridad de color frío (índigo o violeta) en modo *multiply* sobre el escenario y los personajes.
+2. **Fuentes.** Cada lámpara, ventana, pantalla, foco o fuego **abre un hueco en esa oscuridad**: una máscara radial o cónica con borde suave, con la forma real del haz (cono de una lámpara colgante, rectángulo proyectado de una ventana en el suelo, abanico de un foco).
+3. **Color de la luz.** Sobre lo iluminado se suma el color de la fuente (cálido para bombillas, frío para pantallas y luna) en modo *screen* o *add*, con caída suave.
+4. **Luz sobre los objetos.** Las piezas orientadas a la fuente llevan un borde de luz (*rim light*) del color de la fuente; las caras opuestas, su sombra interna con tono desplazado.
+5. **Halo y partículas.** Halo pequeño en la propia fuente (bombilla, pantalla) y polvo flotando dentro del haz, que solo se ve dentro de la luz.
+6. **Viñeta suave** en los bordes del cuadro para llevar la mirada al centro iluminado.
+
 - Una **luz principal por escena**, con dirección clara y coherente en todos los objetos.
 - El volumen se sugiere con **capas planas**: una pieza de sombra desplazada hacia el lado opuesto a la luz, un brillo en el lado iluminado y un fino borde de luz de contorno. Nunca con degradados 3D realistas.
-- **Las luces pertenecen a su fuente.** Un halo, un cono o un reflejo se dibujan dentro del grupo del objeto que los emite y se mueven con él.
+- **Las luces pertenecen a su fuente.** Un halo, un cono, un hueco en la oscuridad o un reflejo se calculan a partir de la posición de la fuente y se mueven con ella. Si la fuente se balancea, la luz y las sombras que provoca se balancean igual.
 - Luz emitida (lámparas, pantallas, fuego): halo radial en modo *screen* o *add*, más un tinte de color sobre los objetos cercanos.
 - **Contacto con el suelo:** todo lo apoyado tiene sombra de contacto (una elipse achatada oscura y difusa bajo los pies o las patas). Nada flota salvo lo que vuela de verdad.
 
@@ -135,7 +161,12 @@ Antes de producir se crea una **ficha por personaje**: vistas de frente, 3/4, pe
 
 - **Lenguaje de formas.** Siluetas simples y reconocibles a 64 px. Formas redondeadas para personajes amables, angulosas para tensión, cuadradas para estabilidad.
 - **Proporciones caricaturescas.** La cabeza mide entre 1/3 y 1/4 de la altura. Manos y pies algo grandes y ojos grandes con brillo. El cuello y la cintura se marcan con forma, no con líneas.
-- **La vista la decide la cámara, no una costumbre de dibujo.** Cada personaje tiene su modelo completo (frente, 3/4, perfil, espalda y, si hace falta, cenital). Se muestra la vista que corresponde a dónde está la cámara respecto del personaje y hacia dónde mira él: 3/4 solo cuando la cámara está a 3/4, perfil cuando está de lado, frente cuando está delante. Ver la sección 8.3.
+- **La vista la decide la colocación de la cámara en cada plano.** Cada personaje tiene su modelo completo (frente, 3/4, perfil, espalda y, si hace falta, cenital). Se muestra la vista que corresponde a dónde está colocada la cámara en ese plano respecto del personaje y hacia dónde mira él: 3/4 solo cuando la cámara está a 3/4, perfil cuando está de lado, frente cuando está delante. Ver la sección 8.3.
+- **Construcción multivista.** Las piezas se dibujan por vista:
+  - **frente:** dos ojos, dos orejas y la nariz centrada;
+  - **3/4:** el ojo lejano más estrecho y cerca del borde de la cara, una oreja, la nariz desplazada hacia el lado al que mira y el brazo lejano parcialmente detrás del torso;
+  - **perfil:** un ojo, una oreja y la nariz en el borde.
+- El pelo, las gafas, el cuello de la camisa y las solapas cambian de forma con la vista, no solo de posición.
 - **Cara expresiva:**
   - ojos con esclerótica, pupila y brillo;
   - cejas independientes, que llevan la mayor parte de la emoción;
@@ -160,7 +191,7 @@ Ningún plano debe verse vacío. Mínimos por plano:
 
 - **4 capas de profundidad:** cielo o fondo lejano, fondo medio, plano principal y primer plano parcial (ramas, cables, siluetas, una esquina de mueble que entra por el borde).
 - **5 o más elementos de ambientación que cuenten la historia del lugar.** En un laboratorio: matraces, notas, enchufes, cables, tazas. En una ciudad: carteles, antenas, ventanas iluminadas.
-- **2 o más elementos animados en bucle** además del sujeto: humo, pájaros, hojas, luces que parpadean, agua, vapor, monitores, polvo en un haz de luz.
+- **2 o más elementos con movimiento continuo y variado** (nunca un bucle idéntico) además del sujeto: humo, pájaros, hojas, luces que parpadean, agua, vapor, monitores, polvo en un haz de luz.
 - **Ninguna superficie lisa ocupa más del ~25 % del cuadro.** Las paredes llevan juntas, carteles, estanterías o patrones; los suelos, tablas, baldosas o hierba con matas; los cielos, nubes por capas.
 - **Microdetalles:** tornillos, costuras, grietas, reflejos de ventana, etiquetas en los objetos.
 - **Perspectiva coherente.** Un único horizonte por escenario, con la escala de objetos y personajes acorde a su distancia. Para mapas, procesos y comparativas de cantidad se puede usar **vista isométrica** (ángulos de 30°).
@@ -235,10 +266,18 @@ Todo plano se construye con capas y una cámara virtual: desplazamiento x/y, zoo
 
 ### 8.3 Vista y apariencia según la cámara
 
-La cámara 2D no solo desplaza capas: **su posición respecto de cada objeto determina cómo se dibuja ese objeto**, de forma fiel a su modelo.
+**La colocación de la cámara en cada plano determina cómo se dibuja cada objeto**, de forma fiel a su modelo. El cambio de apariencia ocurre **entre planos**, cuando la cámara se coloca en otro sitio, no a mitad de un plano.
+
+- **Dentro de un plano la vista de cada objeto es fija.** Paneos, acercamientos, travellings cortos y grúas mueven el encuadre y el parallax, pero **no redibujan los objetos**: nada cambia de forma, de ancho ni de detalles mientras la cámara se mueve. Si algo se deforma durante el movimiento, se percibe como un error.
+- **Entre planos la vista se recalcula** según dónde está colocada la cámara nueva. Ejemplos:
+  - si el plano siguiente está tomado desde la izquierda del personaje, se le ve en 3/4 o perfil desde ese lado;
+  - en un contraplano se ve el otro lado de la mesa;
+  - en un cenital se ven las caras superiores.
+- **Mismo objeto, planos seguidos:** las vistas deben ser compatibles con la geografía de la escena (regla de los 180°, misma luz, mismos detalles en su sitio).
+- **Excepción única:** un plano diseñado expresamente como giro u órbita alrededor de un objeto. En ese caso la vista cambia por pasos planificados y animados con cuidado (por ejemplo, frente → 3/4 → perfil con 2–4 cuadros intermedios), nunca con deformaciones continuas de anchos y caras.
 
 - **Modelo de referencia.** Cada objeto o personaje importante se define con su forma real: medidas de frente, fondo y alto; caras; rasgos y su posición alrededor del cuerpo. Antes de producir se dibuja su ficha de vistas (frente, 3/4, perfil, espalda y planta).
-- **Ángulo de vista por objeto y por cuadro.** Se calcula a partir de la posición horizontal y vertical de la cámara respecto del objeto (por ejemplo, `ángulo = atan((x_objeto − x_cámara) / distancia)`) y del giro propio del objeto. Ese ángulo elige o interpola la vista.
+- **Ángulo de vista por objeto y por plano.** Se calcula una vez por plano, a partir de la colocación de la cámara de ese plano (por ejemplo, `ángulo = atan((x_objeto − x_cámara) / distancia)`) y del giro propio del objeto. Ese ángulo elige la vista y se mantiene durante todo el plano.
 - **Volúmenes simples:**
   - **Cajas** (casas, muebles, máquinas): la cara frontal se estrecha con `cos(ángulo)` y aparece la cara lateral del lado contrario a la cámara con `sin(ángulo)`. Un objeto a la izquierda de cámara muestra su lado derecho y viceversa.
   - **Cilindros y esferas** (faros, torres, cabezas, planetas): los detalles se deslizan alrededor (`x = r·sin(φ − ángulo)`). Solo se ven mientras están en la mitad frontal y se comprimen al acercarse al borde.
@@ -247,13 +286,12 @@ La cámara 2D no solo desplaza capas: **su posición respecto de cada objeto det
   - Al girar la cámara alrededor (órbita simulada) o al girar el personaje, la vista cambia por pasos: frente → 3/4 → perfil → 3/4 espalda → espalda.
   - En el cambio hay 2–4 cuadros intermedios, o un giro de cabeza que anticipa al cuerpo.
   - El orden de las piezas se reordena: el brazo lejano pasa detrás del torso, la oreja aparece o desaparece y el pelo cubre otra zona.
-- **Movimientos que deben cambiar la apariencia:**
-  - travelling lateral: las caras laterales cambian;
-  - órbita: rotación de vistas;
-  - grúa: aparecen caras superiores o inferiores;
-  - picado o contrapicado: escorzo, con lo cercano a cámara más grande;
-  - acercamiento fuerte a un objeto: perspectiva más marcada.
-  - Un paneo puro (girar sobre el sitio) cambia el encuadre pero apenas la vista.
+- **Colocaciones de cámara que cambian la apariencia** (de un plano al siguiente):
+  - cámara desplazada a un lado: aparecen las caras laterales;
+  - cámara alta (picado o cenital): caras superiores y escorzo hacia abajo;
+  - cámara baja (contrapicado): caras inferiores y lo cercano más grande;
+  - contraplano: la parte trasera de lo que antes se veía de frente;
+  - cámara muy cerca: perspectiva más marcada.
 - **Coherencia.** Dos planos seguidos de un mismo objeto deben mostrar vistas compatibles con la posición de cámara de cada uno. Las luces, sombras y brillos se recalculan con la vista: la cara iluminada sigue mirando a la fuente de luz.
 - **Sigue siendo 2D.** Las formas son recortes planos redibujados según el ángulo. No se usan modelos 3D ni renderizado 3D; la geometría solo sirve para decidir qué cara se ve y con qué ancho.
 
@@ -272,9 +310,16 @@ La cámara 2D no solo desplaza capas: **su posición respecto de cada objeto det
 - **Acción secundaria y superpuesta:** pelo, ropa, colas y antenas siguen el movimiento con retraso.
 - **Estirar y encoger leve:** máximo 10 % en saltos e impactos. El papel no es goma.
 - **Respiración y vida en reposo:** ningún personaje queda congelado; respira, parpadea y desplaza el peso.
+- **Acción continua y variada, no repetitiva.** Durante todo el plano pasan cosas, pero **no** como bucles idénticos que se repiten de forma mecánica (el mismo balanceo, el mismo parpadeo cada N cuadros, la misma ola cada segundo). Cada elemento vivo varía:
+  - **cadencia y amplitud:** sumas de senos de periodos no múltiplos, o semillas por elemento;
+  - **momento:** se encadenan acciones distintas (un pájaro aterriza, picotea y vuelve a volar; una persona del público aplaude, luego levanta un brazo, luego se gira);
+  - **en grupos** (público, confeti, aviones de papel, papeletas): cada individuo tiene su propio ritmo, fase y gesto, y nadie se sincroniza con su vecino.
+  - **parpadeos, flashes y bocas:** en ventanas de tiempo con instante aleatorio por semilla (algunas ventanas sin evento, a veces doble), nunca "cada N cuadros"; al hablar, sílabas de largo desigual con pausas.
 - **Caminata:** posiciones de contacto, paso, pase y elevación. **El pie de apoyo queda fijo al suelo** (sin patinar) y la cadera sube y baja.
 - **Contacto físico:** las manos tocan de verdad lo que agarran y los objetos apoyados no se hunden ni flotan.
 - **Pausas:** después de una revelación o cifra importante se deja respirar 8–15 cuadros antes de la siguiente acción.
+
+- **Animaciones ricas, no simples:** un gesto combina varias partes (brazo, cabeza, torso y expresión) con desfase entre ellas. Un objeto que aparece rebota, gira o se despliega; no se limita a aparecer o escalar.
 
 ## 10. Montaje y transiciones
 
@@ -288,6 +333,10 @@ La cámara 2D no solo desplaza capas: **su posición respecto de cada objeto det
   - **Revelado circular:** el siguiente plano se abre desde un círculo.
   - **Fundido corto** (8–12 cuadros): solo para saltos de tiempo.
   - **Flash blanco:** para impactos.
+- **Calidad de las transiciones.** Deben sentirse parte de la animación, con forma propia (papel que barre el cuadro, objeto que tapa la cámara, iris que se abre desde un elemento de la escena) y con *ease*.
+  - Nada de deslizamientos genéricos de cuadro completo ni cortinillas planas de esquina.
+  - Durante la transición ambos planos siguen animados.
+  - La transición no debe dejar ver bordes del decorado ni huecos.
 - Prohibido el fundido a negro al inicio y al final.
 - La transición termina justo en la palabra que inicia el plano siguiente: el plano saliente se alarga lo que dure la transición.
 
@@ -322,9 +371,13 @@ La cámara 2D no solo desplaza capas: **su posición respecto de cada objeto det
 - [ ] Dura 1–2 s más que el audio, sin pantalla vacía al final, sin fade-in ni fade-out.
 - [ ] Subtítulos según lo pedido: una palabra, abajo, discretos, con la ortografía del guion y sincronizados.
 - [ ] Contorno blanco grueso alrededor de cada objeto completo, sin contornos en las piezas internas, también durante giros y cambios de vista.
-- [ ] La vista de cada objeto y personaje corresponde a la posición de la cámara (3/4 solo con cámara a 3/4; caras laterales y superiores según travelling o grúa).
+- [ ] La vista de cada objeto y personaje corresponde a la colocación de la cámara en cada plano (3/4 solo con cámara a 3/4) y **no cambia durante el movimiento de cámara dentro del plano**.
+- [ ] Sombras con la forma exacta del objeto, por debajo de todos los contornos, sin traspasar objetos y recortadas a la superficie que las recibe.
+- [ ] Iluminación por escena: ambiente, huecos de luz con la forma del haz, color de la fuente, rim light y viñeta.
+- [ ] Animación continua y variada, sin bucles mecánicos idénticos.
+- [ ] Capas en el orden correcto: nada de lo que está detrás aparece delante.
 - [ ] Paleta saturada con sombras de tono desplazado. Nada de negro puro ni grises apagados.
-- [ ] Ninguna escena vacía: 4 capas, ambientación que cuenta el lugar, 2 o más elementos vivos en bucle.
+- [ ] Ninguna escena vacía: 4 capas, ambientación que cuenta el lugar, 2 o más elementos vivos con ritmo propio (no bucles idénticos).
 - [ ] Personajes completos (con piernas), consistentes entre planos, ropa adaptada a la pose, sentados con apoyo.
 - [ ] Nada flota, nada atraviesa otro objeto y todo lo apoyado tiene sombra de contacto.
 - [ ] Luces ancladas a su fuente y dirección de luz coherente.
@@ -342,3 +395,34 @@ La cámara 2D no solo desplaza capas: **su posición respecto de cada objeto det
 - Cámara que se mueve sin motivo o con movimiento lineal brusco.
 - Cifras, nombres o datos que la voz no menciona.
 - Copiar personajes, logotipos, mascotas o composiciones de las referencias.
+
+## 15. Negaciones y precauciones
+
+**Nunca:**
+
+- Dibujar una sombra por encima de un contorno blanco, sobre otro objeto que está delante o fuera de la superficie que la recibe.
+- Usar sombras genéricas (elipses, rectángulos) que no siguen la forma del objeto. Excepción: el contacto bajo los pies.
+- Usar contornos finos o contornos por pieza.
+- Redibujar o deformar objetos mientras la cámara se mueve dentro de un plano: anchos que cambian, ventanas que se desplazan, caras que aparecen solas.
+- Usar luces como un círculo pegado encima de la escena, sin oscuridad ambiente, sin forma de haz y sin efecto en los objetos.
+- Usar bucles mecánicos idénticos: todo el público moviéndose a la vez, el mismo parpadeo exacto, el mismo balanceo en todos los árboles.
+- Dejar animaciones mínimas: un plano donde solo se mueve una cosa.
+- Hacer detalles hipersimplificados:
+  - árboles como triángulos o círculos sobre un palo;
+  - montañas como un triángulo liso;
+  - edificios como un rectángulo con dos ventanas;
+  - multitudes como manchas iguales.
+
+  Un árbol lleva tronco con ramas visibles, copa en varias masas de follaje de 2–3 tonos y luz de un lado. Una multitud está hecha de individuos distintos.
+- Colocar capas en mal orden: un objeto de fondo delante de un personaje, un primer plano que no tapa lo que debe o una mesa que corta a quien está detrás de ella de forma imposible.
+- Usar transiciones feas o genéricas: deslizamientos de pantalla completa sin motivo, cortinillas diagonales planas, fundidos largos.
+- Dibujar personajes siempre en perfil o con la misma vista en todos los planos.
+- Usar texto que repite lo que la imagen ya cuenta o que añade datos no narrados.
+
+**Precauciones:**
+
+- Antes del render completo, revisa los *style frames* a tamaño real (no solo miniaturas): grosor del contorno, sombras, luz y orden de capas.
+- Revisa cada plano en tres momentos (inicio, mitad y final) para detectar cambios indeseados durante el movimiento de cámara.
+- Comprueba que las transiciones no muestran bordes del decorado.
+- Usa filtros SVG por objeto, no por pieza: su coste de render crece con el número de grupos filtrados.
+- Usa semillas deterministas para cada variación (público, confeti, boiling), de modo que dos renders del mismo cuadro sean idénticos.

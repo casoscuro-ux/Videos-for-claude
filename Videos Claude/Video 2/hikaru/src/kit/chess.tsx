@@ -1,10 +1,9 @@
 import React from 'react';
 import {Cut, ngon, Pt, rect, strip} from './paper';
-import {shade} from './Person';
 
 export type PieceKind = 'K' | 'Q' | 'R' | 'B' | 'N' | 'P';
-const LIGHT = '#f1e9d6';
-const DARK = '#2b2622';
+const LIGHT = '#fbf1dc';
+const DARK = '#2c2440';
 
 // Staunton silhouettes, side view, base centre at (0,0), unit height ~1 (y up = negative).
 const BODY: Record<PieceKind, Pt[]> = {
@@ -21,12 +20,12 @@ export const Piece: React.FC<{kind: PieceKind; x: number; y: number; h: number; 
 	const pts = BODY[kind].map(([px, py]) => [px * h * facing, py * h] as Pt);
 	return (
 		<g transform={`translate(${x} ${y}) rotate(${tilt})`} opacity={ghost ? 0.35 : 1}>
-			<Cut pts={pts} fill={fill} edge={Math.max(1.5, h * 0.025)} seed={seed} boil={0.6} edgeColor={white ? '#3a2f28' : '#f7f1e3'} />
+			<Cut pts={pts} fill={fill} edge={0} seed={seed} boil={0.6} />
 			{/* 2.5D: lit side strip + shade on the far side */}
-			<Cut pts={[[-0.3 * h, -0.02 * h], [-0.1 * h, -0.02 * h], [-0.08 * h, -0.5 * h], [-0.16 * h, -0.52 * h]]} fill={shade(fill, white ? 0.86 : 1.6)} edge={0} boil={0.4} seed={seed + 1} opacity={white ? 1 : 0.5} />
-			{kind === 'P' && <Cut pts={ngon(0, -0.72 * h, 0.2 * h, 0.2 * h, 10, seed)} fill={fill} edge={Math.max(1.5, h * 0.025)} edgeColor={white ? '#3a2f28' : '#f7f1e3'} seed={seed + 2} boil={0.6} />}
-			{kind === 'Q' && <Cut pts={ngon(0, -1.06 * h, 0.07 * h, 0.07 * h, 7, seed)} fill={fill} edge={1.5} edgeColor={white ? '#3a2f28' : '#f7f1e3'} seed={seed + 3} boil={0.4} />}
-			{kind === 'B' && <Cut pts={strip([0.1 * h, -0.86 * h], [-0.02 * h, -0.72 * h], 0.03 * h)} fill={white ? '#3a2f28' : '#f7f1e3'} edge={0} seed={seed + 4} boil={0.3} />}
+			<Cut pts={[[-0.3 * h, -0.02 * h], [-0.1 * h, -0.02 * h], [-0.08 * h, -0.5 * h], [-0.16 * h, -0.52 * h]]} fill={white ? '#d9c7a8' : '#4a4068'} edge={0} boil={0.4} seed={seed + 1} />
+			{kind === 'P' && <Cut pts={ngon(0, -0.72 * h, 0.2 * h, 0.2 * h, 10, seed)} fill={fill} edge={0} seed={seed + 2} boil={0.6} />}
+			{kind === 'Q' && <Cut pts={ngon(0, -1.06 * h, 0.07 * h, 0.07 * h, 7, seed)} fill={fill} edge={0} seed={seed + 3} boil={0.4} />}
+			{kind === 'B' && <Cut pts={strip([0.1 * h, -0.86 * h], [-0.02 * h, -0.72 * h], 0.03 * h)} fill={white ? '#b9a07c' : '#6a5f8e'} edge={0} seed={seed + 4} boil={0.3} />}
 			{kind === 'N' && <Cut pts={ngon(0.12 * h * facing, -0.82 * h, 0.03 * h, 0.03 * h, 6, seed)} fill={white ? '#3a2f28' : '#f7f1e3'} edge={0} seed={seed + 5} boil={0.3} />}
 		</g>
 	);
@@ -57,7 +56,7 @@ export const Board: React.FC<{cx: number; cy: number; w: number; depth: number; 
 		<g>
 			{/* board thickness (front edge) */}
 			<Cut pts={[a, b, [b[0], b[1] + depth * 0.06], [a[0], a[1] + depth * 0.06]]} fill="#5a3a24" seed={seed + 90} />
-			<Cut pts={[P(0, 0), P(8, 0), P(8, 8), P(0, 8)]} fill={light} edge={3} seed={seed + 91} />
+			<Cut pts={[P(0, 0), P(8, 0), P(8, 8), P(0, 8)]} fill={light} seed={seed + 91} />
 			{sq}
 		</g>
 	);

@@ -3,4 +3,8 @@ import {Composition} from 'remotion';
 import {Main} from './Main';
 import {FPS, TOTAL} from './timeline';
 
-export const RemotionRoot: React.FC = () => <Composition id="Hikaru" component={Main} durationInFrames={TOTAL} fps={FPS} width={1080} height={1920} />;
+export const RemotionRoot: React.FC = () => (
+	<>
+		<Composition id="Hikaru" component={Main} durationInFrames={TOTAL} fps={FPS} width={1080} height={1920} />
+	</>
+);
