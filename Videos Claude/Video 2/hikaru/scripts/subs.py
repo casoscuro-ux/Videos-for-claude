@@ -24,6 +24,6 @@ for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).g
             out[i1 + k] = (s + (e - s) * k / (i2 - i1), s + (e - s) * (k + 1) / (i2 - i1))
 assert all(out), [script[i] for i, o in enumerate(out) if not o]
 # strip punctuation that reads badly alone, keep accents, ¿¡ and quotes
-subs = [{"w": re.sub(r"[.,:;]+$", "", w), "s": round(o[0], 3), "e": round(o[1], 3)} for w, o in zip(script, out)]
+subs = [{"w": re.sub(r"[.,:;\"]+$", "", w).lstrip("\""), "s": round(o[0], 3), "e": round(o[1], 3)} for w, o in zip(script, out)]
 json.dump(subs, open(sys.argv[3], "w"), ensure_ascii=False, indent=0)
 print(len(subs), "words;", " ".join(f"{x['w']}@{x['s']:.1f}" for x in subs[60:70]), "…", " ".join(f"{x['w']}@{x['s']:.1f}" for x in subs[-12:]))

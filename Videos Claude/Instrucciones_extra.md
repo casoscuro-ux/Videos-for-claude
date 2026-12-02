@@ -3,7 +3,9 @@
 ## Formato de entrega
 
 -   Entrega el resultado como video **MP4**.
--   Estilo visual: **2D Paper Cutout**, sin grano ni textura de ruido.
+-   Estilo visual: **Paper Cutout vibrante** (definido en la skill
+    `Skill_VideosAnimados2D_Claude_Free.md`), sin grano ni textura de
+    ruido.
 -   Orientación y relación de aspecto: **\[EL USUARIO ESPECIFICA LA
     ORIENTACIÓN Y LA RELACIÓN DE ASPECTO\]**.
 -   **Subtítulos: el usuario debe especificar si quiere que el video
@@ -18,9 +20,16 @@
 -   Prioriza la calidad de las animaciones y el diseño de los
     personajes. Deben verse completos, bien construidos y con suficiente
     detalle; evita diseños excesivamente simplificados.
--   Mantén la estética Paper Cutout: piezas con apariencia de recortes,
-    contornos blancos alrededor de los objetos y bordes ligeramente
-    irregulares o angulosos. Evita las curvas geométricas perfectas.
+-   Mantén la estética Paper Cutout: piezas con apariencia de recortes y
+    bordes ligeramente irregulares o angulosos. Evita las curvas
+    geométricas perfectas.
+-   **Contorno blanco grueso alrededor de cada objeto completo** (un
+    personaje entero, un mueble, un edificio), no alrededor de las
+    pequeñas piezas que lo forman. Las piezas internas se separan por
+    color y valor, sin contorno propio.
+-   Usa una paleta **saturada y luminosa**, con sombras que giran hacia
+    el azul o el violeta en lugar de oscurecerse hacia el gris o el
+    negro.
 -   Aplica el característico movimiento sutil de "hormigueo" o *boiling*
     a los elementos que deban permanecer quietos, sin convertirlo en un
     temblor exagerado.
@@ -63,9 +72,13 @@
 -   Mantén un ritmo visual constante. Evita escenas estáticas o vacías:
     casi todos los elementos deben tener algún movimiento intencional,
     aunque sea sutil.
--   Usa movimientos de cámara, paneos y zooms cuando la escena lo
-    necesite. Los cambios de cámara o zoom dentro de una misma escena no
-    cuentan como escenas nuevas.
+-   Usa los planos y movimientos de cámara 2D descritos en la skill
+    (generales, medios, primeros planos, detalle, sobre el hombro,
+    picado y contrapicado, cenital, isométrico, recorte circular,
+    pantalla dividida, paneos, acercamientos, travellings, grúa,
+    barridos y zoom a través) cuando la escena lo necesite. Los cambios
+    de cámara o zoom dentro de una misma escena no cuentan como escenas
+    nuevas.
 -   Suaviza los movimientos con curvas *ease-in* y *ease-out* para que
     las aceleraciones y desaceleraciones se sientan naturales.
 -   Incorpora transiciones entre escenas para mantener la continuidad y
@@ -84,29 +97,36 @@
 -   Mantén la coherencia visual y física de los elementos a lo largo de
     todas las escenas.
 
-## Referencias visuales
+## Referencia visual
 
--   Usa la fotografía compartida de **la escena del chico con la
-    piedra** únicamente como referencia del estilo de dibujo. No copies
-    su composición ni sus subtítulos; esa escena de referencia también
-    se considera demasiado vacía.
--   Usa el video compartido como referencia adicional del estilo de
-    dibujo y de su tratamiento visual.
--   Las referencias sirven para orientar el acabado artístico, no para
-    copiar escenas literalmente.
+-   La única referencia de estilo es el **video de referencia**
+    (`Videos Claude/Referencia_estilo.mp4`). Tómalo como guía de
+    paleta, riqueza y densidad de los escenarios, composición, lenguaje
+    de cámara, gráficos y ritmo.
+-   No se usan imágenes fijas como referencia de diseño.
+-   La referencia orienta el acabado artístico; no copies sus escenas,
+    personajes, mascotas, logotipos ni textos.
 -   Conserva como prioridades el nivel de detalle, la riqueza de los
     escenarios, la buena composición, el movimiento y la calidad de los
     personajes.
 
 ## Revisión final
 
-Antes de entregar, comprueba que: - El archivo sea MP4 y respete la
-orientación y relación de aspecto indicadas. - La presencia o ausencia
-de subtítulos coincida exactamente con la elección del usuario. Si los
-pidió, verifica que estén abajo, sean discretos y muestren una sola
-palabra a la vez. - No haya personajes incompletos, objetos flotantes,
-intersecciones incorrectas ni luces desancladas. - El sistema de capas y
-el parallax mantengan una profundidad coherente. - Haya movimiento y
-composición visual suficiente durante todo el video. - La iluminación
-corresponda a cada escena. - No haya *fade-in* inicial ni *fade-out*
-final, y el video dure un poco más que el audio.
+Antes de entregar, comprueba que:
+
+-   El archivo sea MP4 y respete la orientación y relación de aspecto
+    indicadas.
+-   La presencia o ausencia de subtítulos coincida exactamente con la
+    elección del usuario. Si los pidió, verifica que estén abajo, sean
+    discretos y muestren una sola palabra a la vez.
+-   Cada objeto tenga un único contorno blanco grueso alrededor de su
+    silueta completa.
+-   No haya personajes incompletos, objetos flotantes, intersecciones
+    incorrectas ni luces desancladas.
+-   El sistema de capas y el parallax mantengan una profundidad
+    coherente.
+-   Haya movimiento y composición visual suficiente durante todo el
+    video.
+-   La iluminación corresponda a cada escena.
+-   No haya *fade-in* inicial ni *fade-out* final, y el video dure un
+    poco más que el audio.
