@@ -51,8 +51,17 @@ class MacroRepository private constructor(private val context: Context) {
     }
 
     private suspend fun edit(block: (List<MacroConfig>) -> List<MacroConfig>) {
-        context.macroStore.edit { prefs -> prefs[key] = MacroJson.encode(block(MacroJson.decode(prefs[key]))) }
+        context.macroStore.edit { prefs ->
+            val raw = prefs[key]
+            val decoded = MacroJson.decodeDetailed(raw)
+            // Si algo no se pudo leer, se guarda una copia del texto original antes de
+            // sobrescribirlo, para no perder macros por un error de formato.
+            if (decoded.lossy && raw != null) prefs[backupKey] = raw
+            prefs[key] = MacroJson.encode(block(decoded.macros))
+        }
     }
+
+    private val backupKey = stringPreferencesKey("macros_json_backup")
 
     companion object {
         @Volatile private var instance: MacroRepository? = null

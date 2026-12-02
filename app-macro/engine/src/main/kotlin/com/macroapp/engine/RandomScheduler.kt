@@ -2,10 +2,24 @@ package com.macroapp.engine
 
 import kotlin.random.Random
 
+/** Un dedo ya resuelto: puntos concretos y tiempos dentro del gesto. */
+data class ResolvedStroke(val points: List<Point>, val startMs: Long, val durationMs: Long)
+
 /** Acción ya resuelta: coordenadas y tiempos concretos, lista para ejecutarse. */
 sealed interface ResolvedAction {
     data class Tap(val point: Point, val durationMs: Long) : ResolvedAction
-    data class Swipe(val from: Point, val to: Point, val durationMs: Long) : ResolvedAction
+
+    /** Deslizamiento por [points] (al menos 2), a velocidad uniforme durante [durationMs]. */
+    data class Swipe(val points: List<Point>, val durationMs: Long) : ResolvedAction {
+        constructor(from: Point, to: Point, durationMs: Long) : this(listOf(from, to), durationMs)
+
+        val from: Point get() = points.first()
+        val to: Point get() = points.last()
+    }
+
+    /** Varios dedos a la vez. */
+    data class Multi(val strokes: List<ResolvedStroke>) : ResolvedAction
+
     data class Wait(val durationMs: Long) : ResolvedAction
 }
 
@@ -39,16 +53,35 @@ internal class ActionResolver(private val random: Random, private val positionJi
 
     fun resolve(action: MacroAction): ResolvedAction = when (action) {
         is MacroAction.Tap -> ResolvedAction.Tap(
-            jitter(action.point, action.jitterPx + positionJitterPx),
+            shift(action.point, offset(action.jitterPx + positionJitterPx)),
             action.durationMs,
         )
         // La zona ya elige un punto al azar; la variación global no aplica.
         is MacroAction.TapInArea -> ResolvedAction.Tap(randomPointIn(action.area), action.durationMs)
-        is MacroAction.Swipe -> ResolvedAction.Swipe(
-            jitter(action.from, action.jitterPx + positionJitterPx),
-            jitter(action.to, action.jitterPx + positionJitterPx),
-            action.durationMs,
-        )
+        is MacroAction.Swipe -> {
+            // Inicio y final se mueven por separado; los puntos intermedios se interpolan.
+            val j = action.jitterPx + positionJitterPx
+            val start = offset(j)
+            val end = offset(j)
+            val pts = action.points
+            val last = pts.lastIndex
+            ResolvedAction.Swipe(
+                pts.mapIndexed { i, p ->
+                    val t = i.toFloat() / last
+                    shift(p, Point(start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t))
+                },
+                action.durationMs,
+            )
+        }
+        is MacroAction.MultiTouch -> {
+            // Un solo desplazamiento para todos los dedos: la forma del gesto se conserva.
+            val d = offset(action.jitterPx + positionJitterPx)
+            ResolvedAction.Multi(
+                action.strokes.map { s ->
+                    ResolvedStroke(s.points.map { shift(it, d) }, s.startMs, s.durationMs)
+                },
+            )
+        }
         is MacroAction.Pause -> ResolvedAction.Wait(randomLong(action.minMs, action.maxMs))
     }
 
@@ -58,11 +91,11 @@ internal class ActionResolver(private val random: Random, private val positionJi
         return randomLong(range.first, range.last)
     }
 
-    private fun jitter(p: Point, px: Float): Point =
-        if (px == 0f) p else Point(
-            x = (p.x + randomFloat(-px, px)).coerceAtLeast(0f),
-            y = (p.y + randomFloat(-px, px)).coerceAtLeast(0f),
-        )
+    private fun offset(px: Float): Point =
+        if (px == 0f) Point(0f, 0f) else Point(randomFloat(-px, px), randomFloat(-px, px))
+
+    private fun shift(p: Point, d: Point): Point =
+        if (d.x == 0f && d.y == 0f) p else Point((p.x + d.x).coerceAtLeast(0f), (p.y + d.y).coerceAtLeast(0f))
 
     private fun randomPointIn(area: Area) = Point(
         x = randomFloat(area.left, area.right),
@@ -147,4 +180,12 @@ class SequenceScheduler(
             action = resolver.resolve(step.action),
         )
     }
+}
+
+/** El gesto tal cual, sin variación al azar (para repetir en vivo lo que se acaba de grabar). */
+fun MacroAction.resolveExact(): ResolvedAction? = when (this) {
+    is MacroAction.Pause, is MacroAction.TapInArea -> null
+    is MacroAction.Tap -> ResolvedAction.Tap(point, durationMs)
+    is MacroAction.Swipe -> ResolvedAction.Swipe(points, durationMs)
+    is MacroAction.MultiTouch -> ResolvedAction.Multi(strokes.map { ResolvedStroke(it.points, it.startMs, it.durationMs) })
 }

@@ -9,41 +9,28 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +39,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,15 +49,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.macroapp.R
 import com.macroapp.data.MacroRepository
 import com.macroapp.engine.IntervalConfig
 import com.macroapp.engine.MacroConfig
@@ -87,7 +74,7 @@ fun newMacro(name: String, mode: PlaybackMode = PlaybackMode.RANDOM) = MacroConf
     positionJitterPx = 8f,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MacroListScreen(
     repo: MacroRepository,
@@ -109,13 +96,19 @@ fun MacroListScreen(
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0),
+        topBar = {
+            TopAppBar(
+                title = { Text("App Macro", style = MaterialTheme.typography.titleLarge) },
+                actions = { ServiceStatus(connected) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
         floatingActionButton = {
             if (macros.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     onClick = { create(PlaybackMode.RANDOM) },
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Nueva macro") },
+                    icon = { AppIcon(R.drawable.ic_add, null) },
+                    text = { Text("Nueva") },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 )
@@ -123,27 +116,22 @@ fun MacroListScreen(
         },
     ) { padding ->
         LazyColumn(
-            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 110.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(
+                start = 12.dp,
+                end = 12.dp,
+                top = padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding() + 88.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { Header(connected, macros.size) }
-            val itemMod = Modifier.padding(horizontal = 16.dp)
-            if (!connected) item { AccessibilityCard(itemMod) }
-            item { NotificationPermissionCard(itemMod) }
-            if (panel != PanelState.Hidden) item { PanelActiveCard(panel, itemMod) }
+            if (!connected) item { AccessibilityCard() }
+            item { NotificationPermissionRow() }
+            if (panel != PanelState.Hidden) item { PanelActiveCard(panel) }
             if (macros.isEmpty()) {
-                item { EmptyState(itemMod, onRecord = { create(PlaybackMode.SEQUENCE) }, onRandom = { create(PlaybackMode.RANDOM) }) }
-            } else {
-                item {
-                    Text(
-                        "Tus macros",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = itemMod.padding(top = 4.dp),
-                    )
-                }
+                item { EmptyState(onRecord = { create(PlaybackMode.SEQUENCE) }, onRandom = { create(PlaybackMode.RANDOM) }) }
             }
             items(macros, key = { it.id }) { m ->
-                MacroCard(
+                MacroRow(
                     macro = m,
                     canUse = connected,
                     onUse = { onUse(m) },
@@ -152,7 +140,6 @@ fun MacroListScreen(
                         scope.launch { repo.upsert(m.copy(id = UUID.randomUUID().toString(), name = "${m.name} (copia)")) }
                     },
                     onDelete = { toDelete = m },
-                    modifier = itemMod,
                 )
             }
         }
@@ -161,7 +148,7 @@ fun MacroListScreen(
     toDelete?.let { m ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            icon = { Text("🗑", fontSize = 28.sp) },
+            icon = { AppIcon(R.drawable.ic_delete, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text("¿Eliminar \"${m.name}\"?") },
             text = { Text("Se borrarán sus acciones y grabaciones. No se puede deshacer.") },
             confirmButton = {
@@ -176,165 +163,119 @@ fun MacroListScreen(
 }
 
 @Composable
-private fun Header(connected: Boolean, count: Int) {
+private fun ServiceStatus(connected: Boolean) {
     val context = LocalContext.current
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .background(
-                Brush.linearGradient(listOf(VioletDark, Violet, Coral)),
-                RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp),
-            )
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 28.dp),
+    Surface(
+        onClick = { if (!connected) context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+        shape = CircleShape,
+        color = if (connected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
+        modifier = Modifier.padding(end = 12.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("👆", fontSize = 30.sp)
-                Spacer(Modifier.width(10.dp))
-                Text("App Macro", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-            }
-            Text(
-                "Toques y deslizamientos automáticos en cualquier app",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.85f),
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)) {
+            Box(
+                Modifier.size(8.dp).background(
+                    if (connected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
+                    CircleShape,
+                ),
             )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Color.White.copy(alpha = 0.18f),
-                    modifier = if (connected) {
-                        Modifier
-                    } else {
-                        Modifier.clickable { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                    },
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        Box(
-                            Modifier.size(8.dp).background(if (connected) Mint else Amber, CircleShape),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            if (connected) "Servicio activo" else "Servicio desactivado · Activar",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                }
-                if (count > 0) {
-                    Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.18f)) {
-                        Text(
-                            if (count == 1) "1 macro" else "$count macros",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        )
-                    }
-                }
-            }
+            Spacer(Modifier.width(6.dp))
+            Text(
+                if (connected) "Servicio activo" else "Servicio inactivo",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (connected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+            )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MacroCard(
+private fun MacroRow(
     macro: MacroConfig,
     canUse: Boolean,
     onUse: () -> Unit,
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     var menu by remember { mutableStateOf(false) }
-    val random = macro.mode == PlaybackMode.RANDOM
-    val modeColor = if (random) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+    val problem = macro.problems().firstOrNull()
     Card(
         onClick = onEdit,
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     ) {
-        Column(Modifier.padding(start = 18.dp, end = 8.dp, top = 16.dp, bottom = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                EmojiBadge(modeSymbol(macro.mode), modeColor, size = 48.dp)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        macro.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        if (random) "Aleatoria" else "Grabada · en orden",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = modeColor,
-                    )
-                }
-                FilledIconButton(
-                    onClick = onUse,
-                    enabled = canUse && macro.isPlayable,
-                    modifier = Modifier.size(52.dp),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = Mint, contentColor = Color.White),
-                ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = "Usar macro", modifier = Modifier.size(30.dp))
-                }
-                Box {
-                    IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("✎  Editar") }, onClick = { menu = false; onEdit() })
-                        DropdownMenuItem(text = { Text("⧉  Duplicar") }, onClick = { menu = false; onDuplicate() })
-                        DropdownMenuItem(
-                            text = { Text("🗑  Eliminar", color = MaterialTheme.colorScheme.error) },
-                            onClick = { menu = false; onDelete() },
-                        )
-                    }
-                }
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(top = 12.dp, end = 10.dp),
-            ) {
-                if (random) {
-                    InfoChip("⏱ cada ${formatMs(macro.interval.baseMs)} ±${macro.interval.jitterPercent} %")
-                    InfoChip("${macro.actions.size} acciones")
-                } else {
-                    InfoChip("⏱ tiempos ±${macro.interval.jitterPercent} %")
-                    InfoChip("${macro.steps.size} pasos")
-                }
-                InfoChip("📍 ±${macro.positionJitterPx.toInt()} px")
-                InfoChip(if (macro.repeat == 0) "🔁 sin fin" else "🔁 ${macro.repeat}×")
-            }
-            macro.problems().firstOrNull()?.let {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 2.dp),
+        ) {
+            IconBadge(
+                modeIcon(macro.mode),
+                background = MaterialTheme.colorScheme.primaryContainer,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(macro.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "⚠ $it",
-                    color = MaterialTheme.colorScheme.error,
+                    problem ?: summary(macro),
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 10.dp),
+                    color = if (problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+            }
+            FilledIconButton(
+                onClick = onUse,
+                enabled = canUse && macro.isPlayable,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) { AppIcon(R.drawable.ic_play, "Usar macro") }
+            Box {
+                IconButton(onClick = { menu = true }) { AppIcon(R.drawable.ic_more_vert, "Más opciones") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Editar") },
+                        leadingIcon = { AppIcon(R.drawable.ic_edit, null) },
+                        onClick = { menu = false; onEdit() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Duplicar") },
+                        leadingIcon = { AppIcon(R.drawable.ic_copy, null) },
+                        onClick = { menu = false; onDuplicate() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Eliminar", color = MaterialTheme.colorScheme.error) },
+                        leadingIcon = { AppIcon(R.drawable.ic_delete, null, tint = MaterialTheme.colorScheme.error) },
+                        onClick = { menu = false; onDelete() },
+                    )
+                }
             }
         }
     }
 }
 
+private fun summary(m: MacroConfig): String {
+    val repeat = if (m.repeat == 0) "sin fin" else "${m.repeat}×"
+    val pos = "±${m.positionJitterPx.toInt()} px"
+    return when (m.mode) {
+        PlaybackMode.RANDOM ->
+            "Aleatoria · ${formatMs(m.interval.baseMs)} ±${m.interval.jitterPercent} % · $pos · ${m.actions.size} acc. · $repeat"
+        PlaybackMode.SEQUENCE ->
+            "Grabada · ${m.steps.size} pasos · ±${m.interval.jitterPercent} % · $pos · $repeat"
+    }
+}
+
 @Composable
-private fun EmptyState(modifier: Modifier, onRecord: () -> Unit, onRandom: () -> Unit) {
+private fun EmptyState(onRecord: () -> Unit, onRandom: () -> Unit) {
     Column(
-        modifier.fillMaxWidth().padding(top = 24.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("✨", fontSize = 56.sp)
+        IconBadge(R.drawable.ic_tap, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, size = 56.dp)
         Text("Crea tu primera macro", style = MaterialTheme.typography.titleLarge)
         Text(
             "Graba tus toques para repetirlos, o arma una macro que toque y deslice al azar.",
@@ -342,49 +283,64 @@ private fun EmptyState(modifier: Modifier, onRecord: () -> Unit, onRandom: () ->
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(4.dp))
-        Button(onClick = onRecord, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text("●  Grabar mis toques")
+        Button(onClick = onRecord, modifier = Modifier.fillMaxWidth()) {
+            AppIcon(R.drawable.ic_record, null, size = 18.dp)
+            Spacer(Modifier.width(8.dp))
+            Text("Grabar mis toques")
         }
-        OutlinedButton(onClick = onRandom, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Text("🎲  Macro aleatoria")
+        OutlinedButton(onClick = onRandom, modifier = Modifier.fillMaxWidth()) {
+            AppIcon(R.drawable.ic_shuffle, null, size = 18.dp)
+            Spacer(Modifier.width(8.dp))
+            Text("Macro aleatoria")
         }
     }
 }
 
 @Composable
-private fun AccessibilityCard(modifier: Modifier) {
+private fun AccessibilityCard() {
     val context = LocalContext.current
-    SectionCard(
-        symbol = "⚙",
-        title = "Falta un paso",
-        subtitle = "Activa el servicio de accesibilidad para tocar, deslizar y grabar en otras apps.",
-        color = Amber,
-        modifier = modifier,
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
     ) {
-        Button(
-            onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("1. Abrir ajustes de accesibilidad") }
-        Text(
-            "Busca \"App Macro\" y actívalo. Si aparece \"Ajuste restringido\", abre la info de la app, " +
-                "toca ⋮ (arriba a la derecha) > \"Permitir ajustes restringidos\" y vuelve a intentarlo.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedButton(
-            onClick = {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(R.drawable.ic_warning, null, tint = MaterialTheme.colorScheme.onErrorContainer, size = 20.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Activa el servicio de accesibilidad",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
                 )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("2. Si hace falta: info de la app") }
+            }
+            Text(
+                "Busca \"App Macro\" en Accesibilidad y actívalo. Si dice \"Ajuste restringido\": " +
+                    "info de la app, menú de arriba a la derecha, \"Permitir ajustes restringidos\".",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                ) { Text("Accesibilidad") }
+                OutlinedButton(
+                    onClick = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                ) { Text("Info de la app") }
+            }
+        }
     }
 }
 
 @Composable
-private fun NotificationPermissionCard(modifier: Modifier) {
+private fun NotificationPermissionRow() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     val context = LocalContext.current
     var granted by remember {
@@ -395,23 +351,28 @@ private fun NotificationPermissionCard(modifier: Modifier) {
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     if (granted) return
-    SectionCard(
-        symbol = "🔔",
-        title = "Botón Detener en notificaciones",
-        subtitle = "Opcional: detén la macro desde la barra de notificaciones.",
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier,
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
     ) {
-        FilledTonalButton(onClick = { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-            Text("Permitir notificaciones")
+        Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(R.drawable.ic_notifications, null, tint = MaterialTheme.colorScheme.secondary, size = 20.dp)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "Pausar y detener desde las notificaciones",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Permitir") }
         }
     }
 }
 
 @Composable
-private fun PanelActiveCard(state: PanelState, modifier: Modifier) {
+private fun PanelActiveCard(state: PanelState) {
     val text = when (state) {
-        is PanelState.Running -> "En marcha: ${state.macro.name} · ${state.events} eventos"
+        is PanelState.Running ->
+            (if (state.paused) "En pausa: " else "En marcha: ") + "${state.macro.name} · ${state.events} eventos"
         is PanelState.Recording -> "Grabando: ${state.macroName} · ${state.gestures} gestos"
         is PanelState.Recorded -> "Grabación lista: ${state.macroName} · ${state.gestures} gestos"
         is PanelState.Ready -> when (val m = state.mode) {
@@ -421,15 +382,23 @@ private fun PanelActiveCard(state: PanelState, modifier: Modifier) {
         PanelState.Hidden -> return
     }
     Card(
-        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
     ) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(10.dp).background(Mint, CircleShape))
-            Spacer(Modifier.width(12.dp))
-            Text(text, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = { MacroController.closePanel() }) { Text("Detener") }
+        Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.secondary, CircleShape))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            TextButton(onClick = { MacroController.closePanel() }) {
+                Text("Detener", color = MaterialTheme.colorScheme.secondary)
+            }
         }
     }
 }

@@ -14,9 +14,9 @@ sealed interface PanelMode {
 /** Estado del panel flotante y de la macro. */
 sealed interface PanelState {
     data object Hidden : PanelState
-    /** Panel visible, esperando que el usuario pulse ▶ o ●. */
+    /** Panel visible, esperando que el usuario pulse Iniciar o Grabar. */
     data class Ready(val mode: PanelMode, val note: String? = null) : PanelState
-    data class Running(val macro: MacroConfig, val events: Int) : PanelState
+    data class Running(val macro: MacroConfig, val events: Int, val paused: Boolean = false) : PanelState
     data class Recording(val macroId: String, val macroName: String, val gestures: Int) : PanelState
     /** Grabación guardada: el panel ofrece Editar, Probar o Grabar más. */
     data class Recorded(val macroId: String, val macroName: String, val gestures: Int) : PanelState

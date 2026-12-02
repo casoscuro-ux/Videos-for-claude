@@ -14,6 +14,7 @@ import android.content.pm.PackageManager
 import android.graphics.Path
 import android.os.Build
 import android.os.SystemClock
+import android.view.Choreographer
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
@@ -27,7 +28,17 @@ import com.macroapp.engine.MacroAction
 import com.macroapp.engine.MacroConfig
 import com.macroapp.engine.Point
 import com.macroapp.engine.ResolvedAction
+import com.macroapp.engine.ResolvedStroke
 import com.macroapp.engine.Scheduler
+import com.macroapp.engine.Step
+import com.macroapp.engine.resolveExact
+import com.macroapp.service.PanelColors.BEIGE
+import com.macroapp.service.PanelColors.CREAM
+import com.macroapp.service.PanelColors.GOLD
+import com.macroapp.service.PanelColors.NAVY
+import com.macroapp.service.PanelColors.NAVY_LIGHT
+import com.macroapp.service.PanelColors.RED
+import com.macroapp.ui.screenSizePx
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -36,11 +47,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
- * Servicio de accesibilidad: ejecuta los toques y deslizamientos (dispatchGesture),
- * muestra el panel flotante y graba los gestos del usuario.
+ * Servicio de accesibilidad: ejecuta los gestos (dispatchGesture), muestra el panel
+ * flotante y graba los gestos del usuario (incluidos los de varios dedos).
  *
  * Android mantiene vivo un servicio de accesibilidad activo, así que la macro sigue
  * corriendo aunque la app esté en segundo plano.
@@ -54,20 +66,44 @@ class MacroAccessibilityService : AccessibilityService() {
     private var panel: FloatingPanel? = null
     private var overlay: RecordingOverlay? = null
     private var mode: PanelMode? = null
-    private var runJob: Job? = null
-    private var recorder: GestureRecorder? = null
-    private var replaying = false
     private var saveJob: Job? = null
     private var receiverRegistered = false
+    private var notificationKey: String? = null
 
-    private val stopReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = closePanel()
+    // Reproducción. El paso pendiente se conserva al pausar para retomar justo ahí.
+    private var runJob: Job? = null
+    private var runMacro: MacroConfig? = null
+    private var scheduler: Scheduler? = null
+    private var pendingStep: Step? = null
+    private var events = 0
+
+    // Grabación.
+    private var recorder: GestureRecorder? = null
+    private var replayJob: Job? = null
+    private var replaying = false
+    private var injecting = false
+    private var injectedHitOverlay = false
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                ACTION_STOP -> closePanel()
+                ACTION_TOGGLE_PAUSE -> togglePause()
+            }
+        }
     }
 
     override fun onServiceConnected() {
         windowManager = getSystemService(WindowManager::class.java)
         repo = MacroRepository.get(this)
-        ContextCompat.registerReceiver(this, stopReceiver, IntentFilter(ACTION_STOP), ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(
+            this, receiver,
+            IntentFilter().apply {
+                addAction(ACTION_STOP)
+                addAction(ACTION_TOGGLE_PAUSE)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         receiverRegistered = true
         MacroController.attach(this)
     }
@@ -90,7 +126,7 @@ class MacroAccessibilityService : AccessibilityService() {
     private fun teardown() {
         if (panel != null) closePanel()
         if (receiverRegistered) {
-            runCatching { unregisterReceiver(stopReceiver) }
+            runCatching { unregisterReceiver(receiver) }
             receiverRegistered = false
         }
         MacroController.detach(this)
@@ -122,45 +158,66 @@ class MacroAccessibilityService : AccessibilityService() {
     }
 
     private fun setState(state: PanelState) {
-        val previous = MacroController.state.value
         MacroController.setState(state)
         renderPanel(state)
-        // La notificación solo cambia cuando cambia el tipo de estado (no en cada evento).
-        if (previous::class != state::class || state is PanelState.Ready) updateNotification(state)
+        // La notificación solo cambia cuando cambia lo que muestra (no en cada evento).
+        val key = when (state) {
+            PanelState.Hidden -> "hidden"
+            is PanelState.Ready -> "ready"
+            is PanelState.Running -> "running-${state.paused}"
+            is PanelState.Recording -> "recording"
+            is PanelState.Recorded -> "recorded"
+        }
+        if (key != notificationKey) {
+            notificationKey = key
+            updateNotification(state)
+        }
     }
 
-    private fun button(label: String, color: Int, description: String, onClick: () -> Unit) =
-        PanelButton(label, color, description, onClick)
+    private fun button(icon: Int, background: Int, tint: Int, description: String, onClick: () -> Unit) =
+        PanelButton(icon, background, tint, description, onClick)
 
-    private val closeButton get() = button("✕", GRAY, "Cerrar panel") { closePanel() }
+    private val closeButton get() = button(R.drawable.ic_close, NAVY_LIGHT, CREAM, "Cerrar panel") { closePanel() }
+    private fun playButton(description: String, onClick: () -> Unit) = button(R.drawable.ic_play, CREAM, NAVY, description, onClick)
+    private fun recordButton(description: String, onClick: () -> Unit) = button(R.drawable.ic_record, RED, CREAM, description, onClick)
 
     private fun renderPanel(state: PanelState) {
         val p = panel ?: return
         when (state) {
             is PanelState.Ready -> when (val m = state.mode) {
                 is PanelMode.Play -> p.render(
-                    m.macro.name, state.note ?: "Pulsa ▶ para empezar", "ready-play-${m.macro.id}",
-                    listOf(button("▶", GREEN, "Iniciar macro") { startRun(m.macro) }, closeButton),
+                    m.macro.name, state.note ?: "Pulsa Iniciar", "ready-play-${m.macro.id}",
+                    listOf(playButton("Iniciar macro") { startRun(m.macro) }, closeButton),
                 )
                 is PanelMode.Record -> p.render(
-                    "Grabar: ${m.macroName}", state.note ?: "Pulsa ● y usa la app", "ready-record",
-                    listOf(button("●", RED, "Empezar a grabar") { startRecording(m) }, closeButton),
+                    "Grabar: ${m.macroName}", state.note ?: "Pulsa Grabar y usa la app", "ready-record",
+                    listOf(recordButton("Empezar a grabar") { startRecording(m) }, closeButton),
                 )
             }
-            is PanelState.Running -> p.render(
-                state.macro.name, "En marcha · ${state.events} eventos", "running-${state.macro.id}",
-                listOf(button("❚❚", ORANGE, "Pausar macro") { stopRun(updateState = true) }, closeButton),
-            )
+            is PanelState.Running -> {
+                val stop = button(R.drawable.ic_stop, GOLD, NAVY, "Detener macro") { stopRun(updateState = true) }
+                if (state.paused) {
+                    p.render(
+                        state.macro.name, "En pausa · ${state.events} eventos", "paused-${state.macro.id}",
+                        listOf(playButton("Reanudar macro") { resumeRun() }, stop, closeButton),
+                    )
+                } else {
+                    p.render(
+                        state.macro.name, "En marcha · ${state.events} eventos", "running-${state.macro.id}",
+                        listOf(button(R.drawable.ic_pause, BEIGE, NAVY, "Pausar macro") { pauseRun() }, stop, closeButton),
+                    )
+                }
+            }
             is PanelState.Recording -> p.render(
-                "● Grabando", "${state.gestures} gestos", "recording",
-                listOf(button("■", RED, "Terminar grabación") { stopRecording() }, closeButton),
+                "Grabando", "${state.gestures} gestos", "recording",
+                listOf(button(R.drawable.ic_stop, RED, CREAM, "Terminar grabación") { stopRecording() }, closeButton),
             )
             is PanelState.Recorded -> p.render(
-                "✓ ${state.gestures} gestos guardados", state.macroName, "recorded-${state.macroId}",
+                "${state.gestures} gestos guardados", state.macroName, "recorded-${state.macroId}",
                 listOf(
-                    button("✎", BLUE, "Editar macro") { editMacro(state.macroId) },
-                    button("▶", GREEN, "Probar macro") { playSaved(state.macroId) },
-                    button("●", RED, "Grabar más") { (mode as? PanelMode.Record)?.let(::startRecording) },
+                    button(R.drawable.ic_edit, GOLD, NAVY, "Editar macro") { editMacro(state.macroId) },
+                    playButton("Probar macro") { playSaved(state.macroId) },
+                    recordButton("Grabar más") { (mode as? PanelMode.Record)?.let(::startRecording) },
                     closeButton,
                 ),
             )
@@ -201,28 +258,40 @@ class MacroAccessibilityService : AccessibilityService() {
     // ---------------------------------------------------------------- reproducir
 
     private fun startRun(macro: MacroConfig) {
-        val scheduler = runCatching { Scheduler.create(macro) }.getOrElse {
+        val s = runCatching { Scheduler.create(macro) }.getOrElse {
             toast(it.message ?: "La macro no se puede reproducir")
             return
         }
         stopRun(updateState = false)
-        setState(PanelState.Running(macro, 0))
+        runMacro = macro
+        scheduler = s
+        pendingStep = null
+        events = 0
+        launchLoop()
+    }
+
+    private fun launchLoop() {
+        val macro = runMacro ?: return
+        val s = scheduler ?: return
+        setState(PanelState.Running(macro, events))
         val job = scope.launch(start = CoroutineStart.LAZY) {
-            var events = 0
             var finished = false
             try {
                 while (true) {
-                    val step = scheduler.next() ?: break
+                    // Si se pausó durante la espera, se retoma este mismo paso.
+                    val step = pendingStep ?: s.next()?.also { pendingStep = it } ?: break
                     delay(step.delayMs)
+                    pendingStep = null
                     perform(step.action)
                     events++
                     setState(PanelState.Running(macro, events))
                 }
                 finished = true
             } finally {
-                // Solo si este trabajo sigue siendo el actual (no lo reemplazó otro ▶).
+                // Solo si este trabajo sigue siendo el actual (pausar o detener lo sueltan antes).
                 if (runJob === coroutineContext[Job]) {
                     runJob = null
+                    clearRun()
                     mode?.let { setState(PanelState.Ready(it, if (finished) "Terminada ($events eventos)" else null)) }
                 }
             }
@@ -231,82 +300,176 @@ class MacroAccessibilityService : AccessibilityService() {
         job.start()
     }
 
+    private fun pauseRun() {
+        val job = runJob ?: return
+        val macro = runMacro ?: return
+        runJob = null
+        job.cancel()
+        setState(PanelState.Running(macro, events, paused = true))
+    }
+
+    private fun resumeRun() {
+        if (runJob == null && runMacro != null) launchLoop()
+    }
+
+    private fun togglePause() {
+        val st = MacroController.state.value as? PanelState.Running ?: return
+        if (st.paused) resumeRun() else pauseRun()
+    }
+
     private fun stopRun(updateState: Boolean) {
+        val wasRunning = runMacro != null
         runJob?.cancel()
         runJob = null
-        if (updateState) mode?.let { setState(PanelState.Ready(it, "En pausa")) }
+        clearRun()
+        if (updateState && wasRunning) mode?.let { setState(PanelState.Ready(it, "Detenida")) }
     }
 
-    private suspend fun perform(action: ResolvedAction) {
-        when (action) {
-            is ResolvedAction.Wait -> delay(action.durationMs)
-            is ResolvedAction.Tap -> dispatch(pathOf(action.point), action.durationMs)
-            is ResolvedAction.Swipe -> dispatch(pathOf(action.from, action.to), action.durationMs)
+    private fun clearRun() {
+        runMacro = null
+        scheduler = null
+        pendingStep = null
+    }
+
+    private suspend fun perform(action: ResolvedAction): Boolean = when (action) {
+        is ResolvedAction.Wait -> {
+            delay(action.durationMs)
+            true
         }
+        is ResolvedAction.Tap -> dispatch(listOf(ResolvedStroke(listOf(action.point), 0, action.durationMs)))
+        is ResolvedAction.Swipe -> dispatch(listOf(ResolvedStroke(action.points, 0, action.durationMs)))
+        is ResolvedAction.Multi -> dispatch(action.strokes)
     }
 
-    /** Ejecuta un gesto y espera a que termine. Devuelve `false` si Android lo canceló. */
-    private suspend fun dispatch(path: Path, durationMs: Long): Boolean = suspendCancellableCoroutine { cont ->
-        val duration = durationMs.coerceIn(1, GestureDescription.getMaxGestureDuration())
-        val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, duration))
-            .build()
-        val callback = object : GestureResultCallback() {
-            override fun onCompleted(g: GestureDescription) {
-                if (cont.isActive) cont.resume(true)
+    /**
+     * Ejecuta un gesto (uno o varios dedos a la vez) y espera a que termine.
+     * Devuelve `false` si Android lo rechazó o lo canceló (por ejemplo, porque tocaste la pantalla).
+     */
+    private suspend fun dispatch(strokes: List<ResolvedStroke>): Boolean {
+        val gesture = runCatching { buildGesture(strokes) }.getOrNull() ?: return false
+        return suspendCancellableCoroutine { cont ->
+            val callback = object : GestureResultCallback() {
+                override fun onCompleted(g: GestureDescription) {
+                    if (cont.isActive) cont.resume(true)
+                }
+
+                override fun onCancelled(g: GestureDescription) {
+                    if (cont.isActive) cont.resume(false)
+                }
             }
-
-            override fun onCancelled(g: GestureDescription) {
-                if (cont.isActive) cont.resume(false)
-            }
+            if (!dispatchGesture(gesture, callback, null) && cont.isActive) cont.resume(false)
         }
-        if (!dispatchGesture(gesture, callback, null) && cont.isActive) cont.resume(false)
     }
 
-    private fun pathOf(vararg points: Point) = Path().apply {
-        points.forEachIndexed { i, p ->
-            val x = p.x.coerceAtLeast(0f)
-            val y = p.y.coerceAtLeast(0f)
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
+    /** Ajusta el gesto a los límites de Android: dedos, duración total y bordes de la pantalla. */
+    private fun buildGesture(strokes: List<ResolvedStroke>): GestureDescription {
+        val (w, h) = screenSizePx(this)
+        val maxDuration = GestureDescription.getMaxGestureDuration()
+        val builder = GestureDescription.Builder()
+        strokes.take(GestureDescription.getMaxStrokeCount()).forEach { s ->
+            val start = s.startMs.coerceIn(0, maxDuration - 1)
+            val duration = s.durationMs.coerceIn(1, maxDuration - start)
+            val path = Path()
+            s.points.forEachIndexed { i, p ->
+                val x = p.x.coerceIn(0f, (w - 1).toFloat())
+                val y = p.y.coerceIn(0f, (h - 1).toFloat())
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            builder.addStroke(GestureDescription.StrokeDescription(path, start, duration))
         }
+        return builder.build()
     }
 
     // ---------------------------------------------------------------- grabar
 
+    private val touchSink = object : TouchSink {
+        override fun down(pointerId: Int, timeMs: Long, p: Point) {
+            if (ignoreTouch()) return
+            recorder?.pointerDown(pointerId, timeMs, p)
+        }
+
+        override fun move(pointerId: Int, timeMs: Long, p: Point) {
+            if (ignoreTouch()) return
+            recorder?.pointerMove(pointerId, timeMs, p)
+        }
+
+        override fun up(pointerId: Int, timeMs: Long, p: Point) {
+            if (ignoreTouch()) return
+            val rec = recorder ?: return
+            val action = rec.pointerUp(pointerId, timeMs, p) ?: return
+            (MacroController.state.value as? PanelState.Recording)?.let {
+                setState(it.copy(gestures = rec.steps.size))
+            }
+            replay(action)
+        }
+
+        override fun cancel() {
+            if (!replaying) recorder?.cancel()
+        }
+    }
+
+    /**
+     * Mientras se reenvía un gesto, lo que llegue a la capa no es del usuario: si llega
+     * justo cuando se inyecta, es el propio gesto que chocó con la capa (se reintenta).
+     */
+    private fun ignoreTouch(): Boolean {
+        if (!replaying) return false
+        if (injecting) injectedHitOverlay = true
+        return true
+    }
+
     private fun startRecording(m: PanelMode.Record) {
+        replayJob?.cancel()
         recorder = GestureRecorder(startedAtMs = SystemClock.uptimeMillis())
-        overlay = RecordingOverlay(this, windowManager, ::onRecordedGesture).also { it.show() }
+        overlay = RecordingOverlay(this, windowManager, touchSink).also { it.show() }
         panel?.bringToFront() // el panel debe quedar encima de la capa de grabación
         setState(PanelState.Recording(m.macroId, m.macroName, 0))
     }
 
-    private fun onRecordedGesture(downAtMs: Long, down: Point, upAtMs: Long, up: Point) {
-        // Mientras se reenvía un gesto, lo que capte la capa es ese mismo gesto: no se graba.
-        if (replaying) return
-        val rec = recorder ?: return
-        val action = rec.onGesture(downAtMs, down, upAtMs, up)
-        (MacroController.state.value as? PanelState.Recording)?.let {
-            setState(it.copy(gestures = rec.steps.size))
-        }
-        // Reenvía el gesto a la app de abajo para que el usuario vea lo que hizo.
+    /**
+     * Reenvía a la app de abajo el gesto recién grabado, para que el usuario vea su efecto.
+     *
+     * Android no deja que un toque real atraviese la capa y a la vez se registre, así que el
+     * gesto se repite apenas se levanta el dedo: se espera solo lo justo (1 a 2 cuadros) para
+     * que la capa deje pasar toques, y si aun así el gesto cae en la capa, se repite una vez.
+     */
+    private fun replay(action: MacroAction) {
+        val gesture = action.resolveExact() ?: return
         replaying = true
-        scope.launch {
+        replayJob = scope.launch {
             try {
                 overlay?.setTouchable(false)
-                delay(PASS_THROUGH_SETTLE_MS) // que la capa deje pasar toques antes de reenviar
-                when (action) {
-                    is MacroAction.Tap -> perform(ResolvedAction.Tap(action.point, action.durationMs))
-                    is MacroAction.Swipe -> perform(ResolvedAction.Swipe(action.from, action.to, action.durationMs))
-                    else -> Unit
+                repeat(2) { attempt ->
+                    awaitFrames(2)
+                    injectedHitOverlay = false
+                    injecting = true
+                    perform(gesture)
+                    injecting = false
+                    if (!injectedHitOverlay) return@launch
+                    if (attempt == 0) awaitFrames(1)
                 }
             } finally {
+                injecting = false
                 overlay?.setTouchable(true)
                 replaying = false
             }
         }
     }
 
-    /** Botón ■: guarda y deja el panel con Editar / Probar / Grabar más (sin salir de la app). */
+    /** Espera [n] cuadros de pantalla (con tope por si la pantalla no está dibujando). */
+    private suspend fun awaitFrames(n: Int) {
+        repeat(n) {
+            withTimeoutOrNull(FRAME_TIMEOUT_MS) {
+                suspendCancellableCoroutine { cont ->
+                    val cb = Choreographer.FrameCallback { if (cont.isActive) cont.resume(Unit) }
+                    Choreographer.getInstance().postFrameCallback(cb)
+                    cont.invokeOnCancellation { Choreographer.getInstance().removeFrameCallback(cb) }
+                }
+            }
+        }
+    }
+
+    /** Botón Terminar: guarda y deja el panel con Editar / Probar / Grabar más (sin salir de la app). */
     private fun stopRecording() {
         val target = mode as? PanelMode.Record ?: return
         val n = finishRecording()
@@ -324,6 +487,7 @@ class MacroAccessibilityService : AccessibilityService() {
         val rec = recorder ?: return 0
         val target = mode as? PanelMode.Record
         recorder = null
+        replayJob?.cancel()
         overlay?.hide()
         overlay = null
         val steps = rec.steps
@@ -338,8 +502,8 @@ class MacroAccessibilityService : AccessibilityService() {
         val nm = getSystemService(NotificationManager::class.java)
         val text = when (state) {
             PanelState.Hidden -> null
-            is PanelState.Ready -> "Panel abierto: pulsa ▶ o ● en el panel flotante"
-            is PanelState.Running -> "Macro en marcha: ${state.macro.name}"
+            is PanelState.Ready -> "Panel abierto: usa los botones del panel flotante"
+            is PanelState.Running -> (if (state.paused) "Macro en pausa: " else "Macro en marcha: ") + state.macro.name
             is PanelState.Recording -> "Grabando gestos para: ${state.macroName}"
             is PanelState.Recorded -> "Grabación guardada en: ${state.macroName}"
         }
@@ -355,35 +519,37 @@ class MacroAccessibilityService : AccessibilityService() {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Macro activa", NotificationManager.IMPORTANCE_LOW),
         )
-        val stop = PendingIntent.getBroadcast(
-            this, 0, Intent(ACTION_STOP).setPackage(packageName),
+        fun broadcast(code: Int, action: String) = PendingIntent.getBroadcast(
+            this, code, Intent(action).setPackage(packageName),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val open = PendingIntent.getActivity(
             this, 1, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
             .setOngoing(true)
             .setContentIntent(open)
-            .addAction(0, "Detener", stop)
-            .build()
-        nm.notify(NOTIFICATION_ID, notification)
+        if (state is PanelState.Running) {
+            builder.addAction(
+                if (state.paused) R.drawable.ic_play else R.drawable.ic_pause,
+                if (state.paused) "Reanudar" else "Pausar",
+                broadcast(2, ACTION_TOGGLE_PAUSE),
+            )
+        }
+        builder.addAction(R.drawable.ic_stop, "Detener", broadcast(0, ACTION_STOP))
+        nm.notify(NOTIFICATION_ID, builder.build())
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     private companion object {
         const val ACTION_STOP = "com.macroapp.action.STOP"
+        const val ACTION_TOGGLE_PAUSE = "com.macroapp.action.TOGGLE_PAUSE"
         const val CHANNEL_ID = "macro_activa"
         const val NOTIFICATION_ID = 1
-        const val PASS_THROUGH_SETTLE_MS = 60L
-        const val GREEN = 0xFF2E7D32.toInt()
-        const val RED = 0xFFC62828.toInt()
-        const val ORANGE = 0xFFEF6C00.toInt()
-        const val BLUE = 0xFF5B4CF0.toInt()
-        const val GRAY = 0xFF4A4760.toInt()
+        const val FRAME_TIMEOUT_MS = 40L
     }
 }

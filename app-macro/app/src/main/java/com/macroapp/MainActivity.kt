@@ -26,7 +26,7 @@ import com.macroapp.ui.MacroTheme
 
 class MainActivity : ComponentActivity() {
 
-    /** Macro a abrir en el editor cuando se llega desde el botón ✎ del panel flotante. */
+    /** Macro a abrir en el editor cuando se llega desde el botón Editar del panel flotante. */
     private val pendingEditId = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
     /** Abre el panel flotante y manda la app al fondo para que el usuario vaya a la app destino. */
     private fun useMacro(macro: MacroConfig) {
         if (MacroController.openPlayPanel(macro)) {
-            toast("Abre la app donde quieres usarla y pulsa ▶ en el panel flotante")
+            toast("Abre la app donde quieres usarla y pulsa Iniciar en el panel flotante")
             moveTaskToBack(true)
         } else {
             toast("Primero activa el servicio de accesibilidad")
@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
 
     private fun recordInto(macro: MacroConfig) {
         if (MacroController.openRecordPanel(macro.id, macro.name)) {
-            toast("Abre la app donde quieres grabar y pulsa ● en el panel flotante")
+            toast("Abre la app donde quieres grabar y pulsa Grabar en el panel flotante")
             moveTaskToBack(true)
         } else {
             toast("Primero activa el servicio de accesibilidad")

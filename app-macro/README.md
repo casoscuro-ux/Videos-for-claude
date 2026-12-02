@@ -21,50 +21,47 @@ Las versiones nuevas se instalan encima de la anterior y se conservan tus macros
 ## Uso
 
 ### Macro aleatoria
-1. Pulsa **Nueva macro** y deja el modo en **Aleatoria**.
-2. Elige **cada cuánto** (en ms; 1000 = 1 segundo) y la **variación aleatoria** (±%).
-3. Agrega acciones:
-   - **+ Toque:** un punto fijo. Con 500 ms o más es una pulsación larga.
-   - **+ Zona:** un punto al azar dentro de un rectángulo.
-   - **+ Deslizar:** atajos ↑ ↓ ← → para desplazar listas, videos o páginas, o coordenadas propias.
-   - **+ Pausa:** un descanso de duración aleatoria.
-   - **● Grabar toques:** haces los gestos en la app real y cada uno queda como acción.
-4. La **probabilidad** de cada acción es relativa. Con 3 y 1, la primera sale el 75 % de las veces. Con 0, la acción queda desactivada.
+1. Pulsa **Nueva** y deja el modo en **Aleatoria**.
+2. Elige **Cada** (en ms; 1000 = 1 segundo) y la variación de **Tiempo** (±%).
+3. Agrega acciones con **Agregar**:
+   - **Toque:** un punto fijo. Con 400 ms o más es una pulsación larga.
+   - **Toque en zona:** un punto al azar dentro de un rectángulo.
+   - **Deslizar:** atajos arriba, abajo, izquierda y derecha, o coordenadas propias.
+   - **Varios dedos:** deslizar con 2 o 3 dedos a la vez, pellizcar o separar.
+   - **Pausa:** un descanso de duración aleatoria.
+   - **Grabar:** haces los gestos en la app real y cada uno queda como acción.
+4. La probabilidad de cada acción se ajusta con **−** y **+**. Es relativa: con 3 y 1, la primera sale el 75 % de las veces. Con 0, la acción queda desactivada.
 
 ### Macro grabada
-1. Elige el modo **Grabada** y pulsa **● Grabar toques en pantalla**.
+1. Elige el modo **Grabada** y pulsa **Grabar**.
 2. La app se va al fondo y aparece un panel flotante. Abre la app donde quieres grabar.
-3. Pulsa **●** en el panel. Toca, mantén y desliza con normalidad: cada gesto se graba con sus tiempos y también llega a la app.
-4. Pulsa **■** para terminar. La grabación se guarda y sigues en la misma app. El panel ofrece:
-   - **✎ Editar:** abre la app directamente en el editor de esa macro;
-   - **▶ Probar:** la reproduce ahí mismo;
-   - **● Grabar más:** agrega más gestos;
-   - **✕ Cerrar:** quita el panel.
+3. Pulsa el botón rojo de grabar en el panel. Toca, mantén y desliza con normalidad, también con varios dedos: cada gesto se graba con su recorrido y sus tiempos.
+4. Pulsa el cuadrado (detener) para terminar. La grabación se guarda y sigues en la misma app. El panel ofrece **Editar**, **Probar**, **Grabar más** y **Cerrar**.
 
-En el editor puedes:
-- cambiar la espera de cada paso;
-- reordenar los pasos;
-- añadir variación aleatoria a los tiempos.
+En el editor tocas un paso para cambiar su espera o borrarlo, y lo reordenas con las flechas.
 
 ### Variación aleatoria
 Cada macro tiene dos variaciones:
 - **Tiempo (±%):** cuánto varía la espera entre acciones.
-- **Posición (±px):** cuánto se mueve al azar cada toque y deslizamiento. En los deslizamientos varían el inicio y el final.
+- **Posición (±px):** cuánto se mueve al azar cada toque y deslizamiento. En los deslizamientos varían el inicio y el final; en los de varios dedos se mueve el gesto completo sin deformarlo.
 
-Así parece un dedo real. Las macros nuevas empiezan con ±15 % y ±8 px.
+Las macros nuevas empiezan con ±15 % y ±8 px.
 
 ### Usar una macro
-1. Pulsa **▶ Usar** y abre la app donde quieres usarla.
+1. Pulsa el botón de reproducir de la macro (o **Usar esta macro**) y abre la app donde quieres usarla.
 2. En el panel flotante:
-   - **▶** empieza;
-   - **❚❚** pausa;
-   - **✕** cierra el panel (te quedas en la app donde estás).
-3. Arrastra el panel desde **⠿** si tapa algo. La macro también toca el panel si está debajo.
-4. Mientras el panel está visible, la pantalla no se apaga.
+   - **Reproducir** empieza;
+   - **Pausa** la detiene sin perder dónde iba; **Reproducir** la retoma desde ahí;
+   - **Detener** la termina (la próxima vez empieza de cero);
+   - **Cerrar** quita el panel (te quedas en la app donde estás).
+3. La notificación también tiene **Pausar/Reanudar** y **Detener**.
+4. Arrastra el panel desde el asa de la izquierda si tapa algo. La macro también toca el panel si está debajo.
+5. Mientras el panel está visible, la pantalla no se apaga.
 
 ## Limitaciones
 - Algunas apps (bancos, juegos con anti-trampas) bloquean o ignoran los toques automáticos. Usar macros en juegos en línea puede ir contra sus reglas.
-- Mientras grabas, cada gesto se reproduce un instante después de que levantas el dedo. Los gestos con varios dedos (pellizcar) no se graban.
+- **Grabar no puede ser simultáneo.** Android no deja que un mismo toque se registre y a la vez llegue a la otra app (salvo con root). Por eso cada gesto se repite en la app justo al levantar el dedo: se espera solo 1 a 2 cuadros (unos 30 ms) y, si falla, se reintenta una vez. Si tocas de nuevo mientras se repite el gesto anterior, ese toque va a la app pero no se graba.
+- Android permite como máximo 10 dedos y 60 segundos por gesto.
 - La app no "ve" la pantalla: no reacciona a lo que aparece, solo toca donde se le indica.
 
 ## Capturas

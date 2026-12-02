@@ -61,6 +61,29 @@ data class IntervalConfig(val baseMs: Long, val jitterPercent: Int = 0) {
 }
 
 /**
+ * Un dedo dentro de un [MacroAction.MultiTouch]: recorre [points] (uno solo = mantener
+ * presionado) empezando [startMs] después del inicio del gesto y durante [durationMs].
+ */
+@Serializable
+data class Stroke(
+    val points: List<Point>,
+    val startMs: Long = 0,
+    val durationMs: Long,
+) {
+    init {
+        require(points.isNotEmpty()) { "Un dedo necesita al menos un punto" }
+        require(startMs >= 0) { "startMs no puede ser negativo" }
+        requireGestureDuration(durationMs)
+    }
+}
+
+/** Límite de Android para un gesto (GestureDescription.getMaxGestureDuration). */
+const val MAX_GESTURE_MS = 60_000L
+
+internal fun requireGestureDuration(ms: Long) =
+    require(ms in 1..MAX_GESTURE_MS) { "La duración del gesto debe estar entre 1 y $MAX_GESTURE_MS ms (recibido $ms)" }
+
+/**
  * Una acción que la macro puede ejecutar.
  *
  * [weight] solo se usa en modo aleatorio y es la probabilidad relativa: con pesos 3 y 1,
@@ -103,6 +126,7 @@ sealed interface MacroAction {
 
     /**
      * Deslizamiento de [from] a [to] (para desplazar listas, pasar páginas, etc.).
+     * [path] son puntos intermedios opcionales (un deslizamiento curvo grabado); vacío = recto.
      * [jitterPx] mueve el inicio y el final al azar hasta esa distancia en cada eje.
      */
     @Serializable
@@ -113,11 +137,37 @@ sealed interface MacroAction {
         val durationMs: Long = DEFAULT_SWIPE_MS,
         val jitterPx: Float = 0f,
         override val weight: Int = 1,
+        val path: List<Point> = emptyList(),
     ) : MacroAction {
         init {
             requireGestureDuration(durationMs)
             require(jitterPx >= 0f) { "jitterPx no puede ser negativo" }
         }
+
+        /** Todos los puntos del recorrido, de [from] a [to]. */
+        val points: List<Point> get() = listOf(from) + path + to
+    }
+
+    /**
+     * Gesto con varios dedos a la vez (deslizar con 2–3 dedos, pellizcar, etc.).
+     * Cada [Stroke] es un dedo. La variación de posición mueve todo el gesto junto,
+     * así su forma se conserva.
+     */
+    @Serializable
+    @SerialName("multi")
+    data class MultiTouch(
+        val strokes: List<Stroke>,
+        val jitterPx: Float = 0f,
+        override val weight: Int = 1,
+    ) : MacroAction {
+        init {
+            require(strokes.size in 1..MAX_STROKES) { "Un gesto admite de 1 a $MAX_STROKES dedos (recibido ${strokes.size})" }
+            require(jitterPx >= 0f) { "jitterPx no puede ser negativo" }
+            require(totalDurationMs <= MAX_GESTURE_MS) { "El gesto dura más de $MAX_GESTURE_MS ms" }
+        }
+
+        /** Desde que empieza el primer dedo hasta que se levanta el último. */
+        val totalDurationMs: Long get() = strokes.maxOf { it.startMs + it.durationMs }
     }
 
     /** Pausa extra de duración aleatoria entre [minMs] y [maxMs], sin tocar nada. */
@@ -138,10 +188,10 @@ sealed interface MacroAction {
         const val DEFAULT_SWIPE_MS = 300L
 
         /** Límite de Android para un gesto (GestureDescription.getMaxGestureDuration). */
-        const val MAX_GESTURE_MS = 60_000L
+        const val MAX_GESTURE_MS = com.macroapp.engine.MAX_GESTURE_MS
 
-        private fun requireGestureDuration(ms: Long) =
-            require(ms in 1..MAX_GESTURE_MS) { "La duración del gesto debe estar entre 1 y $MAX_GESTURE_MS ms (recibido $ms)" }
+        /** Dedos máximos del motor; el servicio además respeta GestureDescription.getMaxStrokeCount(). */
+        const val MAX_STROKES = 10
     }
 }
 
@@ -205,14 +255,14 @@ data class MacroConfig(
             PlaybackMode.RANDOM -> {
                 if (actions.isEmpty()) add("Agrega al menos una acción")
                 else if (actions.none { it.weight > 0 }) add("Al menos una acción debe tener probabilidad mayor que 0")
+                else if (actions.filter { it.weight > 0 }.all { it is MacroAction.Pause }) {
+                    add("Las acciones activas son solo pausas: agrega un toque o deslizamiento")
+                }
             }
             PlaybackMode.SEQUENCE -> {
                 if (steps.isEmpty()) add("Graba o agrega al menos un paso")
                 else if (steps.all { it.action is MacroAction.Pause }) add("La secuencia necesita al menos un toque o deslizamiento")
             }
-        }
-        if (mode == PlaybackMode.RANDOM && actions.isNotEmpty() && actions.filter { it.weight > 0 }.all { it is MacroAction.Pause }) {
-            add("Las acciones activas son solo pausas: agrega un toque o deslizamiento")
         }
     }
 
