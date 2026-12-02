@@ -36,24 +36,27 @@ jobs:
       - name: Compilar APK
         run: |
           ./gradlew :app:assembleDebug --console=plain
-          cp app/build/outputs/apk/debug/app-debug.apk app-macro.apk
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          # La versión va en el nombre para no confundirlo con un APK viejo ya descargado.
+          echo "APK_NAME=app-macro-v${VERSION}.apk" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/debug/app-debug.apk "app-macro-v${VERSION}.apk"
 
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: app-macro-apk
-          path: app-macro/app-macro.apk
+          path: app-macro/${{ env.APK_NAME }}
 
       - name: Publicar APK para descargar desde el celular
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete app-macro-latest --yes --cleanup-tag || true
-          gh release create app-macro-latest app-macro.apk \
+          gh release create app-macro-latest "$APK_NAME" \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "App Macro (última versión)" \
-            --notes "APK compilado automáticamente desde la rama ${GITHUB_REF_NAME} (commit ${GITHUB_SHA::7}). Descarga app-macro.apk e instálalo en tu Android."
+            --notes "APK compilado automáticamente desde la rama ${GITHUB_REF_NAME} (commit ${GITHUB_SHA::7}). Descarga ${APK_NAME} e instálalo en tu Android."
 
       - name: Reporte de pruebas
         if: failure()

@@ -98,7 +98,23 @@ fun MacroListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("App Macro", style = MaterialTheme.typography.titleLarge) },
+                title = {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val version = remember {
+                        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+                    }
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text("App Macro", style = MaterialTheme.typography.titleLarge)
+                        if (version != null) {
+                            Text(
+                                "  v$version",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 2.dp),
+                            )
+                        }
+                    }
+                },
                 actions = { ServiceStatus(connected) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )

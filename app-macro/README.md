@@ -7,7 +7,7 @@ App para Android que toca y desliza la pantalla por ti en cualquier app:
 
 ## Instalar (desde el celular, sin computador)
 
-1. En el celular, abre la página de *Releases* del repositorio en GitHub. Entra en **App Macro (última versión)** y descarga `app-macro.apk`.
+1. En el celular, abre la página de *Releases* del repositorio en GitHub. Entra en **App Macro (última versión)** y descarga `app-macro-vX.Y.apk` (el número es la versión, y aparece junto al título dentro de la app). Si el celular ya tiene un APK viejo en Descargas, bórralo antes para no abrir el equivocado.
 2. Ábrelo. Si Android lo pide, permite **instalar apps desconocidas** para tu navegador o gestor de archivos.
 3. Abre **App Macro** y pulsa **Abrir ajustes de accesibilidad**. Busca *App Macro* y actívalo.
    - Si sale **"Ajuste restringido"** (Android 13 o más reciente):
