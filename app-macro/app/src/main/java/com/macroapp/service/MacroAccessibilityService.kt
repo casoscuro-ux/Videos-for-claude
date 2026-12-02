@@ -14,7 +14,6 @@ import android.content.pm.PackageManager
 import android.graphics.Path
 import android.os.Build
 import android.os.SystemClock
-import android.view.Choreographer
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Toast
@@ -24,14 +23,12 @@ import com.macroapp.MainActivity
 import com.macroapp.R
 import com.macroapp.data.MacroRepository
 import com.macroapp.engine.GestureRecorder
-import com.macroapp.engine.MacroAction
 import com.macroapp.engine.MacroConfig
 import com.macroapp.engine.Point
 import com.macroapp.engine.ResolvedAction
 import com.macroapp.engine.ResolvedStroke
 import com.macroapp.engine.Scheduler
 import com.macroapp.engine.Step
-import com.macroapp.engine.resolveExact
 import com.macroapp.service.PanelColors.BEIGE
 import com.macroapp.service.PanelColors.CREAM
 import com.macroapp.service.PanelColors.GOLD
@@ -79,10 +76,6 @@ class MacroAccessibilityService : AccessibilityService() {
 
     // Grabación.
     private var recorder: GestureRecorder? = null
-    private var replayJob: Job? = null
-    private var replaying = false
-    private var injecting = false
-    private var injectedHitOverlay = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -166,7 +159,7 @@ class MacroAccessibilityService : AccessibilityService() {
             PanelState.Hidden -> "hidden"
             is PanelState.Ready -> "ready"
             is PanelState.Running -> "running-${state.paused}"
-            is PanelState.Recording -> "recording"
+            is PanelState.Recording -> "recording-${state.paused}"
             is PanelState.Recorded -> "recorded"
         }
         if (key != notificationKey) {
@@ -209,10 +202,20 @@ class MacroAccessibilityService : AccessibilityService() {
                     )
                 }
             }
-            is PanelState.Recording -> p.render(
-                "Grabando", "${state.gestures} gestos", "recording",
-                listOf(button(R.drawable.ic_stop, RED, CREAM, "Terminar grabación") { stopRecording() }, closeButton),
-            )
+            is PanelState.Recording -> {
+                val finish = button(R.drawable.ic_stop, RED, CREAM, "Terminar grabación") { stopRecording() }
+                if (state.paused) {
+                    p.render(
+                        "Grabación en pausa", "Usa la app; ${state.gestures} gestos", "recording-paused",
+                        listOf(recordButton("Seguir grabando") { resumeRecording() }, finish, closeButton),
+                    )
+                } else {
+                    p.render(
+                        "Grabando", "${state.gestures} gestos", "recording",
+                        listOf(button(R.drawable.ic_pause, BEIGE, NAVY, "Pausar grabación") { pauseRecording() }, finish, closeButton),
+                    )
+                }
+            }
             is PanelState.Recorded -> p.render(
                 "${state.gestures} gestos guardados", state.macroName, "recorded-${state.macroId}",
                 listOf(
@@ -348,6 +351,12 @@ class MacroAccessibilityService : AccessibilityService() {
      */
     private suspend fun dispatch(strokes: List<ResolvedStroke>): Boolean {
         val gesture = runCatching { buildGesture(strokes) }.getOrNull() ?: return false
+        val expected = strokes.maxOf { it.startMs + it.durationMs }
+        // Si Android nunca avisa que terminó, la macro no se queda colgada.
+        return withTimeoutOrNull(expected + DISPATCH_GRACE_MS) { awaitGesture(gesture) } ?: false
+    }
+
+    private suspend fun awaitGesture(gesture: GestureDescription): Boolean {
         return suspendCancellableCoroutine { cont ->
             val callback = object : GestureResultCallback() {
                 override fun onCompleted(g: GestureDescription) {
@@ -383,91 +392,52 @@ class MacroAccessibilityService : AccessibilityService() {
 
     // ---------------------------------------------------------------- grabar
 
+    /** Solo guarda los movimientos: la app de abajo no recibe nada mientras se graba. */
     private val touchSink = object : TouchSink {
         override fun down(pointerId: Int, timeMs: Long, p: Point) {
-            if (ignoreTouch()) return
             recorder?.pointerDown(pointerId, timeMs, p)
         }
 
         override fun move(pointerId: Int, timeMs: Long, p: Point) {
-            if (ignoreTouch()) return
             recorder?.pointerMove(pointerId, timeMs, p)
         }
 
         override fun up(pointerId: Int, timeMs: Long, p: Point) {
-            if (ignoreTouch()) return
             val rec = recorder ?: return
-            val action = rec.pointerUp(pointerId, timeMs, p) ?: return
+            rec.pointerUp(pointerId, timeMs, p) ?: return
             (MacroController.state.value as? PanelState.Recording)?.let {
                 setState(it.copy(gestures = rec.steps.size))
             }
-            replay(action)
         }
 
         override fun cancel() {
-            if (!replaying) recorder?.cancel()
+            recorder?.cancel()
         }
     }
 
-    /**
-     * Mientras se reenvía un gesto, lo que llegue a la capa no es del usuario: si llega
-     * justo cuando se inyecta, es el propio gesto que chocó con la capa (se reintenta).
-     */
-    private fun ignoreTouch(): Boolean {
-        if (!replaying) return false
-        if (injecting) injectedHitOverlay = true
-        return true
-    }
-
     private fun startRecording(m: PanelMode.Record) {
-        replayJob?.cancel()
         recorder = GestureRecorder(startedAtMs = SystemClock.uptimeMillis())
         overlay = RecordingOverlay(this, windowManager, touchSink).also { it.show() }
         panel?.bringToFront() // el panel debe quedar encima de la capa de grabación
         setState(PanelState.Recording(m.macroId, m.macroName, 0))
     }
 
-    /**
-     * Reenvía a la app de abajo el gesto recién grabado, para que el usuario vea su efecto.
-     *
-     * Android no deja que un toque real atraviese la capa y a la vez se registre, así que el
-     * gesto se repite apenas se levanta el dedo: se espera solo lo justo (1 a 2 cuadros) para
-     * que la capa deje pasar toques, y si aun así el gesto cae en la capa, se repite una vez.
-     */
-    private fun replay(action: MacroAction) {
-        val gesture = action.resolveExact() ?: return
-        replaying = true
-        replayJob = scope.launch {
-            try {
-                overlay?.setTouchable(false)
-                repeat(2) { attempt ->
-                    awaitFrames(2)
-                    injectedHitOverlay = false
-                    injecting = true
-                    perform(gesture)
-                    injecting = false
-                    if (!injectedHitOverlay) return@launch
-                    if (attempt == 0) awaitFrames(1)
-                }
-            } finally {
-                injecting = false
-                overlay?.setTouchable(true)
-                replaying = false
-            }
-        }
+    /** Quita la capa para usar la app con normalidad; ese tiempo no cuenta como espera. */
+    private fun pauseRecording() {
+        val rec = recorder ?: return
+        val st = MacroController.state.value as? PanelState.Recording ?: return
+        rec.pause(SystemClock.uptimeMillis())
+        overlay?.hide()
+        setState(st.copy(paused = true))
     }
 
-    /** Espera [n] cuadros de pantalla (con tope por si la pantalla no está dibujando). */
-    private suspend fun awaitFrames(n: Int) {
-        repeat(n) {
-            withTimeoutOrNull(FRAME_TIMEOUT_MS) {
-                suspendCancellableCoroutine { cont ->
-                    val cb = Choreographer.FrameCallback { if (cont.isActive) cont.resume(Unit) }
-                    Choreographer.getInstance().postFrameCallback(cb)
-                    cont.invokeOnCancellation { Choreographer.getInstance().removeFrameCallback(cb) }
-                }
-            }
-        }
+    private fun resumeRecording() {
+        val rec = recorder ?: return
+        val st = MacroController.state.value as? PanelState.Recording ?: return
+        rec.resume(SystemClock.uptimeMillis())
+        overlay?.show()
+        panel?.bringToFront()
+        setState(st.copy(paused = false))
     }
 
     /** Botón Terminar: guarda y deja el panel con Editar / Probar / Grabar más (sin salir de la app). */
@@ -488,7 +458,6 @@ class MacroAccessibilityService : AccessibilityService() {
         val rec = recorder ?: return 0
         val target = mode as? PanelMode.Record
         recorder = null
-        replayJob?.cancel()
         overlay?.hide()
         overlay = null
         val steps = rec.steps
@@ -505,7 +474,8 @@ class MacroAccessibilityService : AccessibilityService() {
             PanelState.Hidden -> null
             is PanelState.Ready -> "Panel abierto: usa los botones del panel flotante"
             is PanelState.Running -> (if (state.paused) "Macro en pausa: " else "Macro en marcha: ") + state.macro.name
-            is PanelState.Recording -> "Grabando gestos para: ${state.macroName}"
+            is PanelState.Recording ->
+                (if (state.paused) "Grabación en pausa: " else "Grabando gestos para: ") + state.macroName
             is PanelState.Recorded -> "Grabación guardada en: ${state.macroName}"
         }
         if (text == null) {
@@ -551,6 +521,6 @@ class MacroAccessibilityService : AccessibilityService() {
         const val ACTION_TOGGLE_PAUSE = "com.macroapp.action.TOGGLE_PAUSE"
         const val CHANNEL_ID = "macro_activa"
         const val NOTIFICATION_ID = 1
-        const val FRAME_TIMEOUT_MS = 40L
+        const val DISPATCH_GRACE_MS = 2_000L
     }
 }

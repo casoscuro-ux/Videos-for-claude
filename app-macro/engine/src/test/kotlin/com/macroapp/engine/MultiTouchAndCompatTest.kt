@@ -220,4 +220,18 @@ class MultiTouchAndCompatTest {
         assertTrue("\"type\":\"multi\"" in text, text)
         assertEquals(listOf(macro), MacroJson.decode(text))
     }
+
+    @Test
+    fun pausedTimeIsNotCountedAsWait() {
+        val rec = GestureRecorder(startedAtMs = 0)
+        rec.onGesture(1_000, Point(10f, 10f), 1_100, Point(10f, 10f))
+        rec.pause(2_000)
+        rec.pointerDown(0, 5_000, Point(50f, 50f)) // en pausa: no se graba
+        assertNull(rec.pointerUp(0, 5_100, Point(50f, 50f)))
+        rec.resume(30_000)
+        rec.onGesture(30_500, Point(20f, 20f), 30_600, Point(20f, 20f))
+        assertEquals(2, rec.steps.size)
+        // 900 ms antes de pausar + 500 ms después de reanudar
+        assertEquals(1_400L, rec.steps[1].delayMs)
+    }
 }

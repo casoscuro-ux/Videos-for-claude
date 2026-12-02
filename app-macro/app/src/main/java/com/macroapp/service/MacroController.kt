@@ -17,7 +17,8 @@ sealed interface PanelState {
     /** Panel visible, esperando que el usuario pulse Iniciar o Grabar. */
     data class Ready(val mode: PanelMode, val note: String? = null) : PanelState
     data class Running(val macro: MacroConfig, val events: Int, val paused: Boolean = false) : PanelState
-    data class Recording(val macroId: String, val macroName: String, val gestures: Int) : PanelState
+    /** Con [paused], la capa de grabación se quita y la app de abajo se usa con normalidad. */
+    data class Recording(val macroId: String, val macroName: String, val gestures: Int, val paused: Boolean = false) : PanelState
     /** Grabación guardada: el panel ofrece Editar, Probar o Grabar más. */
     data class Recorded(val macroId: String, val macroName: String, val gestures: Int) : PanelState
 }

@@ -2,11 +2,15 @@ package com.macroapp.service
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.PointF
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -24,6 +28,9 @@ interface TouchSink {
 /**
  * Capa transparente a pantalla completa que captura los toques mientras se graba,
  * con todos los dedos (multi-touch) y cada punto intermedio del recorrido.
+ *
+ * Solo guarda los movimientos: no los repite en la app de abajo. Dibuja el rastro de
+ * cada dedo para que se vea lo que quedó grabado.
  */
 @SuppressLint("ClickableViewAccessibility")
 class RecordingOverlay(
@@ -48,7 +55,10 @@ class RecordingOverlay(
         }
     }
 
+    private val trails = TrailView(context, dp)
+
     private val view = FrameLayout(context).apply {
+        addView(trails, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // Marco rojo apagado alrededor de la pantalla: indica que se está grabando.
         background = GradientDrawable().apply {
             setColor(0x0FA8443F)
@@ -56,7 +66,7 @@ class RecordingOverlay(
         }
         addView(
             TextView(context).apply {
-                text = "Grabando · toca y desliza con normalidad"
+                text = "Grabando · solo se guardan tus movimientos"
                 textSize = 13f
                 setTextColor(PanelColors.CREAM)
                 background = GradientDrawable().apply {
@@ -78,6 +88,7 @@ class RecordingOverlay(
     init {
         view.setOnTouchListener { _, e ->
             handle(e)
+            trails.onTouch(e)
             true
         }
     }
@@ -123,14 +134,53 @@ class RecordingOverlay(
             shown = false
         }
     }
+}
 
-    /** Con `false`, los toques pasan a la app de abajo (mientras se reenvía un gesto). */
-    fun setTouchable(touchable: Boolean) {
-        params.flags = if (touchable) {
-            params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-        } else {
-            params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+/** Dibuja el recorrido de cada dedo; se borra solo un momento después de levantarlos. */
+private class TrailView(context: Context, private val dp: Float) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = PanelColors.GOLD
+        style = Paint.Style.STROKE
+        strokeWidth = 5 * dp
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PanelColors.NAVY }
+    private val paths = LinkedHashMap<Int, android.graphics.Path>()
+    private val last = HashMap<Int, PointF>()
+    private val clear = Runnable {
+        paths.clear()
+        last.clear()
+        invalidate()
+    }
+
+    fun onTouch(e: MotionEvent) {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                removeCallbacks(clear)
+                paths.clear()
+                last.clear()
+                start(e, e.actionIndex)
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> start(e, e.actionIndex)
+            MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) {
+                val id = e.getPointerId(i)
+                paths[id]?.lineTo(e.getX(i), e.getY(i))
+                last[id] = PointF(e.getX(i), e.getY(i))
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> postDelayed(clear, 700)
         }
-        if (shown) runCatching { windowManager.updateViewLayout(view, params) }
+        invalidate()
+    }
+
+    private fun start(e: MotionEvent, i: Int) {
+        val id = e.getPointerId(i)
+        paths[id] = android.graphics.Path().apply { moveTo(e.getX(i), e.getY(i)) }
+        last[id] = PointF(e.getX(i), e.getY(i))
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        paths.values.forEach { canvas.drawPath(it, paint) }
+        last.values.forEach { canvas.drawCircle(it.x, it.y, 9 * dp, dot) }
     }
 }

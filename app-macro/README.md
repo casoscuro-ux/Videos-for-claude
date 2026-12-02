@@ -35,7 +35,8 @@ Las versiones nuevas se instalan encima de la anterior y se conservan tus macros
 ### Macro grabada
 1. Elige el modo **Grabada** y pulsa **Grabar**.
 2. La app se va al fondo y aparece un panel flotante. Abre la app donde quieres grabar.
-3. Pulsa el botón rojo de grabar en el panel. Toca, mantén y desliza con normalidad, también con varios dedos: cada gesto se graba con su recorrido y sus tiempos.
+3. Pulsa el botón rojo de grabar en el panel. Toca, mantén y desliza, también con varios dedos: cada gesto se graba con su recorrido y sus tiempos, y su rastro se dibuja en pantalla.
+   Mientras grabas, la app de abajo **no recibe** tus toques: solo se guardan los movimientos. Si necesitas usarla (por ejemplo, para cambiar de pantalla), pulsa **pausa** en el panel, haz lo que necesites y pulsa **grabar** para seguir. El tiempo en pausa no cuenta como espera.
 4. Pulsa el cuadrado (detener) para terminar. La grabación se guarda y sigues en la misma app. El panel ofrece **Editar**, **Probar**, **Grabar más** y **Cerrar**.
 
 En el editor tocas un paso para cambiar su espera o borrarlo, y lo reordenas con las flechas.
@@ -60,7 +61,7 @@ Las macros nuevas empiezan con ±15 % y ±8 px.
 
 ## Limitaciones
 - Algunas apps (bancos, juegos con anti-trampas) bloquean o ignoran los toques automáticos. Usar macros en juegos en línea puede ir contra sus reglas.
-- **Grabar no puede ser simultáneo.** Android no deja que un mismo toque se registre y a la vez llegue a la otra app (salvo con root). Por eso cada gesto se repite en la app justo al levantar el dedo: se espera solo 1 a 2 cuadros (unos 30 ms) y, si falla, se reintenta una vez. Si tocas de nuevo mientras se repite el gesto anterior, ese toque va a la app pero no se graba.
+- Android no deja que una app observe los toques sin interceptarlos (salvo con root), por eso al grabar la app de abajo no reacciona. Usa la pausa de grabación para moverte por ella.
 - Android permite como máximo 10 dedos y 60 segundos por gesto.
 - La app no "ve" la pantalla: no reacciona a lo que aparece, solo toca donde se le indica.
 

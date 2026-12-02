@@ -34,6 +34,10 @@ class GestureRecorder(
     /** Dedos del gesto actual que ya se levantaron. */
     private val finished = mutableListOf<Track>()
     private var gestureStartMs = 0L
+    private var pausedAtMs: Long? = null
+
+    /** `true` mientras la grabación está en pausa (el usuario usa la app libremente). */
+    val paused: Boolean get() = pausedAtMs != null
 
     val steps: List<SequenceStep> get() = recorded.toList()
 
@@ -41,6 +45,7 @@ class GestureRecorder(
     val inGesture: Boolean get() = active.isNotEmpty()
 
     fun pointerDown(pointerId: Int, timeMs: Long, p: Point) {
+        if (paused) return
         if (active.isEmpty() && finished.isEmpty()) gestureStartMs = timeMs
         if (active.size + finished.size >= maxStrokes) return // dedos de más: se ignoran
         active[pointerId] = Track(timeMs, p)
@@ -69,6 +74,19 @@ class GestureRecorder(
     fun cancel() {
         active.clear()
         finished.clear()
+    }
+
+    /** Pausa la grabación: el tiempo en pausa no cuenta como espera entre gestos. */
+    fun pause(timeMs: Long) {
+        if (pausedAtMs != null) return
+        cancel()
+        pausedAtMs = timeMs
+    }
+
+    fun resume(timeMs: Long) {
+        val since = pausedAtMs ?: return
+        lastEndMs += (timeMs - since).coerceAtLeast(0)
+        pausedAtMs = null
     }
 
     /** Atajo para un gesto de un solo dedo: abajo en [down], arriba en [up]. */
