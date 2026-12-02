@@ -87,7 +87,8 @@ class MacroAccessibilityService : AccessibilityService() {
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                ACTION_STOP -> closePanel()
+                // Igual que el botón del panel: con una macro en marcha la detiene; si no, cierra el panel.
+                ACTION_STOP -> if (runMacro != null) stopRun(updateState = true) else closePanel()
                 ACTION_TOGGLE_PAUSE -> togglePause()
             }
         }
