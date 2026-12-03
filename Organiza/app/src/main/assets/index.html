@@ -266,7 +266,7 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 .menu button:active{background:var(--accSoft)}
 .menu button svg{width:20px;height:20px;color:var(--acc);flex:none}
 .menu button.d,.menu button.d svg{color:var(--red)}
-.menu .st{margin-left:auto;font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.menu .st{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
 .menu .st.ok{color:var(--green)}
 .picker{max-height:40vh;overflow:auto;margin-bottom:12px}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:14px;
@@ -294,7 +294,10 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 .langs{display:grid;gap:10px}
 .langs button{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);font-weight:800;font-size:16px;border:2px solid transparent;text-align:left}
 .langs button.on{border-color:var(--acc)}
-.langs button span{font-size:26px}
+.lc{display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 6px;border-radius:7px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:800;letter-spacing:.5px;margin-right:8px}
+.seg .lc{margin-right:6px}
+.lc.big{min-width:40px;height:30px;font-size:13px;border-radius:10px;margin-right:0}
+.langs button.on .lc{background:var(--acc);color:#fff}
 .langs button i{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
 .langs button.on i{background:var(--acc);border-color:var(--acc)}
 .langs button i svg{width:12px;height:12px}
@@ -365,7 +368,7 @@ const D = {
   tasksToday:['tareas de hoy','tasks today'], focusToday:['min de enfoque hoy','focus min today'],
   summary:['Resumen','Overview'], pending:['Pendientes','Pending'], late:['{0} atrasadas','{0} overdue'], upToDate:['al día','on track'], tasks:['Tareas','Tasks'],
   focus:['Enfoque','Focus'], timer:['Temporizador','Timer'], savedIdeas:['Ideas guardadas','Saved ideas'], filesWord:['Archivos','Files'], inOrganiza:['Carpeta Organiza','Organiza folder'],
-  upcoming:['Próximas tareas','Upcoming tasks'], new:['+ Nueva','+ New'], nothingPending:['Nada pendiente 🎉','All clear 🎉'],
+  upcoming:['Próximas tareas','Upcoming tasks'], new:['+ Nueva','+ New'], nothingPending:['Nada pendiente','All clear'],
   recentIdeas:['Ideas recientes','Recent ideas'], seeAll:['Ver todas ›','See all ›'], noIdeasYet:['Aún no tienes ideas.','No ideas yet.'], addOne:['Agrega una','Add one'],
   focusTime:['Tiempo enfocado','Focus time'], focusMinutes:['Minutos de enfoque','Focus minutes'], days7:['{0} min · 7 días','{0} min · 7 days'],
   today:['Hoy','Today'], tomorrow:['Mañana','Tomorrow'], noDate:['Sin fecha','No date'], overdue:['atrasada','overdue'], overdueH:['Atrasadas','Overdue'],
@@ -383,9 +386,9 @@ const D = {
   workingOn:['Trabajando en','Working on'], noTask:['— Sin tarea —','— No task —'], sessionsToday:['Sesiones hoy','Sessions today'], change:['cambiar','change'],
   autoBreak:['Iniciar descanso automáticamente','Start break automatically'], minutes:['minutos','minutes'], focusing:['concentrado','focusing'], resting:['descansando','on a break'],
   ready:['listo para empezar','ready to start'], paused:['en pausa','paused'],
-  focusDone:['¡Tiempo de enfoque terminado!','Focus session finished!'], takeBreak:['Toma un descanso ☕','Take a break ☕'], breakDone:['Fin del descanso','Break is over'], backToIt:['A seguir con lo tuyo 💪','Back to it 💪'],
-  sessionOk:['¡Sesión de enfoque completada! 🎉','Focus session complete! 🎉'], breakOk:['Descanso terminado, ¡a darle!','Break over, let\'s go!'], timeUp:['¡Tiempo terminado!','Time\'s up!'],
-  searchIdeas:['Buscar ideas...','Search ideas...'], all:['Todas','All'], noMatch:['Ninguna idea coincide.','No ideas match.'], firstIdea:['Toca + para guardar tu primera idea 💡','Tap + to save your first idea 💡'],
+  focusDone:['¡Tiempo de enfoque terminado!','Focus session finished!'], takeBreak:['Toma un descanso','Take a break'], breakDone:['Fin del descanso','Break is over'], backToIt:['A seguir con lo tuyo','Back to it'],
+  sessionOk:['¡Sesión de enfoque completada!','Focus session complete!'], breakOk:['Descanso terminado, ¡a darle!','Break over, let\'s go!'], timeUp:['¡Tiempo terminado!','Time\'s up!'],
+  searchIdeas:['Buscar ideas...','Search ideas...'], all:['Todas','All'], noMatch:['Ninguna idea coincide.','No ideas match.'], firstIdea:['Toca + para guardar tu primera idea','Tap + to save your first idea'],
   newIdea:['Nueva idea','New idea'], editIdea:['Editar idea','Edit idea'], ideaTitlePh:['Ponle nombre a tu idea','Name your idea'], description:['Descripción','Description'], ideaTextPh:['Desarrolla la idea...','Develop your idea...'],
   tagsL:['Etiquetas (separadas por coma)','Tags (comma separated)'], tagsPh:['proyecto, video, negocio','project, video, business'], color:['Color','Color'], pinTop:['Fijar arriba','Pin to top'],
   toTask:['Convertir en tarea','Turn into task'], toFile:['Guardar como archivo','Save as file'], share:['Compartir','Share'], untitled:['Sin título','Untitled'],
@@ -408,18 +411,18 @@ const D = {
   cantMove:['No se pudo mover','Could not move'], movedTo:['Movido a {0}','Moved to {0}'], dupAs:['Duplicado como {0}','Duplicated as {0}'], cantDup:['No se pudo duplicar','Could not duplicate'], copyW:['copia','copy'],
   imported:['Importado: {0}','Imported: {0}'], importCancel:['Importación cancelada','Import cancelled'], exported:['Archivo exportado','File exported'], exportFail:['No se pudo exportar','Export failed'],
   noApp:['No hay app para abrir este archivo','No app can open this file'], cantOpen:['No se pudo abrir el archivo (¿muy grande o no es texto?)','Could not open the file (too big or not text?)'],
-  saved:['Guardado','Saved'], savedOk:['Guardado ✓','Saved ✓'], unsaved:['Sin guardar…','Unsaved…'], saveErr:['Error al guardar','Save failed'], writeHere:['Escribe aquí...','Write here...'],
+  saved:['Guardado','Saved'], savedOk:['Guardado','Saved'], unsaved:['Sin guardar…','Unsaved…'], saveErr:['Error al guardar','Save failed'], writeHere:['Escribe aquí...','Write here...'],
   counts:['{0} palabras · {1} caracteres · {2} líneas','{0} words · {1} chars · {2} lines'],
-  tDate:['📅 Fecha','📅 Date'], tCheck:['☐ Casilla','☐ Checkbox'], tBullet:['• Viñeta','• Bullet'], tLine:['― Separador','― Divider'], tMono:['Aa Monoespacio','Aa Monospace'], tFind:['🔍 Buscar','🔍 Find'],
-  toIdea:['Crear idea con este texto','Create idea from this text'], toTasks:['Crear tareas desde casillas ☐','Create tasks from ☐ checkboxes'], ideaCreated:['Idea creada','Idea created'],
-  nTasksCreated:['{0} tareas creadas (sin fecha)','{0} tasks created (no date)'], noChecks:['No hay casillas ☐ en el texto','No ☐ checkboxes in the text'],
+  tDate:['Fecha','Date'], tCheck:['Casilla','Checkbox'], tBullet:['Viñeta','Bullet'], tLine:['Separador','Divider'], tMono:['Monoespacio','Monospace'], tFind:['Buscar','Find'],
+  toIdea:['Crear idea con este texto','Create idea from this text'], toTasks:['Crear tareas desde casillas [ ]','Create tasks from [ ] checkboxes'], ideaCreated:['Idea creada','Idea created'],
+  nTasksCreated:['{0} tareas creadas (sin fecha)','{0} tasks created (no date)'], noChecks:['No hay casillas [ ] en el texto','No [ ] checkboxes in the text'],
   findIn:['Buscar en el texto','Find in text'], findWhat:['Texto a buscar','Search for'], find:['Buscar','Find'], notFound:['No encontrado','Not found'],
   settings:['Ajustes','Settings'], yourName:['Tu nombre','Your name'], namePh:['¿Cómo te llamas?','What\'s your name?'], changePhoto:['Cambiar foto','Change photo'], removePhoto:['Quitar foto','Remove photo'],
   language:['Idioma','Language'], theme:['Tema','Theme'], light:['Claro','Light'], dark:['Oscuro','Dark'], system:['Sistema','System'], accent:['Color de acento','Accent color'],
   focusMin:['Enfoque (min)','Focus (min)'], breakMin:['Descanso (min)','Break (min)'], phoneFiles:['Archivos del teléfono','Phone files'], notifications:['Notificaciones','Notifications'],
   granted:['Permitido','Allowed'], tapAllow:['Toca para permitir','Tap to allow'], clearDone:['Borrar tareas completadas','Clear completed tasks'], nCleared:['{0} tareas borradas','{0} tasks cleared'],
   backup:['Respaldar tareas e ideas','Back up tasks & ideas'], replayIntro:['Ver la introducción de nuevo','Replay the intro'], settingsSaved:['Ajustes guardados','Settings saved'],
-  privacy:['Organiza 2.0 · Tus datos se quedan en este teléfono.','Organiza 2.0 · Your data stays on this phone.'], weekStart:['La semana empieza el','Week starts on'],
+  privacy:['Organiza 2.1 · Tus datos se quedan en este teléfono.','Organiza 2.1 · Your data stays on this phone.'], weekStart:['La semana empieza el','Week starts on'],
   obWelcome:['Bienvenido a Organiza','Welcome to Organiza'], obWelcomeP:['Tu tiempo, tus ideas y tus archivos en un solo lugar. Empecemos eligiendo tu idioma.','Your time, ideas and files in one place. Let\'s start by choosing your language.'],
   obStart:['Empezar','Get started'], next:['Siguiente','Next'], back:['Atrás','Back'], skip:['Omitir por ahora','Skip for now'], enter:['Entrar a Organiza','Enter Organiza'],
   obAbout:['Cuéntanos de ti','Tell us about you'], obAboutP:['Tu nombre y foto aparecerán en tu inicio.','Your name and photo will show on your home screen.'], addPhoto:['Toca para elegir una foto de perfil','Tap to choose a profile photo'], needName:['Escribe tu nombre para continuar','Enter your name to continue'],
@@ -432,9 +435,9 @@ const D = {
   permNotif:['Notificaciones','Notifications'], permNotifP:['Recordatorios de tareas y aviso del temporizador.','Task reminders and timer alerts.'], allow:['Permitir','Allow'],
   obDone:['¡Todo listo, {0}!','All set, {0}!'], obDoneP:['Tu espacio está preparado. Creamos una carpeta "Organiza" con algunas notas para empezar.','Your space is ready. We created an "Organiza" folder with a few notes to get you started.'],
   seedWelcome:['Bienvenida.txt','Welcome.txt'], seedNotes:['Notas','Notes'], seedProjects:['Proyectos','Projects'], seedIdeas:['Ideas','Ideas'], seedShop:['Lista de compras.txt','Shopping list.txt'],
-  seedShopTx:['☐ Leche\n☐ Pan\n☐ Café\n','☐ Milk\n☐ Bread\n☐ Coffee\n'],
-  seedWelcomeTx:['¡Bienvenido a Organiza! ✨\n\nEsta carpeta está en tu teléfono, así que también la ves desde otras apps.\n\n• Crea archivos de texto y carpetas con los botones de arriba.\n• Toca un archivo para abrirlo y editarlo.\n• Usa el menú ⋮ para renombrar, mover, duplicar, compartir o eliminar.\n• Fotos, PDFs y otros archivos se abren con la app que prefieras.\n',
-    'Welcome to Organiza! ✨\n\nThis folder lives on your phone, so other apps can see it too.\n\n• Create text files and folders with the buttons above.\n• Tap a file to open and edit it.\n• Use the ⋮ menu to rename, move, duplicate, share or delete.\n• Photos, PDFs and other files open with the app of your choice.\n'],
+  seedShopTx:['[ ] Leche\n[ ] Pan\n[ ] Café\n','[ ] Milk\n[ ] Bread\n[ ] Coffee\n'],
+  seedWelcomeTx:['¡Bienvenido a Organiza!\n\nEsta carpeta está en tu teléfono, así que también la ves desde otras apps.\n\n• Crea archivos de texto y carpetas con los botones de arriba.\n• Toca un archivo para abrirlo y editarlo.\n• Usa el menú de opciones (tres puntos) para renombrar, mover, duplicar, compartir o eliminar.\n• Fotos, PDFs y otros archivos se abren con la app que prefieras.\n',
+    'Welcome to Organiza!\n\nThis folder lives on your phone, so other apps can see it too.\n\n• Create text files and folders with the buttons above.\n• Tap a file to open and edit it.\n• Use the options menu (three dots) to rename, move, duplicate, share or delete.\n• Photos, PDFs and other files open with the app of your choice.\n'],
   seedT1:['Revisar mis pendientes','Review my to-dos'], seedT2:['Bloque de trabajo enfocado','Focused work block'],
   seedIdeaT:['Mi primera idea','My first idea'], seedIdeaX:['Toca una idea para editarla, cambiarle el color o convertirla en tarea.','Tap an idea to edit it, change its color or turn it into a task.'],
   cBlue:['Azul','Blue'], cSky:['Celeste','Sky'], cIndigo:['Índigo','Indigo']
@@ -502,6 +505,12 @@ const I = {
   eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18M8 15l2 2 4-4"/></svg>',
   cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>',
+  box2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
+  minus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 12h16"/></svg>',
+  type:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>',
   replay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'
 };
 const logoSvg = '<svg viewBox="0 0 108 108"><rect width="108" height="108" rx="28" fill="#0B0D12"/><path fill="#fff" d="M36,34h36a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4h-36a4,4 0 0 1 -4,-4v-32a4,4 0 0 1 4,-4z"/><path fill="#2563EB" d="M32,44h44v4h-44zM42,28h4v12h-4zM62,28h4v12h-4z"/><path fill="#0B0D12" d="M40,54h10v8h-10z"/><path fill="#60A5FA" d="M54,54h14v8h-14z"/></svg>';
@@ -968,13 +977,14 @@ function readIdeaSheet(){
 const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : b < 1073741824 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1073741824).toFixed(2) + ' GB';
 const fmtDate = ms => { const d = new Date(ms); return d.toDateString() === new Date().toDateString() ? `${t('today')} ${pad(d.getHours())}:${pad(d.getMinutes())}` : `${shortDate(d)} ${d.getFullYear()}`; };
 const KICON = {txt:['txt',I.file], img:['img',I.image], aud:['med',I.music], vid:['med',I.video], pdf:['pdf',I.pdf], arc:['other',I.box], other:['other',I.file]};
-const prettyPath = p => isApp(p) ? '🔒 ' + (p.slice(5) || t('private')) : '/' + p;
+const prettyPath = p => isApp(p) ? t('private') + (p.slice(4) || '') : t('phone') + (p ? '/' + p : '');
+const pathHtml = p => `<span style="display:inline-flex;align-items:center;gap:5px">${svgI(isApp(p) ? I.lock : I.phone, 13)}${esc(isApp(p) ? (p.slice(5) || t('private')) : '/' + p)}</span>`;
 function crumbsHtml(path, act){
   const app = isApp(path);
   const rel = app ? path.slice(5) : path;
   const parts = rel ? rel.split('/') : [];
   const root = app ? '@app' : '';
-  return `<div class="crumbs"><button data-act="${act}" data-v="${root}">${app ? '🔒 ' + t('private') : '📱 ' + t('phone')}</button>${parts.map((p, i) => `<span class="sep">›</span><button data-act="${act}" data-v="${esc(join(root, parts.slice(0, i + 1).join('/')))}">${esc(p)}</button>`).join('')}</div>`;
+  return `<div class="crumbs"><button data-act="${act}" data-v="${root}"><span style="display:inline-flex;align-items:center;gap:5px">${svgI(app ? I.lock : I.phone, 14)}${app ? t('private') : t('phone')}</span></button>${parts.map((p, i) => `<span class="sep">›</span><button data-act="${act}" data-v="${esc(join(root, parts.slice(0, i + 1).join('/')))}">${esc(p)}</button>`).join('')}</div>`;
 }
 function vFiles(){
   const ok = storageOk();
@@ -1057,17 +1067,18 @@ window.onImported = name => { if (name){ toast(t('imported', name)); render(); }
 
 /* ================= EDITOR ================= */
 const ED = {path:null, dirty:false, timer:null};
+const ED_IC = {tDate:I.cal, tCheck:I.box2, tBullet:I.list, tLine:I.minus, tMono:I.type, tFind:I.search};
 function edLabels(){
   $('#edSaveBtn').textContent = t('save'); $('#edText').placeholder = t('writeHere');
   $('#edTools').innerHTML = [['edIns','date','tDate'],['edIns','check','tCheck'],['edIns','bullet','tBullet'],['edIns','line','tLine'],['edMono','','tMono'],['edFind','','tFind']]
-    .map(([a, v, k]) => `<button class="chip" data-act="${a}" ${v ? `data-v="${v}"` : ''}>${t(k)}</button>`).join('');
+    .map(([a, v, k]) => `<button class="chip" data-act="${a}" ${v ? `data-v="${v}"` : ''}>${ED_IC[k]}${t(k)}</button>`).join('');
 }
 function openEditor(p){
   const c = FS.read(p);
   if (c == null) return toast(t('cantOpen'));
   ED.path = p; ED.dirty = false;
   const ta = $('#edText'); ta.value = c; ta.classList.toggle('mono', !!store.get('mono', false));
-  $('#edName').textContent = basename(p); $('#edPath').textContent = prettyPath(dirname(p));
+  $('#edName').textContent = basename(p); $('#edPath').innerHTML = pathHtml(dirname(p));
   edLabels(); edStatus();
   const e = $('#editor'); e.classList.remove('hiding'); e.classList.add('show'); closeSheet(true);
   ta.scrollTop = 0;
@@ -1075,7 +1086,7 @@ function openEditor(p){
 function edStatus(){
   const v = $('#edText').value;
   $('#edCount').textContent = t('counts', (v.trim().match(/\S+/g) || []).length, v.length, v.split('\n').length);
-  $('#edState').textContent = ED.dirty ? t('unsaved') : t('savedOk');
+  $('#edState').innerHTML = ED.dirty ? t('unsaved') : `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--green)">${svgI(I.ok, 13)}${t('savedOk')}</span>`;
 }
 function edSave(silent){
   if (!ED.path) return;
@@ -1117,14 +1128,14 @@ function settingsSheet(){
     <div class="setAv"><button data-act="setPhoto">${avatarHtml()}</button><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
       <button class="btn sm" data-act="setPhoto">${t('changePhoto')}</button>${S.profile.photo ? `<button style="color:var(--red);font-weight:700;font-size:13px;padding-left:4px" data-act="rmPhoto">${t('removePhoto')}</button>` : ''}</div></div>
     <div class="f"><label>${t('yourName')}</label><input id="sName" value="${esc(S.profile.name)}" placeholder="${t('namePh')}"></div>
-    <div class="f"><label>${t('language')}</label><div class="seg"><button class="${LANG === 'es' ? 'on' : ''}" data-act="setLang" data-v="es">🇪🇸 Español</button><button class="${LANG === 'en' ? 'on' : ''}" data-act="setLang" data-v="en">🇬🇧 English</button></div></div>
+    <div class="f"><label>${t('language')}</label><div class="seg"><button class="${LANG === 'es' ? 'on' : ''}" data-act="setLang" data-v="es"><span class="lc">ES</span>Español</button><button class="${LANG === 'en' ? 'on' : ''}" data-act="setLang" data-v="en"><span class="lc">EN</span>English</button></div></div>
     <div class="f"><label>${t('theme')}</label><div class="seg">${['light','dark','system'].map(m => `<button class="${S.profile.theme === m ? 'on' : ''}" data-act="setTheme" data-v="${m}">${t(m)}</button>`).join('')}</div></div>
     <div class="f"><label>${t('accent')}</label><div class="opts">${Object.keys(ACCENTS).map(a => `<button class="swatch ${S.profile.accent === a ? 'on' : ''}" style="background:${ACCENTS[a][0]}" data-act="setAccent" data-v="${a}"></button>`).join('')}</div></div>
     <div class="row"><div class="f"><label>${t('focusMin')}</label><input type="number" id="sFocus" min="1" max="180" value="${S.timer.focusMin}"></div><div class="f"><label>${t('breakMin')}</label><input type="number" id="sBreak" min="1" max="60" value="${S.timer.breakMin}"></div></div>
     <div class="f"><label>${t('weekStart')}</label><div class="seg"><button class="${S.profile.weekStart === 1 ? 'on' : ''}" data-act="setWeek" data-v="1">${t('monday')}</button><button class="${S.profile.weekStart === 0 ? 'on' : ''}" data-act="setWeek" data-v="0">${t('sunday')}</button></div></div>
     <div class="menu" style="margin:4px 0 6px">
-      <button data-act="reqStorage">${I.phone} ${t('phoneFiles')} <span class="st ${ok ? 'ok' : ''}">${ok ? '✓ ' + t('granted') : t('tapAllow')}</span></button>
-      <button data-act="reqNotif">${I.bell} ${t('notifications')} <span class="st ${nOk ? 'ok' : ''}">${nOk ? '✓ ' + t('granted') : t('tapAllow')}</span></button>
+      <button data-act="reqStorage">${I.phone} ${t('phoneFiles')} <span class="st ${ok ? 'ok' : ''}">${ok ? svgI(I.ok, 14) + t('granted') : t('tapAllow')}</span></button>
+      <button data-act="reqNotif">${I.bell} ${t('notifications')} <span class="st ${nOk ? 'ok' : ''}">${nOk ? svgI(I.ok, 14) + t('granted') : t('tapAllow')}</span></button>
       <button data-act="clearDone">${I.task} ${t('clearDone')}</button>
       <button data-act="backup">${I.up} ${t('backup')}</button>
       <button data-act="replayIntro">${I.replay} ${t('replayIntro')}</button>
@@ -1150,7 +1161,7 @@ function renderOnb(keep){
   const backBtn = `<button class="btn" style="flex:none;padding:13px 18px" data-act="obBack">${t('back')}</button>`;
   if (s === 0){
     body = `<div class="ob-hero">${logoSvg}</div><h1 style="text-align:center">${t('obWelcome')}</h1><p class="lead" style="text-align:center">${t('obWelcomeP')}</p>
-      <div class="langs">${[['es','🇪🇸','Español'],['en','🇬🇧','English']].map(([k, f, n]) => `<button class="${LANG === k ? 'on' : ''}" data-act="obLang" data-v="${k}"><span>${f}</span>${n}<i>${LANG === k ? I.check : ''}</i></button>`).join('')}</div>`;
+      <div class="langs">${[['es','ES','Español'],['en','EN','English']].map(([k, f, n]) => `<button class="${LANG === k ? 'on' : ''}" data-act="obLang" data-v="${k}"><span class="lc big">${f}</span>${n}<i>${LANG === k ? I.check : ''}</i></button>`).join('')}</div>`;
     foot = nextBtn(t('obStart'));
   } else if (s === 1){
     body = `<h1>${t('obAbout')}</h1><p class="lead">${t('obAboutP')}</p>
@@ -1351,7 +1362,7 @@ const A = {
   edToTasks: () => { const lines = $('#edText').value.split('\n').map(l => l.match(/^\s*(?:☐|\[ \]|-\s\[ \])\s*(.+)$/)).filter(Boolean);
       lines.forEach(m => S.tasks.push({id:uid(), nid:nid(), title:m[1].trim(), date:'', time:'', dur:0, prio:'media', cat:basename(ED.path).replace(/\.[^.]+$/, ''), done:false, remind:'no', notes:''}));
       saveTasks(); closeSheet(); toast(lines.length ? t('nTasksCreated', lines.length) : t('noChecks')); },
-  edIns: v => edInsert({date:new Date().toLocaleString(LANG, {dateStyle:'long', timeStyle:'short'}), check:lineStart() + '☐ ', bullet:lineStart() + '• ', line:lineStart() + '────────────\n'}[v]),
+  edIns: v => edInsert({date:new Date().toLocaleString(LANG, {dateStyle:'long', timeStyle:'short'}), check:lineStart() + '[ ] ', bullet:lineStart() + '• ', line:lineStart() + '------------------------\n'}[v]),
   edMono: () => { const on = !store.get('mono', false); store.set('mono', on); $('#edText').classList.toggle('mono', on); },
   edFind: () => promptSheet(t('findIn'), t('findWhat'), S._lastFind || '', t('find'), q => {
     S._lastFind = q; closeSheet(true); const ta = $('#edText'); const v = ta.value.toLowerCase(); const ql = q.toLowerCase();
