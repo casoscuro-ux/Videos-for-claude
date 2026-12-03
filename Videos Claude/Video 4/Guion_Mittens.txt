@@ -1,0 +1,9 @@
+Esta gatita tenía un punto de rating. Uno, el más bajo posible. Chess.com la presentó el 1 de enero de 2023 con el nombre de Mittens, junto a otros cuatro bots con forma de gato.
+
+Los jugadores que la desafiaban empezaron a perder, y tardaban mucho en hacerlo. Mittens cambiaba piezas, empujaba peones y estiraba cada partida durante decenas de jugadas, un estilo que muchos compararon con el del campeón soviético Anatoli Kárpov. Mientras tanto, se burlaba del rival con mensajes escritos por un equipo de guionistas.
+
+El rumor llegó a los grandes. El youtuber de ajedrez Levy Rozman perdió contra ella. Hikaru Nakamura, uno de los mejores jugadores del planeta, solo consiguió un empate. Ese mes, la gatita fue desafiada casi cuarenta millones de veces.
+
+Chess.com nunca explicó qué motor la movía, aunque varios análisis apuntan a una versión de Komodo Dragon, uno de los programas de ajedrez más fuertes del mundo. Una estimación hecha durante el evento calculó su nivel real en unos tres mil quinientos puntos.
+
+El 1 de febrero desapareció del sitio, como estaba previsto. Volvió en diciembre, y su ficha seguía diciendo lo mismo: un punto de rating.

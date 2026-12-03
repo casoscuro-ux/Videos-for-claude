@@ -1,0 +1,11 @@
+Para ganar una partida de ajedrez no necesitas capturar ni una sola pieza del rival. Basta con atrapar a una.
+
+El tablero tiene sesenta y cuatro casillas, y la esquina de tu derecha siempre es blanca. Cada jugador recibe dieciséis piezas, y las blancas mueven primero.
+
+Los peones ocupan la segunda fila. Avanzan una casilla, o dos en su primer movimiento, pero capturan en diagonal. Si uno llega al otro extremo, se convierte en la pieza que elijas.
+
+Detrás de ellos, las torres ocupan las esquinas y se mueven en línea recta. A su lado, los caballos saltan en forma de ele, y son las únicas que pasan por encima de otras. Los alfiles recorren las diagonales, así que cada uno pasa toda la partida en casillas de un solo color.
+
+La dama empieza en la casilla de su mismo color y se mueve como una torre y un alfil a la vez. Junto a ella está el rey, que avanza de una en una y nunca puede pisar una casilla atacada. Una vez por partida, puede refugiarse junto a una torre con el enroque, si ninguno de los dos se ha movido.
+
+Cuando una pieza ataca al rey, es jaque, y hay que salir de él enseguida. Si no existe ninguna salida, es jaque mate, y la partida termina aunque nadie haya capturado nada.
