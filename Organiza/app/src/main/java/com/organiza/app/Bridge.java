@@ -4,7 +4,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Environment;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.OpenableColumns;
@@ -37,13 +40,32 @@ public class Bridge {
     }
 
     // ---------- helpers ----------
+    // Rutas: "@app/..." = carpeta privada de la app; cualquier otra = almacenamiento del teléfono.
+    boolean storageOk() {
+        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+        return act.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+                || Build.VERSION.SDK_INT < 23;
+    }
+
+    File baseFor(String rel) {
+        if (rel != null && (rel.equals("@app") || rel.startsWith("@app/"))) return root;
+        return Environment.getExternalStorageDirectory();
+    }
+
     File resolve(String rel) throws Exception {
         if (rel == null) rel = "";
-        File f = new File(root, rel).getCanonicalFile();
-        String r = root.getCanonicalPath();
+        File base = baseFor(rel);
+        if (base == root) rel = rel.length() > 4 ? rel.substring(5) : "";
+        else if (!storageOk()) throw new SecurityException("Sin permiso");
+        File f = new File(base, rel).getCanonicalFile();
+        String r = base.getCanonicalPath();
         if (!f.getPath().equals(r) && !f.getPath().startsWith(r + File.separator))
             throw new SecurityException("Ruta fuera de la carpeta");
         return f;
+    }
+
+    boolean isBase(File f) throws Exception {
+        return f.equals(root.getCanonicalFile()) || f.equals(Environment.getExternalStorageDirectory().getCanonicalFile());
     }
 
     static String readAll(InputStream in) throws Exception {
@@ -133,7 +155,11 @@ public class Bridge {
 
     @JavascriptInterface
     public String read(String rel) {
-        try { return readAll(new FileInputStream(resolve(rel))); } catch (Exception e) { return null; }
+        try {
+            File f = resolve(rel);
+            if (f.length() > 3 * 1024 * 1024) return null;
+            return readAll(new FileInputStream(f));
+        } catch (Exception e) { return null; }
     }
 
     @JavascriptInterface
@@ -173,11 +199,13 @@ public class Bridge {
         try {
             File f = resolve(rel);
             File d = resolve(destDir);
-            if (f.equals(root) || !d.isDirectory()) return false;
+            if (isBase(f) || !d.isDirectory()) return false;
             if (d.getPath().equals(f.getPath()) || d.getPath().startsWith(f.getPath() + File.separator)) return false;
             File t = new File(d, f.getName());
             if (t.exists()) return false;
-            return f.renameTo(t);
+            if (f.renameTo(t)) return true;
+            copyRec(f, t);           // entre volúmenes distintos
+            return deleteRec(f);
         } catch (Exception e) { return false; }
     }
 
@@ -186,7 +214,7 @@ public class Bridge {
         try {
             File f = resolve(rel);
             File t = resolve(destRel);
-            if (t.exists() || f.equals(root)) return false;
+            if (t.exists() || isBase(f)) return false;
             copyRec(f, t);
             return true;
         } catch (Exception e) { return false; }
@@ -196,7 +224,7 @@ public class Bridge {
     public boolean remove(String rel) {
         try {
             File f = resolve(rel);
-            if (f.equals(root.getCanonicalFile())) return false;
+            if (isBase(f)) return false;
             return deleteRec(f);
         } catch (Exception e) { return false; }
     }
@@ -216,7 +244,6 @@ public class Bridge {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
-        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"text/*", "application/json", "application/xml", "application/octet-stream"});
         act.runOnUiThread(() -> act.startActivityForResult(i, MainActivity.REQ_IMPORT));
     }
 
@@ -259,7 +286,7 @@ public class Bridge {
             pendingExportPath = rel;
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("text/plain");
+            i.setType(FilesProvider.mime(f.getName()));
             i.putExtra(Intent.EXTRA_TITLE, f.getName());
             act.runOnUiThread(() -> act.startActivityForResult(i, MainActivity.REQ_EXPORT));
         } catch (Exception ignored) { }
@@ -275,10 +302,56 @@ public class Bridge {
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             in.close();
             out.close();
-            act.js("window.toast && window.toast('Archivo exportado')");
+            act.js("window.toast && window.toast(window.t ? t('exported') : 'OK')");
         } catch (Exception e) {
-            act.js("window.toast && window.toast('No se pudo exportar')");
+            act.js("window.toast && window.toast(window.t ? t('exportFail') : 'Error')");
         }
+    }
+
+    // ---------- almacenamiento / sistema ----------
+    @JavascriptInterface public boolean storageGranted() { return storageOk(); }
+    @JavascriptInterface public void requestStorage() { act.requestStorage(); }
+    @JavascriptInterface public void requestNotifications() { act.requestNotif(); }
+    @JavascriptInterface public boolean notificationsGranted() {
+        return Build.VERSION.SDK_INT < 33 || act.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+    @JavascriptInterface public boolean isSystemDark() { return act.isSystemDark(); }
+    @JavascriptInterface public String systemLang() { return java.util.Locale.getDefault().getLanguage(); }
+    @JavascriptInterface public void setBars(String hex, boolean dark) {
+        try { act.setBars(android.graphics.Color.parseColor(hex), dark); } catch (Exception ignored) { }
+    }
+
+    /** URL file:// para mostrar miniaturas de imágenes */
+    @JavascriptInterface
+    public String fileUrl(String rel) {
+        try { return Uri.fromFile(resolve(rel)).toString(); } catch (Exception e) { return ""; }
+    }
+
+    @JavascriptInterface
+    public boolean openExternal(String rel) {
+        try {
+            File f = resolve(rel);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(FilesProvider.uriFor(f), FilesProvider.mime(f.getName()));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            act.runOnUiThread(() -> {
+                try { act.startActivity(Intent.createChooser(i, f.getName())); }
+                catch (Exception e) { act.js("window.toast && window.toast(window.t ? t('noApp') : 'No app')"); }
+            });
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    @JavascriptInterface
+    public void shareFile(String rel) {
+        try {
+            File f = resolve(rel);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType(FilesProvider.mime(f.getName()));
+            i.putExtra(Intent.EXTRA_STREAM, FilesProvider.uriFor(f));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            act.runOnUiThread(() -> act.startActivity(Intent.createChooser(i, f.getName())));
+        } catch (Exception ignored) { }
     }
 
     // ---------- extras ----------

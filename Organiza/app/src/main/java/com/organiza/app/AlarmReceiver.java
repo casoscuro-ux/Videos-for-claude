@@ -27,7 +27,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         b.setSmallIcon(R.drawable.ic_notif)
                 .setContentTitle(intent.getStringExtra("title"))
                 .setContentText(intent.getStringExtra("text"))
-                .setColor(0xFF7B3FF2)
+                .setColor(0xFF2563EB)
                 .setAutoCancel(true)
                 .setContentIntent(pi);
         if (Build.VERSION.SDK_INT < 26) b.setDefaults(Notification.DEFAULT_ALL).setPriority(Notification.PRIORITY_HIGH);
