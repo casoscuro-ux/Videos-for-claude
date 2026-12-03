@@ -125,7 +125,7 @@ Organize your time, ideas and phone files in one place.
 
 **Descripción completa (ES):**
 ```
-Almanth reúne tu día en una sola app: agenda, temporizador de enfoque, ideas y un administrador de archivos.
+Almanth reúne tu día en una sola app: agenda, temporizador de enfoque, ideas, proyectos visuales y un administrador de archivos.
 
 AGENDA Y TAREAS
 • Vista semanal con progreso del día.
@@ -139,6 +139,10 @@ ENFOQUE
 IDEAS
 • Tarjetas con colores y etiquetas.
 • Conviértelas en tareas o en archivos de texto con un toque.
+
+PROYECTOS
+• Cada proyecto es una carpeta real de tu teléfono.
+• Tablero visual: acomoda notas, carpetas e ideas y conéctalas con líneas.
 
 ARCHIVOS
 • Explora el almacenamiento de tu teléfono.
@@ -156,7 +160,7 @@ Almanth es gratis y muestra un banner discreto. Nunca anuncios de pantalla compl
 
 **Descripción completa (EN):**
 ```
-Almanth brings your day together in one app: agenda, focus timer, ideas and a file manager.
+Almanth brings your day together in one app: agenda, focus timer, ideas, visual projects and a file manager.
 
 AGENDA & TASKS
 • Weekly view with daily progress.
@@ -170,6 +174,10 @@ FOCUS
 IDEAS
 • Cards with colors and tags.
 • Turn them into tasks or text files with one tap.
+
+PROJECTS
+• Each project is a real folder on your phone.
+• Visual board: arrange notes, folders and ideas and connect them with lines.
 
 FILES
 • Browse your phone's storage.
