@@ -63,7 +63,7 @@ export const Magnifier: React.FC<{x: number; y: number; r?: number; rot?: number
 		</g>
 		<Cut pts={ngon(x, y, r + 14, r + 14, 18, 1, 0.01)} fill="#2a2420" seed={811} />
 		<circle cx={x} cy={y} r={r} fill="#dff0f4" opacity={0.25} />
-		<Cut pts={[[x - r * 0.6, y - r * 0.5], [x - r * 0.3, y - r * 0.75], [x - r * 0.2, y - r * 0.65], [x - r * 0.5, y - r * 0.4]]} fill="#fff" edge={0} opacity={0.6} seed={812} />
+		<Cut pts={[[x - r * 0.6, y - r * 0.5], [x - r * 0.3, y - r * 0.75], [x - r * 0.2, y - r * 0.65], [x - r * 0.5, y - r * 0.4]]} fill="#fff" opacity={0.6} seed={812} />
 	</g>
 );
 
@@ -75,14 +75,14 @@ export const Gull: React.FC<{x: number; y: number; s?: number; facing?: 1 | -1; 
 	const c = (h: string) => shade(h, dark);
 	return (
 		<g transform={`translate(${x} ${y}) scale(${s * facing} ${s})`}>
-			<Cut pts={strip([0, -20], [step - 4, 0], 4, 3)} fill={c('#d8823a')} edge={1} seed={820 + seed} />
-			<Cut pts={strip([8, -20], [-step + 10, 0], 4, 3)} fill={c('#d8823a')} edge={1} seed={821 + seed} />
+			<Cut pts={strip([0, -20], [step - 4, 0], 4, 3)} fill={c('#d8823a')} seed={820 + seed} />
+			<Cut pts={strip([8, -20], [-step + 10, 0], 4, 3)} fill={c('#d8823a')} seed={821 + seed} />
 			<Cut pts={[[-44, -34], [-20, -46], [20, -46], [34, -36], [26, -22], [-6, -18], [-30, -24]]} fill={c('#f2f0ea')} seed={822 + seed} />
 			<Cut pts={[[-50, -38], [-16, -48], [16, -44], [-6, -32], [-34, -30]]} fill={c('#8d939a')} seed={823 + seed} />
 			<g transform={`rotate(${peck * 50} 26 -40)`}>
 				<Cut pts={[[18, -42], [26, -64], [40, -66], [46, -58], [36, -48]]} fill={c('#f2f0ea')} seed={824 + seed} />
-				<Cut pts={[[44, -60], [60, -57], [44, -55]]} fill={c('#e6b33a')} edge={1} seed={825 + seed} />
-				<Cut pts={ngon(38, -60, 2.5, 2.5, 5, seed)} fill="#1b1410" edge={0} seed={826 + seed} />
+				<Cut pts={[[44, -60], [60, -57], [44, -55]]} fill={c('#e6b33a')} seed={825 + seed} />
+				<Cut pts={ngon(38, -60, 2.5, 2.5, 5, seed)} fill="#1b1410" seed={826 + seed} />
 			</g>
 		</g>
 	);

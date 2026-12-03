@@ -1,0 +1,101 @@
+S01(184): Al@0 hombre@6 de@14 la@19 playa@24 de@32 Somerton@37 le@52 habían@65 arrancado@72 las@89 etiquetas@97 de@110 casi@119 toda@128 su@137 ropa.@144
+S02(135): Casi.@0 Una@35 corbata,@41 una@71 bolsa@76 de@84 lavandería@89 y@106 una@114 camiseta@120
+S02b(138): interior@0 conservaban@14 el@41 mismo@48 apellido.@57 Keane.@115
+S03(143): La@0 policía@7 buscó@17 a@31 ese@38 T.@46 Keane@62 en@71 todos@85 los@95 países@102 de@111 habla@118 inglesa@122
+S03b(136): y@0 no@7 encontró@16 a@27 nadie@34 con@41 ese@50 nombre@56 que@64 estuviera@73 desaparecido.@83
+S04(152): Los@0 investigadores@7 pensaron@26 que@44 quien@50 cortó@57 las@67 etiquetas@74 pasó@92 por@101 alto@108 esas@114 tres@123 o@134
+S04b(135): las@0 dejó@8 a@15 propósito,@21 sabiendo@42 que@55 el@61 nombre@65 no@75 era@84 el@89 suyo.@96
+S05(107): Para@0 llegar@7 hasta@16 esa@23 ropa@32 hay@46 que@55 volver@58 a@67 las@71 seis@78 y@85 media@90 de@95 la@100
+S05b(111): mañana@0 del@9 1@19 de@26 diciembre@34 de@43 1948,@51
+S06(128): cuando@0 una@10 pareja@16 encontró@33 un@47 cuerpo@54 en@61 la@68 arena@72 de@78 Somerton@88 Park,@100
+S06b(105): un@0 barrio@5 costero@13 de@27 Adelaida,@31 en@53 Australia.@61
+S08(187): Estaba@0 recostado@8 contra@26 el@35 muro@41 del@47 paseo@52 marítimo,@65 con@89 las@92 piernas@100 estiradas@111 y@130 los@137 pies@144 cruzados.@149
+S09(149): Sobre@0 el@20 cuello@25 del@32 abrigo@38 reposaba@55 un@69 cigarrillo@76 a@92 medio@98 fumar.@103
+S10(123): No@0 llevaba@4 sombrero,@14 algo@45 raro@51 en@61 1948,@65
+S10b(85): ni@0 cartera@5 ni@20 documentos.@35
+S11(116): Sus@0 huellas@8 no@19 figuraban@27 en@40 los@45 registros@52 de@65 Australia@74 del@82 Sur@91 y@97 su@110
+S11b(116): dentadura@0 no@17 coincidía@26 con@43 la@48 de@53 nadie@59 conocido.@66
+S12(138): El@0 patólogo@5 John@21 Cleland@32 calculó@49 que@67 tenía@72 unos@79 45@89 años,@109
+S12b(168): que@0 estaba@7 en@13 excelente@23 forma@35 física@44 y@56 que@71 había@81 muerto@81 hacia@92 las@99 dos@108 de@113 la@117 madrugada.@121
+S13(105): Pero@0 la@6 noche@10 anterior,@18 varios@50 testigos@55 habían@70 visto@80 a@89 un@94 hombre@98
+S13b(115): en@0 esa@11 misma@17 postura@26 y@42 en@53 ese@57 mismo@63 lugar.@72
+S14(171): Una@0 pareja@5 lo@16 vio,@23 hacia@38 las@42 siete,@49 estirar@72 el@82 brazo@86 derecho@96 y@107 dejarlo@118 caer.@132
+S15(154): Otra@0 lo@10 observó@19 durante@28 media@43 hora@52 sin@61 que@69 se@73 moviera,@79 ni@101 siquiera@104 por@113 los@120 mosquitos,@126
+S15b(98): y@0 pensó@6 que@13 dormía@19 o@34 estaba@44 borracho.@52
+S16(65): Nadie@0 le@10 vio@16 la@20 cara.@27
+S17(134): La@0 autopsia@7 no@20 encontró@29 ninguna@40 sustancia@55 en@74 su@89 cuerpo.@96
+S18(146): Aún@0 así,@8 los@31 médicos@34 concluyeron@46 que@65 aquella@72 muerte@80 no@91 había@100 sido@107 natural@116 y@129
+S18b(160): sospecharon@0 de@17 un@23 veneno@30 que@41 los@47 análisis@54 de@66 entonces@74 no@85 podían@97 detectar.@109
+S19(140): Cleland@0 notó@12 además@26 algo@37 que@45 no@53 encajaba@61 con@74 un@81 hombre@85 que,@92 supuestamente,@108
+S19b(93): había@0 pasado@4 el@14 día@22 caminando@27 por@44 la@50 costa.@55
+S19c(141): Sus@0 zapatos@7 estaban@20 limpios@32 y@52 parecían@63 recién@79 lustrados.@92
+S20(200): Planteó@0 que,@16 quizá,@28 había@47 muerto@52 en@62 otro@69 sitio,@75 aunque@98 aclaró@105 que@116 era@121 solo@130 una@138 conjetura.@146
+S21(106): El@0 14@6 de@18 enero@24 de@32 1949@40 apareció@77
+S21b(111): una@0 maleta@7 en@17 la@22 consigna@27 de@41 la@45 estación@52 de@62 Adelaida.@67
+S22(112): Alguien@0 la@11 había@19 dejado@23 allí@36 poco@45 después@55 de@68 las@72 once@77 de@85 la@90 mañana@96 del@103
+S22b(114): 30@0 de@11 noviembre,@17 el@45 día@49 anterior@56 al@70 hallazgo@74 del@86 cuerpo.@92
+S23(105): Dentro@0 había@17 unas@26 tijeras@35 con@48 las@54 puntas@62 afiladas,@71
+S23b(174): un@0 cuchillo@5 de@17 mesa@22 recortado@29 hasta@49 dejarlo@56 en@71 una@76 hoja@81 corta@89 y@110 un@118 pincel@124 de@137 starzir,@151
+S24(131): como@0 los@3 que@9 usaban@13 los@22 oficiales@29 de@45 barcos@49 mercantes@59 para@77 marcar@84 la@96 carga.@101
+S25(119): También@0 había@10 un@19 carrete@26 de@38 hilo@44 en@49 cerado@56 naranja@65 de@80 una@90 marca@95 británica@101
+S25b(104): que@0 no@7 se@13 vendía@19 en@29 Australia,@35 y@70 era@74 el@80 mismo@86 hilo@96
+S25c(117): con@0 que@7 habían@11 remendado@20 el@37 bolsillo@43 del@56 pantalón@61 del@76 muerto.@83
+S26(107): No@0 había@5 cartas@14 ni@31 calcetines@38 de@56 repuesto.@65
+S27(127): En@0 junio,@8 justo@32 antes@38 de@48 que@53 se@56 reanudara@62 la@76 investigación@84 judicial,@100
+S27b(77): se@0 descubrió@11 otro@21 detalle.@35
+S28(133): Dentro@0 de@11 un@14 bolsillo@17 oculto@34 del@47 pantalón@52 había@75 un@83 papel@91 enrollado@98 con@117 dos@125
+S28b(126): palabras@0 en@13 persa.@21 TAMAM@77 SHUD.@95
+S29(76): Significan@0 Terminado.@18
+S30(120): Funcionarios@0 de@16 la@21 biblioteca@25 pública@40 las@53 reconocieron@68 como@85 las@92 últimas@100 del@113
+S30b(121): rubayat@0 de@18 Omar@25 Kallam,@34 un@62 libro@68 de@74 poemas.@82
+S31(169): La@0 policía@7 pidió@20 ayuda@31 para@40 encontrar@49 el@62 ejemplar@70 del@83 que@88 se@92 había@100 arrancado@105 esa@122 página.@130
+S32(119): En@0 julio,@7 un@29 hombre@33 entregó@40 uno@55 que@62 había@68 hallado@76 en@86 un@91 coche@97 abierto@104
+S32b(117): estacionado@0 en@25 Elg,@32 a@52 pocas@58 calles@67 de@74 la@79 playa.@84
+S33(111): Faltaban@0 exactamente@16 esas@43 dos@58 palabras.@67
+S34(99): Y@0 en@4 la@8 contraportada,@16 bajo@43 luz@49 ultravioleta,@57
+S34b(138): aparecieron@0 marcas@10 de@22 escritura.@32 Cinco@67 líneas@80 de@91 letras@95 mayúsculas,@105
+S34c(114): una@0 de@7 ellas@13 tachada@19 y@36 un@52 número@59 de@67 teléfono.@76
+S35(147): Las@0 letras@7 nunca@22 se@36 descifraron.@43 En@83 1978,@89
+S35b(143): criptógrafos@0 del@16 Departamento@21 de@40 Defensa@47 dijeron@62 que@80 eran@85 demasiado@92 pocas@111 para@121 extraer@130
+S35c(140): un@0 mensaje@7 claro@19 y@27 que@44 incluso@52 podían@64 carecer@77 de@91 sentido.@97
+S36(99): El@0 número,@5 en@22 cambio,@29 llevó@52 a@59 alguien.@65
+S37(96): Era@0 el@4 de@10 una@14 enfermera@22 llamada@37 Jessica@53 Thompson,@68
+S37b(140): que@0 vivía@4 a@13 unos@18 400@25 metros@39 del@56 lugar@64 donde@73 apareció@80 el@95 cuerpo.@101
+S38(112): Ella@0 dijo@7 a@15 la@18 policía@25 que@36 no@44 conocía@53 a@67 ese@73 hombre.@76
+S39(127): El@0 detective@7 que@18 le@24 mostró@28 el@37 busto@43 de@53 yeso@58 hecho@67 con@74 el@82 rostro@87 del@97 muerto@102 la@114
+S39b(134): describió@0 como@16 a@22 punto@29 de@36 desmayarse.@44 Y@76 el@85 técnico@90 que@101 hizo@104 el@112 molde@119
+S39c(131): contó@0 que@12 ella@18 apartó@26 la@39 mirada@45 y@57 no@67 volvió@74 a@84 mirarlo.@89
+S40(150): Pidió@0 que@7 su@11 nombre@16 no@26 quedara@35 registrado@47 y@67 la@82 policía@91 aceptó.@103
+S41(197): Décadas@0 después,@12 su@41 hija@44 dijo@53 en@59 televisión@66 que@84 creía@93 que@101 su@106 madre@112 sí@121 sabía@135 quién@148 era.@155
+S42(113): Thompson@0 también@7 contó@23 que,@35 en@50 1945,@56
+S42b(157): había@0 regalado@3 un@18 ejemplar@25 del@39 ruballat@44 a@62 un@68 teniente@72 llamado@85 Alf@101 Boxall.@114
+S43(107): La@0 policía@8 sospechó@19 que@36 el@41 muerto@47 era@61 él.@70
+S43b(129): Lo@0 encontraron@6 vivo,@22 en@41 Sydney,@49 con@71 su@77 libro@82 intacto.@89
+S43c(100): La@0 última@5 página@16 seguía@31 en@50 su@56 sitio.@60
+S44(187): El@0 caso@5 se@16 enfrió@25 durante@36 décadas.@50 La@85 maleta@91 se@102 destruyó@112 en@125 1986.@133
+S45(99): En@0 2021,@6 la@40 policía@46 exhumó@56 el@70 cuerpo.@77
+S46(144): Y,@0 en@17 julio@23 de@31 2022,@37 el@73 profesor@77 Derek@92 Abbott@102 y@114 la@123 genetista@128
+S46b(130): genealogista@0 Colleen@25 Fitzpatrick@38 anunciaron@64 un@89 nombre.@96
+S47(123): Habían@0 extraído@10 ADN@29 de@47 unos@54 pelos@62 atrapados@69 en@86 el@92 busto@97 de@106 yeso@110
+S48(140): y@0 armado@10 un@20 árbol@25 genealógico@34 de@59 más@66 de@71 4@82 .000@92 personas.@97
+S49(178): Al@0 final@7 del@14 árbol@20 había@37 un@48 nombre.@55 Carl@91 Charles@101 Webb.@133
+S50(108): Webb@0 había@8 nacido@20 en@31 1905@38 en@70 Footscray,@80
+S50b(95): un@0 barrio@5 de@13 Melbourne,@17 el@43 menor@49 de@55 seis@63 hermanos,@69
+S51(109): y@0 trabajaba@5 como@16 fabricante@23 de@39 instrumentos@53 eléctricos.@64
+S52(152): En@0 1941@7 se@45 casó@58 con@65 una@70 farmacéutica@77 llamada@98 Dorothy.@115
+S53(125): Ella@0 contó@10 después@19 que@34 era@39 un@45 hombre@49 solitario,@57 de@85 humor@89 cambiante,@98
+S53b(119): que@0 escribía@7 poemas,@17 casi@44 todos@52 sobre@63 la@74 muerte.@80
+S54(80): En@0 1946@10 lo@44 dejó,@61
+S54b(129): y@0 en@5 1947@14 se@49 le@68 pierde@73 el@81 rastro.@87
+S55(84): Dorothy@0 se@11 había@20 instalado@26 en@39 Australia@44 del@58 Sur,@66
+S55b(129): y@0 Abbott@5 cree@15 que@22 Webb@31 pudo@38 viajar@49 a@62 Adelaida@66 para@80 buscarla.@88
+S56(100): La@0 hermana@5 mayor@13 de@22 Webb@30 se@34 había@45 casado@52 con@63 un@68 Keane,@79
+S57(122): y@0 el@3 hijo@7 de@11 ambos,@19 John@37 Keane,@47 murió@71 en@76 1943@82
+S57b(101): sirviendo@0 en@25 la@31 Fuerza@35 Aérea@45 Australiana.@55
+S58(154): Un@0 pariente@7 de@17 Webb@23 sostiene@31 que@47 la@52 ropa@58 del@64 sobrino@71 pasó@84 a@93 su@99 tío@104 tras@111 la@119 guerra.@124
+S59(144): La@0 policía@5 de@16 Australia@25 del@34 Sur@41 nunca@48 ha@64 verificado@70 la@85 identificación.@92
+S60(163): En@0 julio@7 de@17 este@24 año,@29 la@43 ABC@49 le@57 preguntó@69 si@79 ya@86 había@92 entregado@100 su@114 informe@121 al@131 forense,@136 y@151
+S60b(161): un@0 portavoz@5 respondió@21 que@38 la@42 investigación@51 era@65 compleja@82 y@106 continua.@119
+S61(139): Abbott@0 dice@9 estar@17 seguro@28 al@39 99@47 ,99%.@72
+S62(200): La@0 causa@20 de@29 la@35 muerte@38 nunca@47 se@61 determinó,@68 y@94 las@97 letras@103 del@111 libro@116 siguen@127 sin@145 descifrar.@153
+S63(162): Oficialmente,@0 el@29 hombre@32 de@38 la@44 playa@49 de@56 Somerton@61 sigue@78 sin@96 nombre.@105

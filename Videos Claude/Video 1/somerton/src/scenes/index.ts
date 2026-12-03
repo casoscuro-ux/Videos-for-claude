@@ -1,13 +1,9 @@
 import React from 'react';
 import {shots} from '../timeline';
-import * as A from './A';
-import * as B from './B';
-import * as C from './C';
-import * as D from './D';
-import * as E from './E';
+import * as S1 from './s1';
+import * as S2 from './s2';
 
-const ALL: Record<string, unknown> = {...A, ...B, ...C, ...D, ...E};
+const ALL: Record<string, unknown> = {...S1, ...S2};
+const Missing: React.FC<{d: number}> = () => React.createElement('div', {style: {background: '#400', width: '100%', height: '100%'}});
 
-export const SCENES: Record<string, React.FC<{d: number}>> = Object.fromEntries(
-	shots.map((s) => [s.id, (ALL[s.id] as React.FC<{d: number}>) ?? ((p: {d: number}) => React.createElement(A.Placeholder, {...p, id: s.id}))]),
-);
+export const SCENES: Record<string, React.FC<{d: number}>> = Object.fromEntries(shots.map((s) => [s.id, (ALL[s.id] as React.FC<{d: number}>) ?? Missing]));

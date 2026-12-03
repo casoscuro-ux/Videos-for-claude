@@ -38,12 +38,12 @@ export const WorldMap: React.FC<{w: number; h: number; lit?: number; litKeys?: s
 		<g>
 			<Cut pts={rect(-20, -20, w + 40, h + 40, 1, 4)} fill="#d9e4e0" seed={900} />
 			{Array.from({length: 7}, (_, i) => (
-				<Cut key={i} pts={rect(-20, (i * h) / 6, w + 40, 2, i, 0.5)} fill="#b9cbc8" edge={0} boil={0.3} seed={901 + i} />
+				<Cut key={i} pts={rect(-20, (i * h) / 6, w + 40, 2, i, 0.5)} fill="#b9cbc8" boil={0.3} seed={901 + i} />
 			))}
 			{Object.entries(LAND).map(([key, pts], i) => {
 				const on = litKeys.includes(key);
 				const col = key === 'mexico' ? '#d7c79f' : on && lit > 0 ? mix('#d7c79f', '#d0623f', lit) : '#d7c79f';
-				return <Cut key={key} pts={pts.map(p)} fill={col} edge={2} seed={910 + i} />;
+				return <Cut key={key} pts={pts.map(p)} fill={col} seed={910 + i} />;
 			})}
 		</g>
 	);
@@ -67,24 +67,24 @@ export const AusMap: React.FC<{zoom?: number}> = ({zoom = 0}) => {
 		<g>
 			<Cut pts={rect(-210, -200, 420, 400, 3, 3)} fill="#efe7d6" seed={950} />
 			<g transform="translate(-190 -170)" opacity={1 - zoom}>
-				<Cut pts={rect(0, 0, 380, 330, 4, 2)} fill="#a9c7d4" edge={0} seed={951} />
-				<Cut pts={LAND.australia.map(p)} fill="#d7b98a" edge={2} seed={952} />
-				<Cut pts={LAND.tasmania.map(p)} fill="#d7b98a" edge={2} seed={953} />
+				<Cut pts={rect(0, 0, 380, 330, 4, 2)} fill="#a9c7d4" seed={951} />
+				<Cut pts={LAND.australia.map(p)} fill="#d7b98a" seed={952} />
+				<Cut pts={LAND.tasmania.map(p)} fill="#d7b98a" seed={953} />
 				{/* South Australia state lines */}
-				<Cut pts={[p([129, -14.9]), p([129.3, -14.9]), p([129.3, -31.6]), p([129, -31.6])]} fill="#8a6a4a" edge={0} seed={954} />
-				<Cut pts={[p([141, -26]), p([141.3, -26]), p([141.3, -38]), p([141, -38])]} fill="#8a6a4a" edge={0} seed={955} />
-				<Cut pts={[p([129, -26]), p([141.3, -26]), p([141.3, -26.3]), p([129, -26.3])]} fill="#8a6a4a" edge={0} seed={956} />
+				<Cut pts={[p([129, -14.9]), p([129.3, -14.9]), p([129.3, -31.6]), p([129, -31.6])]} fill="#8a6a4a" seed={954} />
+				<Cut pts={[p([141, -26]), p([141.3, -26]), p([141.3, -38]), p([141, -38])]} fill="#8a6a4a" seed={955} />
+				<Cut pts={[p([129, -26]), p([141.3, -26]), p([141.3, -26.3]), p([129, -26.3])]} fill="#8a6a4a" seed={956} />
 				<Cut pts={ngon(ad[0], ad[1], 9, 9, 7, 1)} fill="#c0322a" seed={957} />
 				<Label x={ad[0] - 14} y={ad[1] - 18} text="Adelaida" size={22} font={TYPE} anchor="end" />
 			</g>
 			<g transform="translate(-190 -170)" opacity={zoom}>
 				{/* Gulf St Vincent coast, Glenelg to Brighton (schematic) */}
-				<Cut pts={rect(0, 0, 380, 330, 5, 2)} fill="#d7c39a" edge={0} seed={960} />
-				<Cut pts={[[0, 0], [150, 0], [168, 60], [176, 120], [182, 200], [188, 330], [0, 330]]} fill="#8fb9cc" edge={2} seed={961} />
+				<Cut pts={rect(0, 0, 380, 330, 5, 2)} fill="#d7c39a" seed={960} />
+				<Cut pts={[[0, 0], [150, 0], [168, 60], [176, 120], [182, 200], [188, 330], [0, 330]]} fill="#8fb9cc" seed={961} />
 				{[[250, 70], [280, 150], [300, 240], [230, 280]].map(([x, y], i) => (
-					<Cut key={i} pts={rect(x - 30, y - 18, 60 + i * 6, 36, i)} fill="#c3ad85" edge={1.5} seed={962 + i} />
+					<Cut key={i} pts={rect(x - 30, y - 18, 60 + i * 6, 36, i)} fill="#c3ad85" seed={962 + i} />
 				))}
-				<Cut pts={rect(140, 66, 46, 4, 9)} fill="#6a5a46" edge={0} seed={967} />
+				<Cut pts={rect(140, 66, 46, 4, 9)} fill="#6a5a46" seed={967} />
 				<Label x={230} y={52} text="Glenelg" size={22} font={TYPE} anchor="start" />
 				<Cut pts={ngon(186, 168, 10, 10, 7, 2)} fill="#c0322a" seed={968} />
 				<Label x={204} y={178} text="Somerton Park" size={24} font={TYPE} anchor="start" />

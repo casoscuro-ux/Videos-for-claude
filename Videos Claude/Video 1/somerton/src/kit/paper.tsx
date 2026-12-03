@@ -28,7 +28,7 @@ type CutProps = {
 };
 
 // One paper piece: irregular polygon, white edge drawn under the fill, boiling vertices.
-export const Cut: React.FC<CutProps> = ({pts, fill, edge = 3, seed = 1, boil = 1.1, opacity, edgeColor = EDGE}) => {
+export const Cut: React.FC<CutProps> = ({pts, fill, edge = 0, seed = 1, boil = 1.1, opacity, edgeColor = EDGE}) => {
 	const b = useBoil();
 	const p = pts.map(([x, y], i) => [x + rnd(seed, i, b) * boil, y + rnd(seed + 7, i, b) * boil] as Pt);
 	return (
