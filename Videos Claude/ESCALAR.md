@@ -85,3 +85,22 @@ npx remotion still Thumb out/miniatura.png --scale=0.6667 --gl=swangle
 5. Escribir las escenas por bloques de unos 20, revisar la hoja de contactos de cada bloque y corregir antes de seguir.
 6. Comprobar que no falta ninguna escena, lanzar el render en segundo plano, verificar y entregar.
 7. Título y miniatura con `Thumb.tsx`, cambiando el sujeto y el detalle. Para primeros planos grandes, dibujar un retrato propio como `Bust`, no escalar el `Toon`. El Toon pierde detalle y sus filtros de contorno y sombra solo existen para r = 3 a 8; un r mayor deja el cuerpo sin contorno y la sombra despegada.
+
+## 8. Shorts 9:16 (Mittens y Ajedrez, proyecto `shorts-ajedrez/`)
+Un solo proyecto con varias composiciones (`Mittens`, `Ajedrez`), 1080x1920 a 30 fps, con subtítulos de una palabra abajo.
+- **Sin sombras como objetos.** `Obj` ignora `drop`/`cast`: la profundidad sale solo de `Lighting`. Lo pidió el usuario para los shorts.
+- **Ritmo:** unas 15 tomas por minuto, cortadas en las pausas de la voz.
+- **Archivos por short `<v>`:** `public/<v>.mp3` (ignorado en git), `scripts/words_<v>.json`, `scripts/cues_<v>.txt` (una línea por toma: `ID palabras de inicio`), `src/<v>/timeline.json`, `src/<v>/subs.json` y `src/<v>/scenes.tsx`.
+- **Sincronía:** dentro de una escena, `cue('A05', '16')` da el fotograma local en que se dice esa frase. Whisper escribe los números con cifras y a veces cambia nombres ("Levi Rosman"), así que hay que comprobarlo antes de renderizar:
+```
+python3 scripts/timeline.py scripts/words_<v>.json scripts/cues_<v>.txt src/<v>/timeline.json
+python3 scripts/subs.py "../Video N/Guion.txt" scripts/words_<v>.json src/<v>/subs.json
+python3 scripts/checkcues.py src/<v>/scenes.tsx scripts/words_<v>.json src/<v>/timeline.json   # debe decir bad 0
+node scripts/stills.mjs <Comp> 0.25 <fotogramas…>    # hoja de contactos en out/sheet.png
+npx remotion render <Comp> out/<v>.mp4 --concurrency=4 --gl=swangle --log=error
+```
+- **Kit nuevo:**
+  - `kit/cat.tsx`: Mittens (`Cat`, `CatHead`). Otros gatos se hacen con el mismo dibujo y un filtro de color (`Tinted` en `mittens/scenes.tsx`).
+  - `kit/boardkit.tsx`: tablero en perspectiva (`mkBoard`, `Pieces`, `Sq`, `BArrow`, `START`).
+  - `kit/sets.tsx`: sala de juego (`DenUnder`, `DenTable`, `ChairBack`), escenario, pantalla, teléfono, pata de gato, fuegos artificiales y `Card`.
+- **Errores que pasaron:** carteles fuera de cuadro con zoom alto, cabezas cortadas por la cámara y piezas demasiado grandes que se solapaban. Revisar siempre la hoja de contactos antes del render.
