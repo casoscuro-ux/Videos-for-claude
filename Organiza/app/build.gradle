@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.organiza.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.organiza.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        organiza {
+            // Llave local (no se sube al repo). Si no existe, se usa la de depuración.
+            def ks = rootProject.file('organiza.jks')
+            storeFile ks.exists() ? ks : file(System.getProperty('user.home') + '/.android/debug.keystore')
+            storePassword ks.exists() ? (System.getenv('ORGANIZA_KS_PASS') ?: '') : 'android'
+            keyAlias ks.exists() ? 'organiza' : 'androiddebugkey'
+            keyPassword ks.exists() ? (System.getenv('ORGANIZA_KS_PASS') ?: '') : 'android'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.organiza
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
