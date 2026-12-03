@@ -1,33 +1,54 @@
 plugins { id 'com.android.application' }
 
+// Llave de subida a Google Play: se lee de keystore.properties (NO se sube al repo).
+def ksProps = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ksProps.load(it) }
+
 android {
     namespace 'com.organiza.app'
-    compileSdk 34
+    compileSdk 36
+
     defaultConfig {
-        applicationId 'com.organiza.app'
+        applicationId 'com.almanth.app'
         minSdk 24
-        targetSdk 34
-        versionCode 3
-        versionName '2.1'
+        targetSdk 36
+        versionCode 4
+        versionName '3.0'
+        manifestPlaceholders = [admobAppId: project.findProperty('ADMOB_APP_ID')]
+        buildConfigField 'String', 'BANNER_ID', "\"${project.findProperty('ADMOB_BANNER_ID')}\""
     }
+
+    buildFeatures { buildConfig true }
+
     signingConfigs {
-        organiza {
-            // Llave local (no se sube al repo). Si no existe, se usa la de depuración.
-            def ks = rootProject.file('organiza.jks')
-            storeFile ks.exists() ? ks : file(System.getProperty('user.home') + '/.android/debug.keystore')
-            storePassword ks.exists() ? (System.getenv('ORGANIZA_KS_PASS') ?: '') : 'android'
-            keyAlias ks.exists() ? 'organiza' : 'androiddebugkey'
-            keyPassword ks.exists() ? (System.getenv('ORGANIZA_KS_PASS') ?: '') : 'android'
+        upload {
+            if (ksFile.exists()) {
+                storeFile rootProject.file(ksProps['storeFile'])
+                storePassword ksProps['storePassword']
+                keyAlias ksProps['keyAlias']
+                keyPassword ksProps['keyPassword']
+            }
         }
     }
+
     buildTypes {
         release {
-            minifyEnabled false
-            signingConfig signingConfigs.organiza
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (ksFile.exists()) signingConfig signingConfigs.upload
         }
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    implementation 'androidx.webkit:webkit:1.18.0'
 }

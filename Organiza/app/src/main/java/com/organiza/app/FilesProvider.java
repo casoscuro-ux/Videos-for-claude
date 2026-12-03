@@ -14,10 +14,8 @@ import java.io.FileNotFoundException;
 
 /** Proveedor mínimo para abrir archivos con otras apps (sin androidx). */
 public class FilesProvider extends ContentProvider {
-    static final String AUTH = "com.organiza.app.files";
-
-    static Uri uriFor(File f) {
-        return new Uri.Builder().scheme("content").authority(AUTH).path(f.getAbsolutePath()).build();
+    static Uri uriFor(android.content.Context c, File f) {
+        return new Uri.Builder().scheme("content").authority(c.getPackageName() + ".files").path(f.getAbsolutePath()).build();
     }
 
     static String mime(String name) {

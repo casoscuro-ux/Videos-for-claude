@@ -16,7 +16,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent intent) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CH, "Recordatorios", NotificationManager.IMPORTANCE_HIGH);
+            NotificationChannel ch = new NotificationChannel(CH, java.util.Locale.getDefault().getLanguage().equals("es") ? "Recordatorios" : "Reminders", NotificationManager.IMPORTANCE_HIGH);
             ch.enableVibration(true);
             nm.createNotificationChannel(ch);
         }

@@ -279,6 +279,27 @@ public class Bridge {
         }
     }
 
+    /** Abre el selector del sistema para elegir un archivo de texto y lo entrega a JS (restaurar respaldo). */
+    @JavascriptInterface
+    public void pickText() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        act.runOnUiThread(() -> act.startActivityForResult(i, MainActivity.REQ_RESTORE));
+    }
+
+    void finishPickText(Uri uri) {
+        String out = null;
+        try {
+            if (uri != null) {
+                InputStream in = act.getContentResolver().openInputStream(uri);
+                out = readAll(in);
+                if (out.length() > 20 * 1024 * 1024) out = null;
+            }
+        } catch (Exception ignored) { }
+        act.js("window.onPickedText && window.onPickedText(" + (out == null ? "null" : JSONObject.quote(out)) + ")");
+    }
+
     @JavascriptInterface
     public void exportFile(String rel) {
         try {
@@ -324,7 +345,7 @@ public class Bridge {
     /** URL file:// para mostrar miniaturas de imágenes */
     @JavascriptInterface
     public String fileUrl(String rel) {
-        try { return Uri.fromFile(resolve(rel)).toString(); } catch (Exception e) { return ""; }
+        return "https://" + MainActivity.HOST + "/files/" + Uri.encode(rel == null ? "" : rel, "/@");
     }
 
     @JavascriptInterface
@@ -332,7 +353,7 @@ public class Bridge {
         try {
             File f = resolve(rel);
             Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(FilesProvider.uriFor(f), FilesProvider.mime(f.getName()));
+            i.setDataAndType(FilesProvider.uriFor(act, f), FilesProvider.mime(f.getName()));
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             act.runOnUiThread(() -> {
                 try { act.startActivity(Intent.createChooser(i, f.getName())); }
@@ -348,10 +369,48 @@ public class Bridge {
             File f = resolve(rel);
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType(FilesProvider.mime(f.getName()));
-            i.putExtra(Intent.EXTRA_STREAM, FilesProvider.uriFor(f));
+            i.putExtra(Intent.EXTRA_STREAM, FilesProvider.uriFor(act, f));
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             act.runOnUiThread(() -> act.startActivity(Intent.createChooser(i, f.getName())));
         } catch (Exception ignored) { }
+    }
+
+    // ---------- anuncios, privacidad y app ----------
+    @JavascriptInterface public void startAds() { act.startAds(); }
+    @JavascriptInterface public void setAdsVisible(boolean v) { act.setAdsWanted(v); }
+    @JavascriptInterface public boolean privacyOptionsRequired() { return act.privacyOptionsRequired(); }
+    @JavascriptInterface public void showPrivacyOptions() { act.showPrivacyOptions(); }
+    @JavascriptInterface public String appVersion() { return BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"; }
+    @JavascriptInterface public String packageName() { return act.getPackageName(); }
+    @JavascriptInterface public void openUrl(String url) {
+        if (url == null) return;
+        String u = url.toLowerCase();
+        if (u.startsWith("https://") || u.startsWith("mailto:") || u.startsWith("market://")) act.openExternal(url);
+    }
+    @JavascriptInterface public void haptic() {
+        act.runOnUiThread(() -> act.web.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP));
+    }
+    @JavascriptInterface public boolean exactAlarmsAllowed() {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        android.app.AlarmManager am = (android.app.AlarmManager) act.getSystemService(Context.ALARM_SERVICE);
+        return am.canScheduleExactAlarms();
+    }
+    @JavascriptInterface public void requestExactAlarms() { act.requestExactAlarms(); }
+
+    /** Borra TODOS los datos de la app (tareas, ideas, perfil, carpeta privada). No toca los archivos del teléfono. */
+    @JavascriptInterface
+    public void wipeAll() {
+        Reminders.sync(act, "[]");
+        Reminders.cancel(act, 777);
+        deleteRec(dataDir);
+        File[] k = root.listFiles();
+        if (k != null) for (File c : k) deleteRec(c);
+        dataDir.mkdirs();
+        root.mkdirs();
+        act.runOnUiThread(() -> {
+            android.webkit.WebStorage.getInstance().deleteAllData();
+            act.reload();
+        });
     }
 
     // ---------- extras ----------

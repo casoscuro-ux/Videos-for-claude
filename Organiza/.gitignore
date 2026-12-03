@@ -2,4 +2,6 @@ build/
 app/build/
 .gradle/
 local.properties
-organiza.jks
+*.jks
+*.keystore
+keystore.properties

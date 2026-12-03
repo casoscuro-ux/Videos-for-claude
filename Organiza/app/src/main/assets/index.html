@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Organiza</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://appassets.androidplatform.net; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Almanth</title>
 <style>
 :root{
   --bg:#F4F6FA; --card:#FFFFFF; --card2:#EEF1F6; --ink:#0B0D12; --muted:#6B7280; --line:#E8EBF1;
   --acc:#2563EB; --acc2:#3B82F6; --accSoft:#E3ECFF; --accInk:#1D4ED8;
   --nav:#0B0D12; --navInk:#9CA3AF;
-  --red:#EF4444; --amber:#F59E0B; --green:#10B981;
+  --danger:#DC2626;
   --shadow:0 6px 22px rgba(15,23,42,.07);
   --r:22px; --ease:cubic-bezier(.2,.8,.2,1);
 }
@@ -53,6 +54,12 @@ svg{display:block}
 #app.enter .stag > *:nth-child(3){animation-delay:.22s} #app.enter .stag > *:nth-child(4){animation-delay:.27s}
 #app.enter .stag > *:nth-child(5){animation-delay:.32s} #app.enter .stag > *:nth-child(6){animation-delay:.37s}
 #app.enter .stag > *:nth-child(n+7){animation-delay:.42s}
+#app.enter.fromR > *{animation-name:slideL} #app.enter.fromL > *{animation-name:slideR}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);animation:rip .55s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.btn,.chip,.tile,.iconbtn,.opt,.menu button,.vols button,.crumbs button,.langs button,.themes button{position:relative;overflow:hidden}
+.sk{background:linear-gradient(90deg,var(--card2) 25%,var(--line) 50%,var(--card2) 75%)!important;background-size:200% 100%!important;animation:shim 1.15s linear infinite;border-radius:8px}
+@keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
 /* ---------- splash ---------- */
@@ -61,46 +68,60 @@ svg{display:block}
 #splash .lg{display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;animation:fadeUp .6s var(--ease) both}
 #splash .lg svg{width:84px;height:84px;animation:pop .7s var(--ease) both}
 #splash b{font-size:26px;letter-spacing:.5px}
+.lgArc{stroke-dasharray:46;stroke-dashoffset:46;animation:draw .8s .35s var(--ease) forwards}
+.lgA{stroke-dasharray:70;stroke-dashoffset:70;animation:draw .7s .1s var(--ease) forwards}
+.lgDot{transform-origin:54px 60px;animation:pop .45s .75s var(--ease) both}
 
 /* ---------- header ---------- */
 .hdr{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
 .avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#0B0D12,var(--acc));display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;flex:none;overflow:hidden;border:2px solid var(--card)}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .hdr .who{flex:1;min-width:0}
-.hdr .who small{color:var(--muted);display:block;font-size:12px}
-.hdr .who b{font-size:17px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr .who small{color:var(--muted);display:block;font-size:12.5px;font-weight:600}
+.hdr .who b{font-size:22px;font-weight:800;letter-spacing:-.3px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .iconbtn{width:42px;height:42px;border-radius:14px;background:var(--card);display:grid;place-items:center;box-shadow:var(--shadow);flex:none}
 .iconbtn svg{width:20px;height:20px}
-h2{font-size:18px;margin:24px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-h2 .link{font-size:13px;color:var(--acc);font-weight:700}
+h2{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:26px 4px 10px;display:flex;align-items:center;gap:8px;min-height:32px}
+h2 > svg{width:16px;height:16px;color:var(--acc);flex:none}
+h2 .sp{flex:1}
+.cnt{min-width:22px;height:20px;padding:0 7px;border-radius:99px;background:var(--accSoft);color:var(--accInk);font-size:11.5px;display:inline-grid;place-items:center;letter-spacing:0;font-variant-numeric:tabular-nums}
+.ib{width:34px;height:34px;border-radius:11px;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;color:var(--acc);flex:none}
+.ib svg{width:17px;height:17px}
+.empty .ei{width:46px;height:46px;border-radius:15px;background:var(--accSoft);color:var(--acc);display:grid;place-items:center;margin:0 auto 10px}
+.empty .ei svg{width:22px;height:22px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
 .muted{color:var(--muted)}
 
 /* ---------- hero ---------- */
-.hero{background:linear-gradient(135deg,#0B0D12 0%,#111827 45%,var(--acc) 130%);color:#fff;border-radius:var(--r);padding:20px 18px;position:relative;overflow:hidden;min-height:170px}
-.hero h1{font-size:24px;margin:0 0 6px;position:relative;z-index:1;letter-spacing:-.2px}
-.hero p{margin:0 0 14px;font-size:13.5px;line-height:1.45;max-width:64%;position:relative;z-index:1;color:#CBD5E1}
-.hero .meta{display:flex;flex-direction:column;gap:7px;font-size:13px;position:relative;z-index:1}
-.hero .meta span{display:flex;align-items:center;gap:7px}
-.hero .meta b{font-size:17px}
-.hero svg.art{position:absolute;right:-8px;bottom:-4px;width:46%;height:100%}
-.hero svg.art .fl{animation:float 4s ease-in-out infinite}
-.hero svg.art .fl2{animation:float 5s ease-in-out infinite .8s}
+.hero{background:linear-gradient(135deg,#0B0D12 0%,#111827 50%,var(--acc) 140%);color:#fff;border-radius:var(--r);padding:20px 18px;position:relative;overflow:hidden;display:flex;align-items:center;gap:14px}
+.hero::before{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(96,165,250,.28),transparent 70%)}
+.hero .hx{flex:1;min-width:0;position:relative;z-index:1}
+.hero small{display:flex;align-items:center;gap:6px;color:#93A3BD;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.hero h1{font-size:26px;margin:6px 0 14px;letter-spacing:-.4px;line-height:1.1}
+.hero .meta{display:flex;gap:8px;flex-wrap:wrap}
+.hero .meta span{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);padding:6px 11px;border-radius:99px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.ring{width:96px;height:96px;flex:none;position:relative;z-index:1}
+.ring .bg{stroke:rgba(255,255,255,.12)} .ring .fg{stroke:#60A5FA;transition:stroke-dashoffset 1.1s var(--ease)}
+.live{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
 
 /* ---------- tiles ---------- */
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .tile{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--shadow);text-align:left;display:flex;flex-direction:column;gap:10px;min-height:112px}
-.tile .top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
-.tile .num{font-size:27px;font-weight:800;font-variant-numeric:tabular-nums}
-.tile .lbl{font-weight:700;color:var(--acc);font-size:14px}
-.tile svg{width:20px;height:20px}
+.tile .top{display:flex;justify-content:space-between;align-items:center}
+.tb{width:36px;height:36px;border-radius:12px;background:var(--accSoft);color:var(--acc);display:grid;place-items:center}
+.tile.on .tb,.tile.dark .tb{background:rgba(255,255,255,.14);color:#fff}
+.tile .num{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin-top:4px;min-height:30px}
+.tile .lbl{font-weight:700;color:var(--muted);font-size:12.5px}
+.tile svg{width:19px;height:19px}
+.skn{display:inline-block;width:46px;height:26px;border-radius:9px;vertical-align:middle}
 .tile.on{background:var(--acc);color:#fff;box-shadow:0 10px 26px rgba(37,99,235,.35)}
 .tile.dark{background:#0B0D12;color:#fff}
 [data-theme=dark] .tile.dark{background:#1B1E24}
-.tile.on .top,.tile.on .lbl,.tile.dark .top{color:#fff}
-.tile.dark .lbl{color:#93B4FF}
-.pill{font-size:11px;padding:3px 8px;border-radius:99px;background:var(--accSoft);color:var(--accInk);font-weight:800;white-space:nowrap}
+.tile.on .lbl,.tile.dark .lbl{color:rgba(255,255,255,.7)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:99px;background:var(--accSoft);color:var(--accInk);font-weight:800;white-space:nowrap}
 .tile.on .pill,.tile.dark .pill{background:rgba(255,255,255,.18);color:#fff}
+.pill svg{width:12px;height:12px}
 
 /* ---------- ideas ---------- */
 .ctiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -118,20 +139,46 @@ h2 .link{font-size:13px;color:var(--acc);font-weight:700}
 .check{width:26px;height:26px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;flex:none}
 [data-theme=dark] .check{border-color:#363B45}
 .check.done{background:var(--acc);border-color:var(--acc)!important;animation:pop .35s var(--ease)}
-.check svg{width:14px;height:14px}
+.check svg{width:14px;height:14px;opacity:0;transform:scale(.3);transition:opacity .2s,transform .3s var(--ease)}
+.check.done svg{opacity:1;transform:none}
 .task .body{flex:1;min-width:0;text-align:left}
-.task .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
-.task.isdone .t{text-decoration:line-through;color:var(--muted)}
-.task .s{font-size:12px;color:var(--muted);margin-top:3px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.prio{width:8px;height:8px;border-radius:50%;display:inline-block}
-.prio.alta{background:var(--red)} .prio.media{background:var(--amber)} .prio.baja{background:var(--green)}
-.empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:14px}
+.task .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .35s;display:inline-block;max-width:100%;vertical-align:top;
+  background:linear-gradient(currentColor,currentColor) left 55%/0 1.6px no-repeat;transition:background-size .4s var(--ease),color .35s}
+.task.isdone .t{background-size:100% 1.6px;color:var(--muted)}
+.task.isdone .s,.task.isdone > .prio{opacity:.5}
+.task .s{font-size:12px;color:var(--muted);margin-top:4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;transition:opacity .3s}
+.task .s > span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.task .s .late{color:var(--accInk);font-weight:800}
+.prio{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.prio.alta{background:var(--acc)} .prio.media{background:var(--acc);opacity:.45} .prio.baja{background:transparent;box-shadow:inset 0 0 0 2px var(--acc);opacity:.55}
+.task > .prio{margin-right:6px}
+.empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:14px;font-weight:600}
 
 .seg{display:flex;background:var(--card2);border-radius:14px;padding:4px;gap:4px;position:relative}
-.seg button{flex:1;padding:9px 0;border-radius:11px;font-weight:700;color:var(--muted);position:relative;z-index:1}
+.seg button{flex:1;padding:9px 0;border-radius:11px;font-weight:700;color:var(--muted);position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;overflow:hidden}
+.seg button svg{width:18px;height:18px}
 .seg button.on{background:var(--card);color:var(--acc);box-shadow:var(--shadow)}
 
-.week{display:flex;align-items:center;gap:6px;margin-top:14px}
+.mrow{display:flex;align-items:center;justify-content:space-between;margin:18px 4px 4px;min-height:38px}
+.mrow b{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.mrow b span{color:var(--muted);font-weight:600}
+.iconbtn.sm{width:38px;height:38px;border-radius:12px;color:var(--acc)}
+.iconbtn.sm svg{width:19px;height:19px}
+.dhead{display:flex;align-items:center;gap:14px;margin:16px 0 0;padding:14px 16px 16px;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);position:relative;overflow:hidden}
+.dnum{width:56px;height:62px;border-radius:17px;background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;gap:3px}
+.dnum small{font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--muted);letter-spacing:.5px}
+.dnum b{font-size:25px;line-height:1;font-variant-numeric:tabular-nums}
+.dhead.today .dnum{background:var(--acc);color:#fff;box-shadow:0 8px 18px rgba(37,99,235,.35)} .dhead.today .dnum small{color:rgba(255,255,255,.8)}
+.dhead .dt{flex:1;min-width:0}
+.dhead .dt b{display:flex;align-items:center;gap:7px;font-size:18px;font-weight:800}
+.dhead .dt b svg{width:17px;height:17px;color:var(--acc)}
+.stats{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.stat{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;color:var(--accInk);background:var(--accSoft);padding:4px 10px;border-radius:99px;font-variant-numeric:tabular-nums}
+.stat svg{width:13px;height:13px}
+.stat.mute{background:var(--card2);color:var(--muted)}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--card2)}
+.pbar i{display:block;height:100%;background:var(--acc);border-radius:0 4px 4px 0;transition:width .8s var(--ease)}
+.week{display:flex;align-items:center;gap:6px;margin-top:8px}
 .week .days{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .day{border-radius:14px;padding:8px 0;text-align:center;background:var(--card);box-shadow:var(--shadow);position:relative}
 .day small{display:block;font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase}
@@ -151,8 +198,20 @@ h2 .link{font-size:13px;color:var(--acc);font-weight:700}
 .dial .trk{stroke:var(--card2)} .dial .inner{fill:var(--card)} .dial .ring{stroke:var(--card2)}
 .dial .tx{fill:var(--ink)} .dial .lb{fill:var(--muted)} .dial .kb{fill:var(--card);stroke:var(--acc)}
 #dArc{transition:stroke-dashoffset 1s linear} #dKnob{transition:cx 1s linear,cy 1s linear}
-.sq{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--card2);font-size:24px;color:var(--muted)}
-.sq.p{background:var(--acc);color:#fff;box-shadow:0 8px 18px rgba(37,99,235,.35)}
+.sq{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--card2);color:var(--ink)}
+.sq svg{width:20px;height:20px}
+.ctrls{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:10px}
+.cbtn{width:52px;height:52px;border-radius:17px;background:var(--card2);display:grid;place-items:center;color:var(--ink);position:relative;overflow:hidden}
+.cbtn svg{width:22px;height:22px}
+.cbtn.play{width:74px;height:74px;border-radius:25px;background:var(--acc);color:#fff;box-shadow:0 12px 26px rgba(37,99,235,.42)}
+.cbtn.play svg{width:30px;height:30px;animation:pop .35s var(--ease)}
+.fstats{display:flex;gap:8px;margin-top:12px}
+.fst{flex:1;display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:14px;background:var(--card2);color:var(--acc);position:relative;overflow:hidden}
+.fst b{color:var(--ink);font-variant-numeric:tabular-nums}
+.fst svg{width:17px;height:17px}
+.swrow{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13.5px;font-weight:600}
+.swrow > svg{width:18px;height:18px;color:var(--acc);flex:none}
+.swrow span{flex:1}
 .focusbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .focusbar .lab{display:flex;align-items:center;gap:10px;color:var(--acc);font-weight:700}
 .bub{width:34px;height:34px;border-radius:50%;background:var(--accSoft);display:grid;place-items:center}
@@ -164,13 +223,18 @@ h2 .link{font-size:13px;color:var(--acc);font-weight:700}
 .bigbtns{display:flex;gap:10px;margin-top:14px}
 .btn{flex:1;padding:13px 14px;border-radius:15px;font-weight:800;background:var(--accSoft);color:var(--accInk);text-align:center}
 .btn.p{background:var(--acc);color:#fff;box-shadow:0 8px 18px rgba(37,99,235,.3)}
-.btn.d{background:rgba(239,68,68,.12);color:var(--red)}
+.btn.d{background:var(--danger);color:#fff}
+.btn.ic{flex:none;width:50px;padding:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn svg{width:18px;height:18px;flex:none}
 .btn.sm{flex:none;padding:9px 13px;font-size:13px;border-radius:12px}
 
 .chart svg{width:100%;height:auto}
 .chart .gl{stroke:var(--line)} .chart .gt{fill:var(--muted)}
 .chartHead{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:6px}
 .chartHead span{display:flex;align-items:center;gap:6px}
+.chartHead .big{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.chartHead .big small{font-size:13px;color:var(--muted);font-weight:700;margin-left:2px}
 .dot{width:12px;height:12px;border-radius:50%;border:3px solid var(--accSoft);background:var(--acc)}
 .chart .ln{stroke-dasharray:800;stroke-dashoffset:800;animation:draw 1.2s var(--ease) forwards}
 
@@ -188,6 +252,12 @@ h2 .link{font-size:13px;color:var(--acc);font-weight:700}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:9px 13px;border-radius:13px;background:var(--card);font-weight:700;font-size:13px;box-shadow:var(--shadow);white-space:nowrap}
 .chip svg{width:16px;height:16px}
 .chip.on{background:var(--acc);color:#fff}
+.chip.ic{padding:0;width:44px;height:42px;justify-content:center}
+.chip.ic svg{width:20px;height:20px}
+.tsp{flex:1;min-width:4px}
+.ficon.sk{color:transparent}
+.skrow{display:flex;align-items:center;gap:12px;padding:11px 6px}
+.skrow .a{width:44px;height:44px;border-radius:13px;flex:none} .skrow .b{height:12px;width:58%} .skrow .c{height:10px;width:34%;margin-top:9px}
 .frow{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid var(--line)}
 .frow:last-child{border-bottom:0}
 .ficon{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;flex:none;overflow:hidden;background:var(--card2);color:var(--muted)}
@@ -196,8 +266,8 @@ h2 .link{font-size:13px;color:var(--acc);font-weight:700}
 .ficon.dir{background:var(--accSoft);color:var(--acc)}
 .ficon.txt{background:#0B0D12;color:#fff}
 [data-theme=dark] .ficon.txt{background:#2A2F38}
-.ficon.img{background:#DBEAFE;color:#1D4ED8} .ficon.med{background:#E0E7FF;color:#4338CA} .ficon.pdf{background:#FEE2E2;color:#DC2626}
-[data-theme=dark] .ficon.img{background:#172554;color:#93C5FD} [data-theme=dark] .ficon.med{background:#1E1B4B;color:#A5B4FC} [data-theme=dark] .ficon.pdf{background:#3B1212;color:#FCA5A5}
+.ficon.img{background:#DBEAFE;color:#1D4ED8} .ficon.med{background:#E0E7FF;color:#4338CA} .ficon.pdf{background:#1E3A8A;color:#fff}
+[data-theme=dark] .ficon.img{background:#172554;color:#93C5FD} [data-theme=dark] .ficon.med{background:#1E1B4B;color:#A5B4FC} [data-theme=dark] .ficon.pdf{background:#1E3A8A;color:#DBEAFE}
 .frow .body{flex:1;min-width:0;text-align:left}
 .frow .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frow .s{font-size:12px;color:var(--muted);margin-top:2px}
@@ -219,6 +289,8 @@ h2 .link{font-size:13px;color:var(--acc);font-weight:700}
 .edHead .ttl{flex:1;min-width:0}
 .edHead .ttl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
 .edHead .ttl small{color:var(--muted);font-size:12px}
+.edHead .btn.sm{width:42px;height:42px;padding:0}
+.edHead .btn.sm svg{width:20px;height:20px}
 .edTools{display:flex;gap:6px;padding:2px 12px 8px;overflow-x:auto;max-width:760px;width:100%;margin:0 auto;scrollbar-width:none}
 .edTools::-webkit-scrollbar{display:none}
 .edBody{flex:1;display:flex;padding:0 12px 12px;max-width:760px;width:100%;margin:0 auto;min-height:0}
@@ -231,8 +303,8 @@ h2 .link{font-size:13px;color:var(--acc);font-weight:700}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:calc(100% - 28px);max-width:520px;background:var(--nav);border-radius:26px;
   display:flex;padding:8px;box-shadow:0 14px 34px rgba(0,0,0,.28);z-index:20;transition:background-color .35s}
 nav .ind{position:absolute;top:8px;bottom:8px;left:8px;width:calc((100% - 16px)/4);border-radius:18px;background:var(--acc);transition:transform .38s var(--ease);box-shadow:0 6px 16px rgba(37,99,235,.45)}
-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--navInk);padding:7px 0;border-radius:18px;font-size:11px;font-weight:700;position:relative;z-index:1}
-nav button svg{width:22px;height:22px;transition:transform .3s var(--ease)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--navInk);padding:13px 0;border-radius:18px;position:relative;z-index:1}
+nav button svg{width:24px;height:24px;transition:transform .3s var(--ease)}
 nav button.on{color:#fff}
 nav button.on svg{transform:translateY(-1px) scale(1.08)}
 .fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:94px;width:56px;height:56px;border-radius:18px;background:var(--acc);color:#fff;display:grid;place-items:center;
@@ -248,7 +320,17 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 #sheet{background:var(--bg);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:10px 18px 22px;max-height:90vh;overflow-y:auto;animation:up .32s var(--ease)}
 #ov.closing #sheet{animation:down .22s ease-in forwards}
 #sheet .grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
-#sheet h3{margin:0 0 14px;font-size:18px}
+#sheet h3{margin:0 0 14px;font-size:19px;font-weight:800;display:flex;align-items:center;gap:10px}
+#sheet h3 > svg{width:22px;height:22px;color:var(--acc);flex:none}
+.ssec{margin:20px 2px 10px;font-weight:800;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:7px}
+.ssec svg{width:15px;height:15px;color:var(--acc)}
+.f.ic{position:relative}
+.f.ic > span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--acc);display:grid}
+.f.ic > span svg{width:18px;height:18px}
+.f.ic input{padding-left:42px}
+.f.ic > em{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-style:normal;font-size:13px;font-weight:700;pointer-events:none}
+.ver{font-size:12px;text-align:center;margin:16px 0 0;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}
+.ver svg{width:16px;height:16px}
 .f{margin-bottom:12px}
 .f label{display:block;font-size:11.5px;font-weight:800;color:var(--muted);margin:0 0 6px 4px;text-transform:uppercase;letter-spacing:.4px}
 .f input,.f textarea,.f select{width:100%;border:2px solid transparent;background:var(--card);border-radius:14px;padding:12px 14px;outline:0;box-shadow:var(--shadow)}
@@ -260,21 +342,69 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 .opts{display:flex;gap:8px;flex-wrap:wrap}
 .opt{padding:9px 13px;border-radius:12px;background:var(--card);font-weight:700;font-size:13px;box-shadow:var(--shadow);display:flex;align-items:center;gap:6px}
 .opt.on{background:var(--acc);color:#fff}
+.opt.on .prio{background:#fff;opacity:1;box-shadow:none}
 .swatch{width:38px;height:38px;border-radius:12px;border:3px solid transparent;box-shadow:var(--shadow)}
 .swatch.on{border-color:var(--ink);animation:pop .3s var(--ease)}
 .menu button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 10px;border-radius:14px;font-weight:700;text-align:left}
 .menu button:active{background:var(--accSoft)}
 .menu button svg{width:20px;height:20px;color:var(--acc);flex:none}
-.menu button.d,.menu button.d svg{color:var(--red)}
+.menu button.d,.menu button.d svg{color:var(--muted)}
 .menu .st{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
-.menu .st.ok{color:var(--green)}
+.menu .st.ok{color:var(--acc)}
+.menu .st svg{width:16px;height:16px;color:inherit}
 .picker{max-height:40vh;overflow:auto;margin-bottom:12px}
-#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:14px;
+#toast{position:fixed;left:50%;bottom:166px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-size:14px;
   opacity:0;transition:.3s var(--ease);z-index:300;pointer-events:none;max-width:86%;text-align:center;font-weight:600}
 #toast.show{opacity:1;transform:translateX(-50%)}
+#snack{position:fixed;left:50%;bottom:166px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);border-radius:16px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:14px;
+  opacity:0;pointer-events:none;transition:.3s var(--ease);z-index:300;font-weight:600;font-size:14px;max-width:92%;white-space:nowrap}
+#snack.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#snack button{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--acc2);background:rgba(127,127,127,.16)}
+#snack button svg{width:20px;height:20px}
+#snack i{position:absolute;left:12px;right:12px;bottom:3px;height:2px;border-radius:2px;background:var(--acc2);transform-origin:left;opacity:.6}
+#snack.show i{animation:snackT 5s linear forwards}
+@keyframes snackT{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#tour{position:fixed;inset:0;z-index:150;display:none}
+#tour.show{display:block;animation:fadeIn .3s}
+#tour .hole{position:fixed;border-radius:20px;box-shadow:0 0 0 9999px rgba(5,8,15,.74);transition:all .45s var(--ease);pointer-events:none}
+#tour .hole::after{content:"";position:absolute;inset:-5px;border-radius:inherit;border:2px solid var(--acc2);animation:ringOut 1.6s infinite}
+@keyframes ringOut{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+#tour .tip{position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:22px;padding:16px;box-shadow:0 22px 50px rgba(0,0,0,.45);transition:top .45s var(--ease),bottom .45s var(--ease)}
+#tour .tin{animation:fadeUp .4s var(--ease) both}
+.tip .th{display:flex;gap:12px;align-items:center}
+.tip .th b{font-size:17px;font-weight:800}
+.tip .tico{width:42px;height:42px;border-radius:14px;background:var(--accSoft);color:var(--acc);display:grid;place-items:center;flex:none}
+.tip .tico svg{width:22px;height:22px}
+.tip p{margin:10px 0 14px;color:var(--muted);font-size:14px;line-height:1.45}
+.tip .tf{display:flex;align-items:center;gap:8px}
+.tip .dots{flex:1;display:flex;gap:5px}
+.tip .dots i{width:6px;height:6px;border-radius:9px;background:var(--line);transition:all .35s var(--ease)}
+.tip .dots i.on{width:20px;background:var(--acc)}
+.tip .btn.sm{width:46px;height:40px;padding:0}
+#legal{position:fixed;inset:0;z-index:120;background:var(--bg);display:none;flex-direction:column}
+#legal.show{display:flex;animation:edIn .32s var(--ease)}
+#legal.hiding{display:flex;animation:edOut .25s var(--ease) forwards}
+.lgBody{flex:1;overflow-y:auto;padding:6px 22px 40px;max-width:720px;width:100%;margin:0 auto;line-height:1.62;font-size:14.5px}
+.lgBody.in > *{animation:fadeIn .35s both}
+.lgBody h3{font-size:15.5px;margin:24px 0 6px}
+.lgBody ul{padding-left:20px} .lgBody li{margin:5px 0} .lgBody a{color:var(--acc);word-break:break-all}
+.lg-up{color:var(--muted);font-size:12.5px}
+.sk.l{height:12px;margin:14px 0}
+.ob-ic{width:66px;height:66px;border-radius:21px;background:var(--accSoft);color:var(--acc);display:grid;place-items:center;margin:26px 0 0;animation:pop .5s var(--ease) both}
+.ob-ic svg{width:32px;height:32px}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:16px;background:var(--card);border-radius:18px;box-shadow:var(--shadow);text-align:left;width:100%;border:2px solid transparent}
+.chk.on{border-color:var(--acc)}
+.chk i{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;flex:none;transition:all .25s}
+.chk.on i{background:var(--acc);border-color:var(--acc);animation:pop .3s var(--ease)}
+.chk i svg{width:14px;height:14px}
+.chk span{font-size:14px;line-height:1.45;font-weight:600}
+.btn.off{opacity:.45}
 .hide{display:none!important}
-.setAv{display:flex;align-items:center;gap:14px;margin-bottom:14px}
-.setAv .avatar{width:64px;height:64px;font-size:26px}
+.setAv{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.setAv .avatar{width:60px;height:60px;font-size:24px}
+.avb{position:relative;flex:none}
+.avb .cam{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;border:2px solid var(--bg)}
+.avb .cam svg{width:12px;height:12px}
 
 /* ---------- bienvenida ---------- */
 #onb{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;flex-direction:column;transition:background-color .35s}
@@ -326,7 +456,7 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 .perm .ic svg{width:22px;height:22px}
 .perm .tx{flex:1;min-width:0}
 .perm .tx b{display:block} .perm .tx small{color:var(--muted);font-size:12.5px;line-height:1.35;display:block;margin-top:2px}
-.perm .ok{width:34px;height:34px;border-radius:50%;background:var(--green);display:grid;place-items:center;animation:pop .4s var(--ease);flex:none}
+.perm .ok{width:34px;height:34px;border-radius:50%;background:var(--acc);display:grid;place-items:center;animation:pop .4s var(--ease);flex:none}
 .perm .ok svg{width:16px;height:16px}
 .done-wrap{position:relative;display:grid;place-items:center;margin:40px 0 10px}
 .done-wrap .avatar{width:120px;height:120px;font-size:46px;animation:pop .6s var(--ease) both;border:4px solid var(--card);box-shadow:0 14px 40px rgba(37,99,235,.35)}
@@ -334,7 +464,7 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 </style>
 </head>
 <body>
-<div id="splash"><div class="lg"><svg viewBox="0 0 108 108"><rect width="108" height="108" rx="28" fill="#2563EB"/><path fill="#fff" d="M36,34h36a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4h-36a4,4 0 0 1 -4,-4v-32a4,4 0 0 1 4,-4z"/><path fill="#2563EB" d="M32,44h44v4h-44zM42,28h4v12h-4zM62,28h4v12h-4z"/><path fill="#0B0D12" d="M40,54h10v8h-10z"/><path fill="#60A5FA" d="M54,54h14v8h-14z"/></svg><b>Organiza</b></div></div>
+<div id="splash"><div class="lg"><svg viewBox="0 0 108 108"><defs><linearGradient id="spa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#2563EB"/></linearGradient><linearGradient id="spb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#05060A"/></linearGradient></defs><rect width="108" height="108" rx="30" fill="url(#spb)"/><circle cx="54" cy="54" r="24" fill="none" stroke="#1F2A44" stroke-width="5"/><path class="lgArc" d="M54,30A24,24 0 0,1 77.2,60.2" fill="none" stroke="url(#spa)" stroke-width="5" stroke-linecap="round"/><path class="lgA" d="M41,70L54,38L67,70" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle class="lgDot" cx="54" cy="60" r="3.6" fill="#60A5FA"/></svg><b>Almanth</b></div></div>
 <div id="app"></div>
 <nav id="nav"></nav>
 <button class="fab hide" id="fab" aria-label="+"></button>
@@ -352,28 +482,33 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 </div>
 
 <div id="onb"></div>
+<div id="legal"><div class="edHead"><button class="iconbtn" data-act="lgClose" aria-label="Back"></button><div class="ttl"><b id="lgTitle"></b></div></div><div class="lgBody" id="lgBody"></div></div>
+<div id="tour"><div class="hole"></div><div class="tip"></div></div>
 <div id="ov"><div id="sheet"></div></div>
 <div id="toast"></div>
+<div id="snack"></div>
+<input type="file" id="txtIn" accept="application/json,text/plain,.json" hidden>
 <input type="file" id="photoIn" accept="image/*" hidden>
 
+<script src="legal.js"></script>
 <script>
 /* ================= idiomas: [español, inglés] ================= */
 const D = {
   home:['Inicio','Home'], time:['Tiempo','Time'], ideas:['Ideas','Ideas'], files:['Archivos','Files'],
-  hello:['Hola, {0}','Hi, {0}'], you:['tú','there'], orgTime:['Organiza tu tiempo','Organize your time'], yourIdeas:['Tus ideas','Your ideas'], yourFiles:['Tus archivos','Your files'],
+  hello:['Hola, {0}','Hi, {0}'], you:['tú','there'], orgTime:['Almanth tu tiempo','Organize your time'], yourIdeas:['Tus ideas','Your ideas'], yourFiles:['Tus archivos','Your files'],
   gm:['¡Buenos días','Good morning'], ga:['¡Buenas tardes','Good afternoon'], gn:['¡Buenas noches','Good evening'], gEnd:['!','!'],
   noToday:['No tienes tareas para hoy. Buen momento para planear tu día o anotar ideas nuevas.','Nothing scheduled today. A great moment to plan your day or capture new ideas.'],
   allDone:['¡Terminaste todo lo de hoy! Tómate un descanso, te lo ganaste.','You finished everything for today! Take a break, you earned it.'],
   left1:['Te queda 1 tarea para hoy. ¡Tú puedes!','1 task left for today. You got this!'], leftN:['Te quedan {0} tareas para hoy. ¡Tú puedes!','{0} tasks left for today. You got this!'],
   tasksToday:['tareas de hoy','tasks today'], focusToday:['min de enfoque hoy','focus min today'],
   summary:['Resumen','Overview'], pending:['Pendientes','Pending'], late:['{0} atrasadas','{0} overdue'], upToDate:['al día','on track'], tasks:['Tareas','Tasks'],
-  focus:['Enfoque','Focus'], timer:['Temporizador','Timer'], savedIdeas:['Ideas guardadas','Saved ideas'], filesWord:['Archivos','Files'], inOrganiza:['Carpeta Organiza','Organiza folder'],
+  focus:['Enfoque','Focus'], timer:['Temporizador','Timer'], savedIdeas:['Ideas guardadas','Saved ideas'], filesWord:['Archivos','Files'], inAlmanth:['Carpeta Almanth','Almanth folder'],
   upcoming:['Próximas tareas','Upcoming tasks'], new:['+ Nueva','+ New'], nothingPending:['Nada pendiente','All clear'],
   recentIdeas:['Ideas recientes','Recent ideas'], seeAll:['Ver todas ›','See all ›'], noIdeasYet:['Aún no tienes ideas.','No ideas yet.'], addOne:['Agrega una','Add one'],
   focusTime:['Tiempo enfocado','Focus time'], focusMinutes:['Minutos de enfoque','Focus minutes'], days7:['{0} min · 7 días','{0} min · 7 days'],
   today:['Hoy','Today'], tomorrow:['Mañana','Tomorrow'], noDate:['Sin fecha','No date'], overdue:['atrasada','overdue'], overdueH:['Atrasadas','Overdue'],
   agenda:['Agenda','Agenda'], goToday:['Ir a hoy','Go to today'], planned:['{0}h {1}m planeadas','{0}h {1}m planned'], nTasks:['{0} tareas','{0} tasks'],
-  noTasksDay:['Sin tareas este día.<br>Toca + para agregar una.','No tasks this day.<br>Tap + to add one.'],
+  noTasksDay:['Sin tareas','No tasks'],
   newTask:['Nueva tarea','New task'], editTask:['Editar tarea','Edit task'], title:['Título','Title'], whatToDo:['¿Qué tienes que hacer?','What do you need to do?'],
   date:['Fecha','Date'], hour:['Hora','Time'], duration:['Duración (min)','Duration (min)'], reminder:['Recordatorio','Reminder'],
   rNone:['Ninguno','None'], rAt:['A la hora','On time'], rMin:['{0} min antes','{0} min before'], r1h:['1 hora antes','1 hour before'], r1d:['1 día antes','1 day before'],
@@ -394,7 +529,7 @@ const D = {
   toTask:['Convertir en tarea','Turn into task'], toFile:['Guardar como archivo','Save as file'], share:['Compartir','Share'], untitled:['Sin título','Untitled'],
   emptyIdea:['La idea está vacía','The idea is empty'], ideaUpdated:['Idea actualizada','Idea updated'], ideaSaved:['Idea guardada','Idea saved'], delIdeaQ:['¿Eliminar idea?','Delete idea?'], ideaDeleted:['Idea eliminada','Idea deleted'],
   savedIn:['Guardado en {0}','Saved in {0}'], androidOnly:['Solo disponible en Android','Only available on Android'],
-  phone:['Teléfono','Phone'], private:['Privado','Private'], connectT:['Conecta tus archivos','Connect your files'], connectP:['Dale acceso a Organiza para ver, crear y mover los archivos de tu celular.','Give Organiza access to view, create and move the files on your phone.'],
+  phone:['Teléfono','Phone'], private:['Privado','Private'], connectT:['Conecta tus archivos','Connect your files'], connectP:['Dale acceso a Almanth para ver, crear y mover los archivos de tu celular.','Give Almanth access to view, create and move the files on your phone.'],
   connectB:['Permitir acceso','Allow access'],
   file:['Archivo','File'], folder:['Carpeta','Folder'], import:['Importar','Import'], sName:['Nombre','Name'], sDate:['Fecha','Date'], sSize:['Tamaño','Size'], hidden:['Ocultos','Hidden'],
   searchFolder:['Buscar en esta carpeta...','Search this folder...'], parent:['Carpeta anterior','Parent folder'], el1:['1 elemento','1 item'], elN:['{0} elementos','{0} items'],
@@ -422,25 +557,48 @@ const D = {
   focusMin:['Enfoque (min)','Focus (min)'], breakMin:['Descanso (min)','Break (min)'], phoneFiles:['Archivos del teléfono','Phone files'], notifications:['Notificaciones','Notifications'],
   granted:['Permitido','Allowed'], tapAllow:['Toca para permitir','Tap to allow'], clearDone:['Borrar tareas completadas','Clear completed tasks'], nCleared:['{0} tareas borradas','{0} tasks cleared'],
   backup:['Respaldar tareas e ideas','Back up tasks & ideas'], replayIntro:['Ver la introducción de nuevo','Replay the intro'], settingsSaved:['Ajustes guardados','Settings saved'],
-  privacy:['Organiza 2.1 · Tus datos se quedan en este teléfono.','Organiza 2.1 · Your data stays on this phone.'], weekStart:['La semana empieza el','Week starts on'],
-  obWelcome:['Bienvenido a Organiza','Welcome to Organiza'], obWelcomeP:['Tu tiempo, tus ideas y tus archivos en un solo lugar. Empecemos eligiendo tu idioma.','Your time, ideas and files in one place. Let\'s start by choosing your language.'],
-  obStart:['Empezar','Get started'], next:['Siguiente','Next'], back:['Atrás','Back'], skip:['Omitir por ahora','Skip for now'], enter:['Entrar a Organiza','Enter Organiza'],
+  privacy:['Almanth 2.1 · Tus datos se quedan en este teléfono.','Almanth 2.1 · Your data stays on this phone.'], weekStart:['La semana empieza el','Week starts on'],
+  obWelcome:['Bienvenido a Almanth','Welcome to Almanth'], obWelcomeP:['Tu tiempo, tus ideas y tus archivos en un solo lugar. Empecemos eligiendo tu idioma.','Your time, ideas and files in one place. Let\'s start by choosing your language.'],
+  obStart:['Empezar','Get started'], next:['Siguiente','Next'], back:['Atrás','Back'], skip:['Omitir por ahora','Skip for now'], enter:['Entrar a Almanth','Enter Almanth'],
   obAbout:['Cuéntanos de ti','Tell us about you'], obAboutP:['Tu nombre y foto aparecerán en tu inicio.','Your name and photo will show on your home screen.'], addPhoto:['Toca para elegir una foto de perfil','Tap to choose a profile photo'], needName:['Escribe tu nombre para continuar','Enter your name to continue'],
   obLook:['Elige tu estilo','Pick your style'], obLookP:['Puedes cambiarlo cuando quieras en Ajustes.','You can change this anytime in Settings.'],
-  obRhythm:['Tu ritmo','Your rhythm'], obRhythmP:['Así ajustamos la agenda y el temporizador a ti.','This tunes the agenda and the timer to you.'], obUses:['¿Para qué usarás Organiza?','What will you use Organiza for?'],
+  obRhythm:['Tu ritmo','Your rhythm'], obRhythmP:['Así ajustamos la agenda y el temporizador a ti.','This tunes the agenda and the timer to you.'], obUses:['¿Para qué usarás Almanth?','What will you use Almanth for?'],
   uStudy:['Estudio','Study'], uWork:['Trabajo','Work'], uPersonal:['Personal','Personal'], uCreative:['Creatividad','Creativity'], uHealth:['Salud','Health'], uHome:['Hogar','Home'],
   monday:['Lunes','Monday'], sunday:['Domingo','Sunday'], focusLen:['Duración del enfoque','Focus length'], breakLen:['Duración del descanso','Break length'],
   obPerms:['Permisos','Permissions'], obPermsP:['Para conectar tus archivos y avisarte de tus tareas. Puedes hacerlo después desde Ajustes.','To connect your files and remind you of tasks. You can also do this later in Settings.'],
   permFiles:['Archivos del celular','Phone files'], permFilesP:['Ver, crear, editar y mover archivos de tu almacenamiento.','View, create, edit and move files on your storage.'],
   permNotif:['Notificaciones','Notifications'], permNotifP:['Recordatorios de tareas y aviso del temporizador.','Task reminders and timer alerts.'], allow:['Permitir','Allow'],
-  obDone:['¡Todo listo, {0}!','All set, {0}!'], obDoneP:['Tu espacio está preparado. Creamos una carpeta "Organiza" con algunas notas para empezar.','Your space is ready. We created an "Organiza" folder with a few notes to get you started.'],
+  obDone:['¡Todo listo, {0}!','All set, {0}!'], obDoneP:['Tu espacio está preparado. Creamos una carpeta "Almanth" con algunas notas para empezar.','Your space is ready. We created an "Almanth" folder with a few notes to get you started.'],
   seedWelcome:['Bienvenida.txt','Welcome.txt'], seedNotes:['Notas','Notes'], seedProjects:['Proyectos','Projects'], seedIdeas:['Ideas','Ideas'], seedShop:['Lista de compras.txt','Shopping list.txt'],
   seedShopTx:['[ ] Leche\n[ ] Pan\n[ ] Café\n','[ ] Milk\n[ ] Bread\n[ ] Coffee\n'],
-  seedWelcomeTx:['¡Bienvenido a Organiza!\n\nEsta carpeta está en tu teléfono, así que también la ves desde otras apps.\n\n• Crea archivos de texto y carpetas con los botones de arriba.\n• Toca un archivo para abrirlo y editarlo.\n• Usa el menú de opciones (tres puntos) para renombrar, mover, duplicar, compartir o eliminar.\n• Fotos, PDFs y otros archivos se abren con la app que prefieras.\n',
-    'Welcome to Organiza!\n\nThis folder lives on your phone, so other apps can see it too.\n\n• Create text files and folders with the buttons above.\n• Tap a file to open and edit it.\n• Use the options menu (three dots) to rename, move, duplicate, share or delete.\n• Photos, PDFs and other files open with the app of your choice.\n'],
+  seedWelcomeTx:['¡Bienvenido a Almanth!\n\nEsta carpeta está en tu teléfono, así que también la ves desde otras apps.\n\n• Crea archivos de texto y carpetas con los botones de arriba.\n• Toca un archivo para abrirlo y editarlo.\n• Usa el menú de opciones (tres puntos) para renombrar, mover, duplicar, compartir o eliminar.\n• Fotos, PDFs y otros archivos se abren con la app que prefieras.\n',
+    'Welcome to Almanth!\n\nThis folder lives on your phone, so other apps can see it too.\n\n• Create text files and folders with the buttons above.\n• Tap a file to open and edit it.\n• Use the options menu (three dots) to rename, move, duplicate, share or delete.\n• Photos, PDFs and other files open with the app of your choice.\n'],
   seedT1:['Revisar mis pendientes','Review my to-dos'], seedT2:['Bloque de trabajo enfocado','Focused work block'],
   seedIdeaT:['Mi primera idea','My first idea'], seedIdeaX:['Toca una idea para editarla, cambiarle el color o convertirla en tarea.','Tap an idea to edit it, change its color or turn it into a task.'],
-  cBlue:['Azul','Blue'], cSky:['Celeste','Sky'], cIndigo:['Índigo','Indigo']
+  cBlue:['Azul','Blue'], cSky:['Celeste','Sky'], cIndigo:['Índigo','Indigo'],
+  hFree:['Día libre','Free day'], hDone:['Todo listo','All done'], hLeft:['{0} por hacer','{0} to do'], done:['Completada','Done'],
+  trash:['Papelera','Trash'], trashP:['Lo que borras en Archivos se guarda aquí {0} días.','Items you delete in Files stay here for {0} days.'], trashEmpty:['La papelera está vacía','Trash is empty'],
+  emptyTrash:['Vaciar papelera','Empty trash'], emptyTrashQ:['¿Vaciar la papelera?','Empty the trash?'], restore:['Restaurar','Restore'], restored:['Restaurado','Restored'], cantRestore:['No se pudo restaurar','Could not restore'],
+  toTrash:['Movido a la papelera','Moved to trash'], cantDel:['No se pudo eliminar','Could not delete'], delForeverQ:['¿Eliminar para siempre?','Delete forever?'], undo:['Deshacer','Undo'],
+  appearance:['Apariencia','Appearance'], perms:['Permisos','Permissions'], yourData:['Tus datos','Your data'], help:['Ayuda y legal','Help & legal'],
+  permAlarm:['Alarmas exactas','Exact alarms'], permAlarmP:['Para que los recordatorios lleguen a la hora justa.','So reminders arrive right on time.'],
+  restoreB:['Restaurar respaldo','Restore backup'], restoreQ:['¿Restaurar respaldo?','Restore backup?'], restoreP:['Tus tareas e ideas actuales se reemplazarán por {0} tareas y {1} ideas del respaldo.','Your current tasks and ideas will be replaced by {0} tasks and {1} ideas from the backup.'],
+  restoredOk:['Respaldo restaurado','Backup restored'], badBackup:['El archivo no es un respaldo válido de Almanth','The file is not a valid Almanth backup'],
+  wipe:['Borrar todos mis datos','Delete all my data'], wipeQ:['¿Borrar todos tus datos?','Delete all your data?'], wipeOk:['Borrar todo','Delete everything'],
+  wipeP:['Se eliminarán tu perfil, tareas, ideas, ajustes y la carpeta privada. Los archivos de tu teléfono no se tocan. No se puede deshacer.','Your profile, tasks, ideas, settings and private folder will be deleted. Files on your phone are not touched. This cannot be undone.'],
+  tourAgain:['Guía rápida','Quick guide'], terms:['Términos y condiciones','Terms and Conditions'], privacyPol:['Política de privacidad','Privacy Policy'], adPrivacy:['Privacidad de anuncios','Ad privacy'],
+  rate:['Calificar la app','Rate the app'], shareApp:['Compartir Almanth','Share Almanth'], shareAppTx:['Organizo mi tiempo, ideas y archivos con Almanth:','I organize my time, ideas and files with Almanth:'], contact:['Contacto','Contact'],
+  privacyUnavailable:['Las opciones de privacidad no están disponibles ahora','Privacy options are not available right now'],
+  obLegal:['Antes de empezar','Before you start'], obLegalP:['Tu contenido se guarda solo en este teléfono. Almanth es gratis gracias a anuncios discretos.','Your content stays on this phone only. Almanth is free thanks to discreet ads.'],
+  agreeTx:['Tengo al menos 13 años y acepto los Términos y la Política de privacidad.','I am at least 13 years old and I accept the Terms and the Privacy Policy.'], accept:['Aceptar','Accept'],
+  needAgree:['Marca la casilla para continuar','Check the box to continue'], legalUpdated:['Actualizamos los términos','We updated our terms'],
+  tHomeT:['Inicio','Home'], tHomeP:['Tu día de un vistazo: progreso, pendientes e ideas recientes.','Your day at a glance: progress, to-dos and recent ideas.'],
+  tTimeT:['Agenda y enfoque','Agenda & focus'], tTimeP:['Planea tu semana y concéntrate con el temporizador.','Plan your week and focus with the timer.'],
+  tIdeasT:['Ideas','Ideas'], tIdeasP:['Guarda ideas con color y etiquetas, y conviértelas en tareas o archivos.','Save ideas with colors and tags, then turn them into tasks or files.'],
+  tFilesT:['Archivos','Files'], tFilesP:['Explora, crea, edita y mueve los archivos de tu teléfono.','Browse, create, edit and move the files on your phone.'],
+  tFabT:['Crear','Create'], tFabP:['Crea una tarea, idea o archivo según la sección en la que estés.','Creates a task, idea or file depending on the section you are in.'],
+  tSetT:['Ajustes','Settings'], tSetP:['Perfil, tema, permisos, respaldos y privacidad.','Profile, theme, permissions, backups and privacy.'], skipTour:['Saltar guía','Skip guide'],
+  sortedBy:['Orden: {0}','Sort: {0}'], showHidden:['Mostrar ocultos','Show hidden'], hideHidden:['Ocultar ocultos','Hide hidden']
 };
 let LANG = 'es';
 function t(k, ...a){ const e = D[k]; let s = e ? e[LANG === 'en' ? 1 : 0] : k; a.forEach((v, i) => s = s.split('{' + i + '}').join(v)); return s; }
@@ -467,7 +625,7 @@ const nid = () => 1 + Math.floor(Math.random() * 2000000000);
 const hasA = typeof window.Android !== 'undefined';
 const call = (fn, ...a) => { try{ return hasA ? Android[fn](...a) : undefined; }catch(e){ return undefined; } };
 
-function toast(msg){ const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove('show'), 2300); }
+function toast(msg){ const sn = document.getElementById('snack'); sn && sn.classList.remove('show'); const el = $('#toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove('show'), 2300); }
 window.toast = toast;
 
 const I = {
@@ -511,9 +669,54 @@ const I = {
   list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',
   minus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 12h16"/></svg>',
   type:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.6v.01"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3"/></svg>',
+  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.9l10.2-6.4a1 1 0 0 0 0-1.8L9.5 4.7A1 1 0 0 0 8 5.6z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.5" height="14" rx="1.5"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.5"/></svg>',
+  skip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5v13l10-6.5z" fill="currentColor"/><path d="M19 5v14"/></svg>',
+  fileplus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>',
+  folderplus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/></svg>',
+  eyeoff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.8 9.8 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  az:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l3.5-10 3.5 10M4.3 14h4.4M14 7h6l-6 10h6"/></svg>',
+  size:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20v-5M12 20V9M19 20V4"/></svg>',
+  hourglass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12"/><path d="M7 3v3l5 6 5-6V3M7 21v-3l5-6 5 6v3"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+  doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6M9 9h2"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>',
+  rate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>',
+  coffee:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  compass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
+  ad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10v4a1 1 0 0 0 1 1h3l6 4V5L7 9H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>',
+  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3M8 21v-6h8v6"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
+  auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>',
+  alarm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M19 3l3 3"/></svg>',
+  tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor"/></svg>',
   replay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'
 };
-const logoSvg = '<svg viewBox="0 0 108 108"><rect width="108" height="108" rx="28" fill="#0B0D12"/><path fill="#fff" d="M36,34h36a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4h-36a4,4 0 0 1 -4,-4v-32a4,4 0 0 1 4,-4z"/><path fill="#2563EB" d="M32,44h44v4h-44zM42,28h4v12h-4zM62,28h4v12h-4z"/><path fill="#0B0D12" d="M40,54h10v8h-10z"/><path fill="#60A5FA" d="M54,54h14v8h-14z"/></svg>';
+const logo = id => `<svg viewBox="0 0 108 108"><defs><linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#2563EB"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#05060A"/></linearGradient></defs><rect width="108" height="108" rx="30" fill="url(#${id}b)"/><circle cx="54" cy="54" r="24" fill="none" stroke="#1F2A44" stroke-width="5"/><path class="lgArc" d="M54,30A24,24 0 0,1 77.2,60.2" fill="none" stroke="url(#${id}a)" stroke-width="5" stroke-linecap="round"/><path class="lgA" d="M41,70L54,38L67,70" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle class="lgDot" cx="54" cy="60" r="3.6" fill="#60A5FA"/></svg>`;
+const haptic = () => call('haptic');
+const emptyHtml = (ic, txt) => `<div class="empty"><span class="ei">${ic}</span>${txt}</div>`;
+const openUrl = u => hasA ? call('openUrl', u) : window.open(u, '_blank', 'noopener');
+function snack(msg, undo){
+  const el = $('#snack');
+  el.innerHTML = `<span>${esc(msg)}</span><button aria-label="${t('undo')}">${I.undo}</button><i></i>`;
+  el.querySelector('button').onclick = () => { el.classList.remove('show'); clearTimeout(el._h); haptic(); undo(); };
+  $('#toast').classList.remove('show');
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  clearTimeout(el._h); el._h = setTimeout(() => el.classList.remove('show'), 5000);
+}
+function collapseRow(key, cb){
+  const el = [...document.querySelectorAll('[data-row]')].find(x => x.dataset.row === key);
+  if (!el || !el.animate) return cb();
+  el.style.overflow = 'hidden';
+  el.animate([{height:el.offsetHeight + 'px', opacity:1}, {height:'0px', opacity:0, paddingTop:'0px', paddingBottom:'0px', transform:'translateX(30px)'}], {duration:240, easing:'ease-in', fill:'forwards'}).onfinish = cb;
+}
 
 /* ================= persistencia ================= */
 const store = {
@@ -555,7 +758,7 @@ const FS = hasA ? {
   };
 })();
 const storageOk = () => hasA ? !!call('storageGranted') : true;
-const homeDir = () => storageOk() ? 'Organiza' : '@app';
+const homeDir = () => storageOk() ? 'Almanth' : '@app';
 function uniqueName(dir, name){
   if (!FS.exists(join(dir, name))) return name;
   const dot = name.lastIndexOf('.'); const b = dot > 0 ? name.slice(0, dot) : name; const e = dot > 0 ? name.slice(dot) : '';
@@ -642,7 +845,7 @@ function seedData(){
     {id:uid(), nid:nid(), title:t('seedT1'), date:d, time:'09:00', dur:30, prio:'media', cat, done:false, remind:'0', notes:''},
     {id:uid(), nid:nid(), title:t('seedT2'), date:d, time:'11:00', dur:S.timer.focusMin, prio:'alta', cat:S.profile.uses[1] ? t(S.profile.uses[1]) : cat, done:false, remind:'5', notes:''}
   ];
-  S.ideas = [{id:uid(), title:t('seedIdeaT'), text:t('seedIdeaX'), color:'blue', tags:['organiza'], pinned:true, created:Date.now(), updated:Date.now()}];
+  S.ideas = [{id:uid(), title:t('seedIdeaT'), text:t('seedIdeaX'), color:'blue', tags:['almanth'], pinned:true, created:Date.now(), updated:Date.now()}];
   store.set('tasks', S.tasks); store.set('ideas', S.ideas); store.set('seeded', true);
 }
 
@@ -652,7 +855,7 @@ function renderNav(){
   const idx = TABS.findIndex(x => x[0] === S.tab);
   if (!$('#nav .ind')) $('#nav').innerHTML = '<div class="ind"></div>' + TABS.map(([k]) => `<button data-act="tab" data-v="${k}"></button>`).join('');
   $('#nav .ind').style.transform = `translateX(${idx * 100}%)`;
-  [...$('#nav').querySelectorAll('button')].forEach((b, i) => { b.className = i === idx ? 'on' : ''; b.innerHTML = TABS[i][1] + `<span>${t(TABS[i][0])}</span>`; });
+  [...$('#nav').querySelectorAll('button')].forEach((b, i) => { b.className = i === idx ? 'on' : ''; if (!b.innerHTML) b.innerHTML = TABS[i][1]; b.setAttribute('aria-label', t(TABS[i][0])); });
   const fab = $('#fab'); if (!fab.innerHTML) fab.innerHTML = I.plus;
   fab.classList.toggle('hide', S.tab === 'home' || (S.tab === 'time' && S.timeMode === 'focus'));
 }
@@ -662,27 +865,30 @@ function render(){
   const v = {home: vHome, time: vTime, ideas: vIdeas, files: vFiles}[S.tab]();
   const app = $('#app');
   app.innerHTML = header() + v;
-  if (S.anim){ app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter'); clearTimeout(app._t); app._t = setTimeout(() => app.classList.remove('enter'), 900); countUp(); }
-  S.anim = false;
+  if (S.anim){ app.classList.remove('enter', 'fromR', 'fromL'); void app.offsetWidth; app.classList.add('enter'); if (S.dir) app.classList.add(S.dir); clearTimeout(app._t); app._t = setTimeout(() => app.classList.remove('enter', 'fromR', 'fromL'), 900); countUp(); }
+  S.anim = false; S.dir = '';
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-off]').forEach(c => c.setAttribute('stroke-dashoffset', c.dataset.off))));
+  if ($('#homeFiles')) setTimeout(() => { const el = $('#homeFiles'); if (!el) return; const n = FS.exists(homeDir()) ? countFiles(homeDir()) : 0; el.className = ''; countEl(el, n); }, 90);
+  if (S.filesLoading) setTimeout(() => { S.filesLoading = false; S.anim = true; if (S.tab === 'files') render(); }, 160);
   if (S.tab === 'time' && S.timeMode === 'focus') updateDial(true);
 }
-function go(tab){ S.tab = tab; S.anim = true; render(); scrollTo(0, 0); }
-function countUp(){
-  document.querySelectorAll('.num[data-n]').forEach(el => {
-    const n = Number(el.dataset.n); if (!n) return; const t0 = performance.now();
-    const step = now => { const k = Math.min(1, (now - t0) / 700); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
-    el.textContent = 0; requestAnimationFrame(step);
-  });
+function go(tab){ const a = TABS.findIndex(x => x[0] === S.tab), b = TABS.findIndex(x => x[0] === tab); S.dir = b > a ? 'fromR' : b < a ? 'fromL' : ''; if (a !== b) haptic(); if (tab === 'files' && a !== b) S.filesLoading = true; S.tab = tab; S.anim = true; render(); scrollTo(0, 0); }
+function countEl(el, n){
+  if (!n){ el.textContent = 0; return; } const t0 = performance.now();
+  const step = now => { const k = Math.min(1, (now - t0) / 700); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+  el.textContent = 0; requestAnimationFrame(step);
 }
+function countUp(){ document.querySelectorAll('[data-n]').forEach(el => countEl(el, Number(el.dataset.n))); }
 function header(){
-  const n = S.profile.name || t('you');
-  const titles = {home: t('hello', esc(n)), time: t('orgTime'), ideas: t('yourIdeas'), files: t('yourFiles')};
+  const h = new Date().getHours();
+  const greet = (h < 12 ? t('gm') : h < 19 ? t('ga') : t('gn')).replace('¡', '');
   return `<div class="hdr">
-    <button data-act="settings">${avatarHtml()}</button>
-    <div class="who"><small>${cap(longDate(new Date()))}</small><b>${titles[S.tab]}</b></div>
+    <button data-act="settings" aria-label="${t('settings')}">${avatarHtml()}</button>
+    <div class="who">${S.tab === 'home' ? `<small>${greet}</small><b>${esc(S.profile.name || t('you'))}</b>` : `<b>${t(S.tab)}</b>`}</div>
     <button class="iconbtn" data-act="settings" aria-label="${t('settings')}">${I.gear}</button>
   </div>`;
 }
+const svgI = (s, n) => s.replace('<svg', `<svg style="width:${n}px;height:${n}px;display:inline-block;flex:none"`);
 
 /* ================= INICIO ================= */
 function vHome(){
@@ -691,48 +897,39 @@ function vHome(){
   const doneT = todays.filter(x => x.done).length;
   const pending = S.tasks.filter(x => !x.done && (!x.date || x.date >= d0)).sort(taskSort);
   const overdue = S.tasks.filter(x => !x.done && x.date && x.date < d0).length;
-  const fileCount = FS.exists(homeDir()) ? countFiles(homeDir()) : 0;
   const focusToday = S.focusLog[d0] || 0;
-  const h = new Date().getHours();
-  const greet = h < 12 ? t('gm') : h < 19 ? t('ga') : t('gn');
-  const left = todays.length - doneT;
-  const msg = todays.length === 0 ? t('noToday') : left === 0 ? t('allDone') : left === 1 ? t('left1') : t('leftN', left);
   const recentIdeas = [...S.ideas].sort((a, b) => (b.pinned - a.pinned) || b.updated - a.updated).slice(0, 4);
+  const frac = todays.length ? doneT / todays.length : 0, C = +(2 * Math.PI * 40).toFixed(2), off = +(C * (1 - frac)).toFixed(2);
+  const head = todays.length === 0 ? t('hFree') : doneT === todays.length ? t('hDone') : t('hLeft', todays.length - doneT);
   return `
   <div class="hero">
-    <h1>${greet}${S.profile.name ? ', ' + esc(S.profile.name) : ''}${t('gEnd')}</h1>
-    <p>${msg}</p>
-    <div class="meta">
-      <span>${svgI(I.task,17)} <b>${doneT}/${todays.length}</b> ${t('tasksToday')}</span>
-      <span>${svgI(I.clock,17)} ${focusToday} ${t('focusToday')}</span>
+    <div class="hx">
+      <small>${svgI(I.cal, 14)}${cap(longDate(new Date()))}</small>
+      <h1>${head}</h1>
+      <div class="meta">
+        <span>${svgI(I.bolt, 15)}${focusToday}m</span>
+        <span>${svgI(I.bulb, 15)}${S.ideas.length}</span>
+        ${overdue ? `<span>${svgI(I.alert, 15)}${overdue}</span>` : ''}
+      </div>
     </div>
-    ${heroArt()}
+    <svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${doneT}/${todays.length}">
+      <circle class="bg" cx="50" cy="50" r="40" fill="none" stroke-width="9"/>
+      <circle class="fg" cx="50" cy="50" r="40" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${S.anim ? C : off}" data-off="${off}" transform="rotate(-90 50 50)"/>
+      ${todays.length && doneT === todays.length ? `<path d="m38 51 8 8 16-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>` : `<text x="50" y="57" text-anchor="middle" font-size="21" font-weight="800" fill="#fff">${doneT}/${todays.length}</text>`}
+    </svg>
   </div>
-  <h2>${t('summary')}</h2>
-  <div class="tiles stag">
-    <button class="tile" data-act="tab" data-v="time"><div class="top">${t('pending')} <span class="pill">${overdue ? t('late', overdue) : t('upToDate')}</span></div><div class="num" data-n="${pending.length}">${pending.length}</div><div class="lbl">${t('tasks')}</div></button>
-    <button class="tile on" data-act="goFocus"><div class="top">${t('focus')} <span class="pill">${S.timer.running ? 'ON' : 'OFF'}</span></div><div class="num" id="homeTimer">${fmtTime(timerRemaining())}</div><div class="lbl">${t('timer')}</div></button>
-    <button class="tile dark" data-act="tab" data-v="ideas"><div class="top">${t('ideas')} ${I.bulb}</div><div class="num" data-n="${S.ideas.length}">${S.ideas.length}</div><div class="lbl">${t('savedIdeas')}</div></button>
-    <button class="tile" data-act="openHomeDir"><div class="top">${t('filesWord')} ${I.folder}</div><div class="num" data-n="${fileCount}">${fileCount}</div><div class="lbl">${storageOk() ? t('inOrganiza') : t('private')}</div></button>
+  <div class="tiles stag" style="margin-top:14px">
+    <button class="tile" data-act="tab" data-v="time"><div class="top"><span class="tb">${I.task}</span><span class="pill">${overdue ? svgI(I.alert, 12) + overdue : svgI(I.ok, 12)}</span></div><div class="num" data-n="${pending.length}">${pending.length}</div><div class="lbl">${t('pending')}</div></button>
+    <button class="tile on" data-act="goFocus"><div class="top"><span class="tb">${S.timer.mode === 'focus' ? I.bolt : I.coffee}</span>${S.timer.running ? '<span class="live"></span>' : ''}</div><div class="num" id="homeTimer">${fmtTime(timerRemaining())}</div><div class="lbl">${S.timer.mode === 'focus' ? t('focus') : t('rest')}</div></button>
+    <button class="tile dark" data-act="tab" data-v="ideas"><div class="top"><span class="tb">${I.bulb}</span></div><div class="num" data-n="${S.ideas.length}">${S.ideas.length}</div><div class="lbl">${t('ideas')}</div></button>
+    <button class="tile" data-act="openHomeDir"><div class="top"><span class="tb">${I.folder}</span><span class="pill">${svgI(storageOk() ? I.phone : I.lock, 12)}</span></div><div class="num"><span class="sk skn" id="homeFiles"></span></div><div class="lbl">${storageOk() ? 'Almanth' : t('private')}</div></button>
   </div>
-  <h2>${t('upcoming')} <button class="link" data-act="newTask">${t('new')}</button></h2>
-  <div class="card stag" style="padding:6px 14px">${pending.length ? pending.slice(0, 5).map(taskRow).join('') : `<div class="empty">${t('nothingPending')}</div>`}</div>
-  <h2>${t('recentIdeas')} <button class="link" data-act="tab" data-v="ideas">${t('seeAll')}</button></h2>
-  ${recentIdeas.length ? `<div class="ctiles stag">${recentIdeas.map(ideaTile).join('')}</div>` : `<div class="card empty">${t('noIdeasYet')} <button style="color:var(--acc);font-weight:700" data-act="newIdea">${t('addOne')}</button></div>`}
-  <h2>${t('focusTime')}</h2>
+  <h2>${I.task}${t('upcoming')}<span class="cnt">${pending.length}</span><span class="sp"></span><button class="ib" data-act="newTask" aria-label="${t('newTask')}">${I.plus}</button></h2>
+  <div class="card stag" style="padding:6px 14px">${pending.length ? pending.slice(0, 5).map(taskRow).join('') : emptyHtml(I.ok, t('nothingPending'))}</div>
+  <h2>${I.bulb}${t('recentIdeas')}<span class="sp"></span><button class="ib" data-act="tab" data-v="ideas" aria-label="${t('seeAll')}">${I.right}</button></h2>
+  ${recentIdeas.length ? `<div class="ctiles stag">${recentIdeas.map(ideaTile).join('')}</div>` : `<button class="card" style="width:100%" data-act="newIdea">${emptyHtml(I.plus, t('noIdeasYet'))}</button>`}
+  <h2>${I.bolt}${t('focusTime')}</h2>
   <div class="card chart">${focusChart()}</div>`;
-}
-const svgI = (s, n) => s.replace('<svg', `<svg style="width:${n}px;height:${n}px;display:inline-block;flex:none"`);
-function heroArt(){
-  return `<svg class="art" viewBox="0 0 200 170" preserveAspectRatio="xMaxYMax meet">
-    <circle cx="150" cy="60" r="70" fill="#2563EB" opacity=".18"/><circle cx="170" cy="40" r="34" fill="#60A5FA" opacity=".18"/>
-    <g class="fl"><rect x="88" y="70" width="70" height="58" rx="10" fill="#fff"/><rect x="88" y="70" width="70" height="15" rx="7" fill="#2563EB"/>
-    <rect x="100" y="62" width="6" height="14" rx="3" fill="#93C5FD"/><rect x="140" y="62" width="6" height="14" rx="3" fill="#93C5FD"/>
-    <rect x="98" y="93" width="11" height="9" rx="2.5" fill="#E5E7EB"/><rect x="113" y="93" width="11" height="9" rx="2.5" fill="#2563EB"/><rect x="128" y="93" width="11" height="9" rx="2.5" fill="#E5E7EB"/><rect x="143" y="93" width="8" height="9" rx="2.5" fill="#E5E7EB"/>
-    <rect x="98" y="107" width="11" height="9" rx="2.5" fill="#0B0D12"/><rect x="113" y="107" width="11" height="9" rx="2.5" fill="#E5E7EB"/><rect x="128" y="107" width="11" height="9" rx="2.5" fill="#60A5FA"/></g>
-    <g class="fl2"><circle cx="64" cy="118" r="20" fill="#0B0D12" stroke="#3B82F6" stroke-width="3"/><path d="M64 106v12l8 5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></g>
-    <g class="fl" style="animation-delay:1.4s"><rect x="150" y="128" width="40" height="30" rx="7" fill="#1E3A8A"/><path d="M158 140h24M158 148h16" stroke="#93C5FD" stroke-width="3" stroke-linecap="round"/></g>
-  </svg>`;
 }
 function countFiles(dir, depth = 0){
   if (depth > 5) return 0;
@@ -754,7 +951,7 @@ function focusChart(){
   }
   const mi = vals.indexOf(Math.max(...vals));
   const grid = [0, .5, 1].map(f => `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(max * f)}" y2="${y(max * f)}"/><text class="gt" x="${L - 6}" y="${y(max * f) + 4}" text-anchor="end" font-size="10">${Math.round(max * f)}</text>`).join('');
-  return `<div class="chartHead"><span><i class="dot"></i> ${t('focusMinutes')}</span><b>${t('days7', total)}</b></div>
+  return `<div class="chartHead"><span class="big"><span data-n="${total}">${total}</span><small>min</small></span><span class="stat mute">${svgI(I.cal, 13)}7d</span></div>
   <svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.4"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>
   ${grid}
   <path d="${d} L${x(6)},${H - B} L${x(0)},${H - B}Z" fill="url(#ga)" style="animation:fadeIn 1s both"/>
@@ -768,49 +965,63 @@ function focusChart(){
 const PRI = {alta:0, media:1, baja:2};
 const taskSort = (a, b) => (a.done - b.done) || ((a.date || '9999') < (b.date || '9999') ? -1 : (a.date || '9999') > (b.date || '9999') ? 1 : 0) || (a.time || '99').localeCompare(b.time || '99') || PRI[a.prio] - PRI[b.prio];
 function taskRow(x){
-  const late = !x.done && x.date && x.date < today();
-  const when = x.date ? (x.date === today() ? t('today') : x.date === addDays(today(), 1) ? t('tomorrow') : shortDate(parseYmd(x.date))) : t('noDate');
-  return `<div class="task ${x.done ? 'isdone' : ''}">
-    <button class="check ${x.done ? 'done' : ''}" data-act="toggleTask" data-id="${x.id}">${x.done ? I.check : ''}</button>
+  const td = today(), late = !x.done && x.date && x.date < td;
+  const when = x.date ? (x.date === td ? '' : x.date === addDays(td, 1) ? t('tomorrow') : shortDate(parseYmd(x.date))) : '';
+  const bits = [];
+  if (late) bits.push(`<span class="late">${svgI(I.alert, 13)}${when}</span>`);
+  else if (when && S.tab !== 'time') bits.push(`<span>${svgI(I.cal, 12)}${when}</span>`);
+  if (x.time) bits.push(`<span>${svgI(I.clock, 12)}${x.time}</span>`);
+  if (x.dur) bits.push(`<span>${svgI(I.hourglass, 12)}${x.dur}m</span>`);
+  if (x.time && x.remind && x.remind !== 'no' && !x.done) bits.push(`<span>${svgI(I.bell, 12)}</span>`);
+  if (x.cat) bits.push(`<span class="pill">${esc(x.cat)}</span>`);
+  return `<div class="task ${x.done ? 'isdone' : ''}" data-row="${x.id}">
+    <button class="check ${x.done ? 'done' : ''}" data-act="toggleTask" data-id="${x.id}" aria-label="${t('done')}">${I.check}</button>
     <button class="body" data-act="editTask" data-id="${x.id}">
       <div class="t">${esc(x.title)}</div>
-      <div class="s"><i class="prio ${x.prio}"></i><span style="${late ? 'color:var(--red);font-weight:700' : ''}">${when}${x.time ? ' · ' + x.time : ''}${late ? ' (' + t('overdue') + ')' : ''}</span>${x.dur ? `<span>${x.dur} min</span>` : ''}${x.cat ? `<span class="pill">${esc(x.cat)}</span>` : ''}</div>
+      ${bits.length ? `<div class="s">${bits.join('')}</div>` : ''}
     </button>
+    <i class="prio ${x.prio}" title="${t(x.prio)}"></i>
   </div>`;
 }
 function weekStartOf(s){ const d = parseYmd(s); const k = (d.getDay() - S.profile.weekStart + 7) % 7; d.setDate(d.getDate() - k); return ymd(d); }
 function vTime(){
-  const seg = `<div class="seg"><button class="${S.timeMode === 'agenda' ? 'on' : ''}" data-act="timeMode" data-v="agenda">${t('agenda')}</button><button class="${S.timeMode === 'focus' ? 'on' : ''}" data-act="timeMode" data-v="focus">${t('focus')}</button></div>`;
+  const seg = `<div class="seg">${[['agenda', I.cal], ['focus', I.bolt]].map(([m, ic]) => `<button class="${S.timeMode === m ? 'on' : ''}" data-act="timeMode" data-v="${m}">${ic}${t(m)}</button>`).join('')}</div>`;
   return seg + (S.timeMode === 'agenda' ? vAgenda() : vFocus());
 }
 function vAgenda(){
   if (!S.weekStart) S.weekStart = weekStartOf(S.selDay);
+  const td = today(), sd = parseYmd(S.selDay), isT = S.selDay === td;
   const days = [...Array(7)].map((_, i) => addDays(S.weekStart, i));
-  const ws = parseYmd(S.weekStart);
   const dayTasks = S.tasks.filter(x => x.date === S.selDay).sort(taskSort);
+  const doneN = dayTasks.filter(x => x.done).length;
   const noDate = S.tasks.filter(x => !x.date).sort(taskSort);
-  const overdue = S.tasks.filter(x => !x.done && x.date && x.date < today()).sort(taskSort);
+  const overdue = S.tasks.filter(x => !x.done && x.date && x.date < td).sort(taskSort);
   const planned = dayTasks.reduce((a, x) => a + (Number(x.dur) || 0), 0);
-  const dayTitle = S.selDay === today() ? t('today') : cap(longDate(parseYmd(S.selDay)));
   return `
+  <div class="mrow"><b>${cap(MONL(sd.getMonth()))} <span>${sd.getFullYear()}</span></b>
+    ${isT ? '' : `<button class="iconbtn sm" data-act="selDay" data-v="${td}" aria-label="${t('goToday')}">${I.target}</button>`}</div>
   <div class="week">
-    <button class="arrow" data-act="week" data-v="-1">${I.left}</button>
+    <button class="arrow" data-act="week" data-v="-1" aria-label="-7">${I.left}</button>
     <div class="days">${days.map(d => { const dt = parseYmd(d); const has = S.tasks.some(x => x.date === d && !x.done);
-      return `<button class="day ${d === S.selDay ? 'on' : ''} ${d === today() ? 'today' : ''}" data-act="selDay" data-v="${d}"><small>${DOW(dt.getDay())}</small><b>${dt.getDate()}</b>${has ? '<i></i>' : ''}</button>`; }).join('')}</div>
-    <button class="arrow" data-act="week" data-v="1">${I.right}</button>
+      return `<button class="day ${d === S.selDay ? 'on' : ''} ${d === td ? 'today' : ''}" data-act="selDay" data-v="${d}"><small>${DOW(dt.getDay())}</small><b>${dt.getDate()}</b>${has ? '<i></i>' : ''}</button>`; }).join('')}</div>
+    <button class="arrow" data-act="week" data-v="1" aria-label="+7">${I.right}</button>
   </div>
-  <div style="text-align:center;margin-top:8px;font-size:12px;color:var(--muted)">${cap(MONL(ws.getMonth()))} ${ws.getFullYear()} · <button style="color:var(--acc);font-weight:700" data-act="selDay" data-v="${today()}">${t('goToday')}</button></div>
-  <h2>${dayTitle}<span class="pill">${planned ? t('planned', Math.floor(planned / 60), planned % 60) : t('nTasks', dayTasks.length)}</span></h2>
-  <div class="card stag" style="padding:6px 14px">${dayTasks.length ? dayTasks.map(taskRow).join('') : `<div class="empty">${t('noTasksDay')}</div>`}</div>
-  ${overdue.length && S.selDay === today() ? `<h2 style="color:var(--red)">${t('overdueH')}</h2><div class="card" style="padding:6px 14px">${overdue.map(taskRow).join('')}</div>` : ''}
-  ${noDate.length ? `<h2>${t('noDate')}</h2><div class="card" style="padding:6px 14px">${noDate.map(taskRow).join('')}</div>` : ''}`;
+  <div class="dhead ${isT ? 'today' : ''}">
+    <div class="dnum"><small>${MON(sd.getMonth())}</small><b>${sd.getDate()}</b></div>
+    <div class="dt"><b>${cap(DOWL(sd.getDay()))}${isT ? `<span aria-label="${t('today')}">${I.target}</span>` : ''}</b>
+      <div class="stats"><span class="stat">${svgI(I.ok, 13)}<span><span data-n="${doneN}">${doneN}</span>/${dayTasks.length}</span></span>${planned ? `<span class="stat mute">${svgI(I.hourglass, 13)}${Math.floor(planned / 60)}h ${pad(planned % 60)}m</span>` : ''}</div></div>
+    <div class="pbar"><i style="width:${dayTasks.length ? Math.round(doneN / dayTasks.length * 100) : 0}%"></i></div>
+  </div>
+  <div class="card stag" style="padding:6px 14px;margin-top:12px">${dayTasks.length ? dayTasks.map(taskRow).join('') : emptyHtml(I.cal, t('noTasksDay'))}</div>
+  ${overdue.length && isT ? `<h2>${I.alert}${t('overdueH')}<span class="cnt">${overdue.length}</span></h2><div class="card" style="padding:6px 14px">${overdue.map(taskRow).join('')}</div>` : ''}
+  ${noDate.length ? `<h2>${I.list}${t('noDate')}<span class="cnt">${noDate.length}</span></h2><div class="card" style="padding:6px 14px">${noDate.map(taskRow).join('')}</div>` : ''}`;
 }
 function taskSheet(x){
   const isNew = !x;
   x = x || {title:'', date:S.tab === 'time' ? S.selDay : today(), time:'', dur:30, prio:'media', cat:'', remind:'0', notes:''};
   const cats = [...new Set([...S.profile.uses.map(u => t(u)), ...S.tasks.map(y => y.cat).filter(Boolean)])];
   const rem = [['no',t('rNone')],['0',t('rAt')],['5',t('rMin',5)],['10',t('rMin',10)],['30',t('rMin',30)],['60',t('r1h')],['1440',t('r1d')]];
-  openSheet(`<h3>${isNew ? t('newTask') : t('editTask')}</h3>
+  openSheet(`<h3>${I.task}${isNew ? t('newTask') : t('editTask')}</h3>
     <div class="f"><label>${t('title')}</label><input id="tTitle" value="${esc(x.title)}" placeholder="${t('whatToDo')}"></div>
     <div class="row"><div class="f"><label>${t('date')}</label><input type="date" id="tDate" value="${x.date}"></div><div class="f"><label>${t('hour')}</label><input type="time" id="tTime" value="${x.time}"></div></div>
     <div class="row"><div class="f"><label>${t('duration')}</label><input type="number" id="tDur" min="0" step="5" value="${x.dur || ''}"></div>
@@ -818,7 +1029,7 @@ function taskSheet(x){
     <div class="f"><label>${t('priority')}</label><div class="opts" id="tPrio">${['alta','media','baja'].map(p => `<button class="opt ${x.prio === p ? 'on' : ''}" data-act="pickOpt" data-v="${p}"><i class="prio ${p}"></i>${t(p)}</button>`).join('')}</div></div>
     <div class="f"><label>${t('category')}</label><input id="tCat" value="${esc(x.cat)}" list="catList" placeholder="${t('catPh')}"><datalist id="catList">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
     <div class="f"><label>${t('notes')}</label><textarea id="tNotes" placeholder="${t('notesPh')}">${esc(x.notes)}</textarea></div>
-    <div class="bigbtns">${isNew ? '' : `<button class="btn d" data-act="delTask" data-id="${x.id}">${t('delete')}</button><button class="btn" data-act="focusTask" data-id="${x.id}">${t('focus')}</button>`}<button class="btn p" data-act="saveTask" data-id="${x.id || ''}">${t('save')}</button></div>`);
+    <div class="bigbtns">${isNew ? '' : `<button class="btn ic" data-act="delTask" data-id="${x.id}" aria-label="${t('delete')}">${I.trash}</button><button class="btn ic" data-act="focusTask" data-id="${x.id}" aria-label="${t('focus')}">${I.bolt}</button>`}<button class="btn p" data-act="saveTask" data-id="${x.id || ''}">${I.ok}${t('save')}</button></div>`);
   if (isNew) setTimeout(() => $('#tTitle') && $('#tTitle').focus(), 300);
 }
 function saveTaskFromSheet(id){
@@ -840,32 +1051,31 @@ function vFocus(){
   return `
   <div class="card" style="margin-top:16px">
     <div class="focusbar">
-      <div class="lab"><span class="bub ${tm.running ? 'live' : ''}">${I.bolt}</span>${tm.mode === 'focus' ? t('concentration') : t('rest')}</div>
-      <div style="display:flex;align-items:center;gap:10px;font-weight:700">${tm.running ? 'ON' : 'OFF'}<button class="switch ${tm.running ? 'on' : ''}" data-act="timerToggle"></button></div>
+      <div class="lab"><span class="bub ${tm.running ? 'live' : ''}">${tm.mode === 'focus' ? I.bolt : I.coffee}</span>${tm.mode === 'focus' ? t('concentration') : t('rest')}</div>
+      <span class="stat mute" aria-label="${t('sessionsToday')}">${svgI(I.ok, 13)}${S.focusLog[today() + '_n'] || 0}</span>
     </div>
     <div class="dialwrap">
-      <button class="sq" data-act="timerAdj" data-v="-5">–</button>
+      <button class="sq" data-act="timerAdj" data-v="-5" aria-label="-5 min">${I.minus}</button>
       ${dialSvg()}
-      <button class="sq p" data-act="timerAdj" data-v="5">+</button>
+      <button class="sq" data-act="timerAdj" data-v="5" aria-label="+5 min">${I.plus}</button>
     </div>
-    <div class="bigbtns">
-      <button class="btn" data-act="timerReset">${t('reset')}</button>
-      <button class="btn p" data-act="timerToggle">${tm.running ? t('pause') : t('start')}</button>
-      <button class="btn" data-act="timerSkip">${tm.mode === 'focus' ? t('rest') : t('focus')}</button>
+    <div class="ctrls">
+      <button class="cbtn" data-act="timerReset" aria-label="${t('reset')}">${I.replay}</button>
+      <button class="cbtn play" data-act="timerToggle" aria-label="${tm.running ? t('pause') : t('start')}">${tm.running ? I.pause : I.play}</button>
+      <button class="cbtn" data-act="timerSkip" aria-label="${tm.mode === 'focus' ? t('rest') : t('focus')}">${I.skip}</button>
     </div>
   </div>
   <div class="card" style="margin-top:14px">
     <div class="f" style="margin:0"><label>${t('workingOn')}</label>
       <select id="focusTask"><option value="">${t('noTask')}</option>${S.tasks.filter(x => !x.done).sort(taskSort).map(x => `<option value="${x.id}" ${x.id === tm.taskId ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>
     </div>
-    <div class="row" style="margin-top:12px;font-size:13px">
-      <div><span class="muted">${t('focus')}</span><br><b>${tm.focusMin} min</b></div>
-      <div><span class="muted">${t('rest')}</span><br><b>${tm.breakMin} min</b> <button style="color:var(--acc);font-weight:700" data-act="settings">${t('change')}</button></div>
-      <div><span class="muted">${t('sessionsToday')}</span><br><b>${(S.focusLog[today() + '_n'] || 0)}</b></div>
+    <div class="fstats">
+      <button class="fst" data-act="settings" aria-label="${t('focusLen')}">${I.bolt}<b>${tm.focusMin}m</b></button>
+      <button class="fst" data-act="settings" aria-label="${t('breakLen')}">${I.coffee}<b>${tm.breakMin}m</b></button>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13.5px;gap:10px"><span>${t('autoBreak')}</span><button class="switch ${tm.autoBreak ? 'on' : ''}" data-act="autoBreak"></button></div>
+    <div class="swrow">${I.replay}<span>${t('autoBreak')}</span><button class="switch ${tm.autoBreak ? 'on' : ''}" data-act="autoBreak" aria-label="${t('autoBreak')}"></button></div>
   </div>
-  <h2>${t('focusTime')}</h2><div class="card chart">${focusChart()}</div>`;
+  <h2>${I.bolt}${t('focusTime')}</h2><div class="card chart">${focusChart()}</div>`;
 }
 function dialSvg(){
   const ticks = [...Array(60)].map((_, i) => { const a = (i / 60) * Math.PI * 2 - Math.PI / 2; const r1 = i % 5 ? 136 : 131, r2 = 142;
@@ -939,7 +1149,7 @@ const COLORHEX = {blue:'#2563EB', navy:'#1E3A8A', sky:'#0EA5E9', black:'#0B0D12'
   purple:'#2563EB', yellow:'#0EA5E9', orange:'#1E3A8A', cyan:'#0EA5E9', green:'#475569', pink:'#4F46E5'};
 function ideaTile(i){
   const bg = COLORHEX[i.color] || COLORHEX.blue;
-  return `<button class="ctile" style="background:${bg}${i.color === 'black' ? ';box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)' : ''}" data-act="editIdea" data-id="${i.id}">
+  return `<button class="ctile" data-row="${i.id}" style="background:${bg}${i.color === 'black' ? ';box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)' : ''}" data-act="editIdea" data-id="${i.id}">
     ${i.pinned ? `<span class="pin">${I.star}</span>` : ''}
     <b>${esc(i.title || t('untitled'))}</b><p>${esc(i.text)}</p>
     ${i.tags.length ? `<div class="tags">${i.tags.slice(0, 3).map(x => `<span>#${esc(x)}</span>`).join('')}</div>` : ''}
@@ -951,21 +1161,20 @@ function vIdeas(){
   const list = S.ideas.filter(i => (!S.ideaTag || i.tags.includes(S.ideaTag)) && (!q || (i.title + ' ' + i.text + ' ' + i.tags.join(' ')).toLowerCase().includes(q)))
     .sort((a, b) => (b.pinned - a.pinned) || b.updated - a.updated);
   return `<div class="search">${I.search}<input id="ideaQ" placeholder="${t('searchIdeas')}" value="${esc(S.ideaQuery)}"></div>
-  ${tags.length ? `<div class="toolbar"><button class="chip ${!S.ideaTag ? 'on' : ''}" data-act="ideaTag" data-v="">${t('all')}</button>${tags.map(x => `<button class="chip ${S.ideaTag === x ? 'on' : ''}" data-act="ideaTag" data-v="${esc(x)}">#${esc(x)}</button>`).join('')}</div>` : ''}
-  ${list.length ? `<div class="ctiles stag">${list.map(ideaTile).join('')}</div>` : `<div class="card empty">${S.ideas.length ? t('noMatch') : t('firstIdea')}</div>`}`;
+  ${tags.length ? `<div class="toolbar"><button class="chip ic ${!S.ideaTag ? 'on' : ''}" data-act="ideaTag" data-v="" aria-label="${t('all')}">${I.grid}</button>${tags.map(x => `<button class="chip ${S.ideaTag === x ? 'on' : ''}" data-act="ideaTag" data-v="${esc(x)}">#${esc(x)}</button>`).join('')}</div>` : ''}
+  ${list.length ? `<div class="ctiles stag">${list.map(ideaTile).join('')}</div>` : `<div class="card">${emptyHtml(S.ideas.length ? I.search : I.bulb, S.ideas.length ? t('noMatch') : t('firstIdea'))}</div>`}`;
 }
 function ideaSheet(i){
   const isNew = !i;
   i = i || {title:'', text:'', color:COLORS[S.ideas.length % COLORS.length], tags:[], pinned:false};
   const cur = COLORS.includes(i.color) ? i.color : 'blue';
-  openSheet(`<h3>${isNew ? t('newIdea') : t('editIdea')}</h3>
+  openSheet(`<h3>${I.bulb}${isNew ? t('newIdea') : t('editIdea')}</h3>
     <div class="f"><label>${t('title')}</label><input id="iTitle" value="${esc(i.title)}" placeholder="${t('ideaTitlePh')}"></div>
     <div class="f"><label>${t('description')}</label><textarea id="iText" placeholder="${t('ideaTextPh')}">${esc(i.text)}</textarea></div>
     <div class="f"><label>${t('tagsL')}</label><input id="iTags" value="${esc(i.tags.join(', '))}" placeholder="${t('tagsPh')}"></div>
     <div class="f"><label>${t('color')}</label><div class="opts" id="iColor">${COLORS.map(c => `<button class="swatch ${cur === c ? 'on' : ''}" style="background:${COLORHEX[c]}" data-act="pickOpt" data-v="${c}"></button>`).join('')}</div></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 4px 8px;font-weight:700">${t('pinTop')}<button class="switch ${i.pinned ? 'on' : ''}" id="iPin" data-act="flip"></button></div>
-    ${isNew ? '' : `<div class="opts" style="margin:10px 0"><button class="opt" data-act="ideaToTask" data-id="${i.id}">${svgI(I.task,16)} ${t('toTask')}</button><button class="opt" data-act="ideaToFile" data-id="${i.id}">${svgI(I.file,16)} ${t('toFile')}</button><button class="opt" data-act="shareIdea" data-id="${i.id}">${svgI(I.share,16)} ${t('share')}</button></div>`}
-    <div class="bigbtns">${isNew ? '' : `<button class="btn d" data-act="delIdea" data-id="${i.id}">${t('delete')}</button>`}<button class="btn p" data-act="saveIdea" data-id="${i.id || ''}">${t('save')}</button></div>`);
+    <div class="bigbtns">${isNew ? '' : `<button class="btn ic" data-act="delIdea" data-id="${i.id}" aria-label="${t('delete')}">${I.trash}</button><button class="btn ic" data-act="ideaToTask" data-id="${i.id}" aria-label="${t('toTask')}">${I.task}</button><button class="btn ic" data-act="ideaToFile" data-id="${i.id}" aria-label="${t('toFile')}">${I.file}</button><button class="btn ic" data-act="shareIdea" data-id="${i.id}" aria-label="${t('share')}">${I.share}</button>`}<button class="btn p" data-act="saveIdea" data-id="${i.id || ''}">${I.ok}${isNew ? t('save') : ''}</button></div>`);
   if (isNew) setTimeout(() => $('#iTitle') && $('#iTitle').focus(), 300);
 }
 function readIdeaSheet(){
@@ -984,7 +1193,7 @@ function crumbsHtml(path, act){
   const rel = app ? path.slice(5) : path;
   const parts = rel ? rel.split('/') : [];
   const root = app ? '@app' : '';
-  return `<div class="crumbs"><button data-act="${act}" data-v="${root}"><span style="display:inline-flex;align-items:center;gap:5px">${svgI(app ? I.lock : I.phone, 14)}${app ? t('private') : t('phone')}</span></button>${parts.map((p, i) => `<span class="sep">›</span><button data-act="${act}" data-v="${esc(join(root, parts.slice(0, i + 1).join('/')))}">${esc(p)}</button>`).join('')}</div>`;
+  return `<div class="crumbs"><button data-act="${act}" data-v="${root}" aria-label="${app ? t('private') : t('phone')}"><span style="display:inline-flex;align-items:center;gap:5px">${svgI(app ? I.lock : I.phone, 14)}</span></button>${parts.map((p, i) => `<span class="sep">›</span><button data-act="${act}" data-v="${esc(join(root, parts.slice(0, i + 1).join('/')))}">${esc(p)}</button>`).join('')}</div>`;
 }
 function vFiles(){
   const ok = storageOk();
@@ -996,27 +1205,33 @@ function vFiles(){
   const q = S.fileQuery.toLowerCase();
   if (q) items = items.filter(f => f.name.toLowerCase().includes(q));
   items.sort((a, b) => (b.dir - a.dir) || (S.fileSort === 'date' ? b.modified - a.modified : S.fileSort === 'size' ? b.size - a.size : a.name.localeCompare(b.name, LANG, {numeric:true, sensitivity:'base'})));
-  const quick = (ok && S.cwd === '') ? `<div class="toolbar">${[['Organiza','Organiza',I.folder],['Download',t('qDownload'),I.down],['Documents',t('qDocs'),I.file],['DCIM',t('qPics'),I.image],['Music',t('qMusic'),I.music]].filter(([p]) => FS.exists(p)).map(([p, l, ic]) => `<button class="chip" data-act="cd" data-v="${p}">${ic} ${l}</button>`).join('')}</div>` : '';
+  const quick = (ok && S.cwd === '') ? `<div class="toolbar">${[['Almanth','Almanth',I.folder],['Download',t('qDownload'),I.down],['Documents',t('qDocs'),I.file],['DCIM',t('qPics'),I.image],['Music',t('qMusic'),I.music]].filter(([p]) => FS.exists(p)).map(([p, l, ic]) => `<button class="chip" data-act="cd" data-v="${p}">${ic} ${l}</button>`).join('')}</div>` : '';
   const sortL = {name:t('sName'), date:t('sDate'), size:t('sSize')}[S.fileSort];
   const up = parentOf(S.cwd);
   const shown = items.slice(0, 400);
-  return `${vols}${connect}${crumbsHtml(S.cwd, 'cd')}${quick}
+  const nTrash = store.get('trash', []).length;
+  const top = `${vols}${connect}${crumbsHtml(S.cwd, 'cd')}${quick}
   <div class="toolbar">
-    <button class="chip" data-act="newFile">${I.file} ${t('file')}</button>
-    <button class="chip" data-act="newFolder">${I.folder} ${t('folder')}</button>
-    ${hasA ? `<button class="chip" data-act="importFile">${I.down} ${t('import')}</button>` : ''}
-    <button class="chip" data-act="fileSort">${I.sort} ${sortL}</button>
-    <button class="chip ${S.showHidden ? 'on' : ''}" data-act="toggleHidden">${I.eye} ${t('hidden')}</button>
+    <button class="chip ic" data-act="newFile" aria-label="${t('newFile')}">${I.fileplus}</button>
+    <button class="chip ic" data-act="newFolder" aria-label="${t('newFolder')}">${I.folderplus}</button>
+    ${hasA ? `<button class="chip ic" data-act="importFile" aria-label="${t('import')}">${I.down}</button>` : ''}
+    <span class="tsp"></span>
+    <button class="chip ic" data-act="fileSort" aria-label="${t('sortedBy', sortL)}">${{name:I.az, date:I.clock, size:I.size}[S.fileSort]}</button>
+    <button class="chip ic ${S.showHidden ? 'on' : ''}" data-act="toggleHidden" aria-label="${S.showHidden ? t('hideHidden') : t('showHidden')}">${S.showHidden ? I.eye : I.eyeoff}</button>
+    <button class="chip ic" data-act="trash" aria-label="${t('trash')}">${I.trash}${nTrash ? `<span class="cnt" style="position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;font-size:10px">${nTrash}</span>` : ''}</button>
   </div>
-  <div class="search">${I.search}<input id="fileQ" placeholder="${t('searchFolder')}" value="${esc(S.fileQuery)}"></div>
+  <div class="search">${I.search}<input id="fileQ" placeholder="${t('searchFolder')}" value="${esc(S.fileQuery)}"></div>`;
+  if (S.filesLoading) return top + `<div class="card" style="padding:4px 10px">${[...Array(6)].map((_, i) => `<div class="skrow"><span class="sk a"></span><div style="flex:1"><div class="sk b" style="width:${[62,48,70,40,55,66][i]}%"></div><div class="sk c"></div></div></div>`).join('')}</div>`;
+  return `${top}
   <div class="card stag" style="padding:4px 10px">
-    ${up !== null ? `<div class="frow"><button class="ficon dir" data-act="cd" data-v="${esc(up)}">${I.left}</button><button class="body" data-act="cd" data-v="${esc(up)}"><div class="n">..</div><div class="s">${t('parent')}</div></button></div>` : ''}
+    ${up !== null ? `<div class="frow"><button class="ficon dir" data-act="cd" data-v="${esc(up)}" aria-label="${t('parent')}">${I.left}</button><button class="body" data-act="cd" data-v="${esc(up)}"><div class="n">..</div></button></div>` : ''}
     ${shown.length ? shown.map(f => {
       const p = join(S.cwd, f.name), k = f.dir ? 'dir' : kind(f.name);
       const [cls, ic] = f.dir ? ['dir', I.folder] : KICON[k];
-      const thumb = k === 'img' && hasA && f.size < 15e6 ? `<img loading="lazy" src="${esc(FS.url(p))}" onerror="this.remove()" alt="">` : ic;
-      return `<div class="frow">
-        <button class="ficon ${cls}" data-act="openItem" data-v="${esc(p)}" data-dir="${f.dir ? 1 : 0}">${f.dir ? ic : thumb}</button>
+      const isThumb = k === 'img' && hasA && f.size < 15e6;
+      const thumb = isThumb ? `<img loading="lazy" src="${esc(FS.url(p))}" onload="this.parentElement.classList.remove('sk')" onerror="this.parentElement.classList.remove('sk');this.remove()" alt="">` : ic;
+      return `<div class="frow" data-row="${esc(p)}">
+        <button class="ficon ${cls} ${isThumb ? 'sk' : ''}" data-act="openItem" data-v="${esc(p)}" data-dir="${f.dir ? 1 : 0}">${f.dir ? ic : thumb}</button>
         <button class="body" data-act="openItem" data-v="${esc(p)}" data-dir="${f.dir ? 1 : 0}"><div class="n">${esc(f.name)}</div><div class="s">${f.dir ? (f.size === 1 ? t('el1') : t('elN', f.size)) : fmtSize(f.size)} · ${fmtDate(f.modified)}</div></button>
         <button class="more" data-act="fileMenu" data-v="${esc(p)}" data-dir="${f.dir ? 1 : 0}">${I.dots}</button>
       </div>`; }).join('') : `<div class="empty">${q ? t('noResults') : t('emptyFolder')}</div>`}
@@ -1041,7 +1256,7 @@ function openItem(p, isDir){
 }
 function fileMenu(p, isDir){
   const k = isDir ? 'dir' : kind(basename(p));
-  openSheet(`<h3 style="word-break:break-all">${esc(basename(p))}</h3><div class="menu">
+  openSheet(`<h3 style="word-break:break-all">${isDir ? I.folder : I.file}${esc(basename(p))}</h3><div class="menu">
     ${isDir ? `<button data-act="cd" data-v="${esc(p)}">${I.folder} ${t('open')}</button>` : k === 'txt' ? `<button data-act="open" data-v="${esc(p)}">${I.edit} ${t('openEdit')}</button>` : ''}
     ${!isDir && hasA ? `<button data-act="fOpenWith" data-v="${esc(p)}">${I.ext} ${t('openWith')}</button>` : ''}
     ${!isDir && (k === 'other' || k === 'arc' || k === 'pdf') ? `<button data-act="open" data-v="${esc(p)}">${I.file} ${t('openText')}</button>` : ''}
@@ -1057,11 +1272,11 @@ function movePicker(src, at){
   const dirs = FS.list(at).filter(f => f.dir && !f.name.startsWith('.') && join(at, f.name) !== src).sort((a, b) => a.name.localeCompare(b.name));
   const invalid = at === dirname(src);
   const ok = storageOk();
-  openSheet(`<h3>${t('moveQ', esc(basename(src)))}</h3>
+  openSheet(`<h3>${I.move}${t('moveQ', esc(basename(src)))}</h3>
     ${ok ? `<div class="vols"><button class="${!isApp(at) ? 'on' : ''}" data-act="mvAt" data-v="">${I.phone} ${t('phone')}</button><button class="${isApp(at) ? 'on' : ''}" data-act="mvAt" data-v="@app">${I.lock} ${t('private')}</button></div>` : ''}
     ${crumbsHtml(at, 'mvAt')}
     <div class="card picker" style="padding:4px 10px">${dirs.length ? dirs.map(d => `<div class="frow"><button class="ficon dir" data-act="mvAt" data-v="${esc(join(at, d.name))}">${I.folder}</button><button class="body" data-act="mvAt" data-v="${esc(join(at, d.name))}"><div class="n">${esc(d.name)}</div></button></div>`).join('') : `<div class="empty">${t('noSub')}</div>`}</div>
-    <div class="bigbtns"><button class="btn" data-act="mvNewDir">${t('plusFolder')}</button><button class="btn p" data-act="mvHere" ${invalid ? 'style="opacity:.5"' : ''}>${t('moveHere')}</button></div>`);
+    <div class="bigbtns"><button class="btn ic" data-act="mvNewDir" aria-label="${t('newFolder')}">${I.folderplus}</button><button class="btn p ${invalid ? 'off' : ''}" data-act="mvHere">${I.move}${t('moveHere')}</button></div>`);
 }
 window.onImported = name => { if (name){ toast(t('imported', name)); render(); } else toast(t('importCancel')); };
 
@@ -1069,9 +1284,9 @@ window.onImported = name => { if (name){ toast(t('imported', name)); render(); }
 const ED = {path:null, dirty:false, timer:null};
 const ED_IC = {tDate:I.cal, tCheck:I.box2, tBullet:I.list, tLine:I.minus, tMono:I.type, tFind:I.search};
 function edLabels(){
-  $('#edSaveBtn').textContent = t('save'); $('#edText').placeholder = t('writeHere');
+  $('#edSaveBtn').innerHTML = I.ok; $('#edSaveBtn').setAttribute('aria-label', t('save')); $('#edText').placeholder = t('writeHere');
   $('#edTools').innerHTML = [['edIns','date','tDate'],['edIns','check','tCheck'],['edIns','bullet','tBullet'],['edIns','line','tLine'],['edMono','','tMono'],['edFind','','tFind']]
-    .map(([a, v, k]) => `<button class="chip" data-act="${a}" ${v ? `data-v="${v}"` : ''}>${ED_IC[k]}${t(k)}</button>`).join('');
+    .map(([a, v, k]) => `<button class="chip ic ${k === 'tMono' && store.get('mono', false) ? 'on' : ''}" data-act="${a}" ${v ? `data-v="${v}"` : ''} aria-label="${t(k)}">${ED_IC[k]}</button>`).join('');
 }
 function openEditor(p){
   const c = FS.read(p);
@@ -1085,8 +1300,8 @@ function openEditor(p){
 }
 function edStatus(){
   const v = $('#edText').value;
-  $('#edCount').textContent = t('counts', (v.trim().match(/\S+/g) || []).length, v.length, v.split('\n').length);
-  $('#edState').innerHTML = ED.dirty ? t('unsaved') : `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--green)">${svgI(I.ok, 13)}${t('savedOk')}</span>`;
+  $('#edCount').innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px">${svgI(I.type, 13)}${(v.trim().match(/\S+/g) || []).length} · ${v.length} · ${v.split('\n').length}</span>`;
+  $('#edState').innerHTML = ED.dirty ? t('unsaved') : `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--acc)">${svgI(I.ok, 13)}${t('savedOk')}</span>`;
 }
 function edSave(silent){
   if (!ED.path) return;
@@ -1109,7 +1324,7 @@ let sheetT = null;
 function openSheet(html){
   clearTimeout(sheetT); const ov = $('#ov'), sh = $('#sheet'); const was = ov.classList.contains('show') && !ov.classList.contains('closing');
   ov.classList.remove('closing');
-  sh.innerHTML = '<div class="grab"></div>' + html; ov.classList.add('show');
+  sh.innerHTML = '<div class="grab"></div>' + html; ov.classList.add('show'); $('#snack').classList.remove('show');
   sh.style.animation = was ? 'none' : '';
 }
 function closeSheet(instant){
@@ -1120,28 +1335,65 @@ function closeSheet(instant){
   sheetT = setTimeout(() => { ov.classList.remove('show', 'closing'); $('#sheet').innerHTML = ''; }, 220);
 }
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeSheet(); });
+(() => {
+  const sh = $('#sheet'); let y0 = null, dy = 0;
+  sh.addEventListener('touchstart', e => { if (sh.scrollTop > 0 || e.target.closest('input,textarea,select,.picker')){ y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, {passive:true});
+  sh.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 6){ sh.style.transition = 'none'; sh.style.transform = `translateY(${dy}px)`; } }, {passive:true});
+  sh.addEventListener('touchend', () => {
+    if (y0 === null) return; y0 = null; sh.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)';
+    if (dy > 110){ sh.style.transform = 'translateY(100%)'; $('#ov').style.transition = 'opacity .24s'; $('#ov').style.opacity = '0';
+      setTimeout(() => { closeSheet(true); sh.style.transform = sh.style.transition = ''; $('#ov').style.opacity = $('#ov').style.transition = ''; }, 240); }
+    else { sh.style.transform = ''; setTimeout(() => { sh.style.transition = ''; }, 260); }
+  });
+})();
 
 /* ================= AJUSTES ================= */
 function settingsSheet(){
-  const ok = storageOk(), nOk = hasA ? !!call('notificationsGranted') : true;
-  openSheet(`<h3>${t('settings')}</h3>
-    <div class="setAv"><button data-act="setPhoto">${avatarHtml()}</button><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start">
-      <button class="btn sm" data-act="setPhoto">${t('changePhoto')}</button>${S.profile.photo ? `<button style="color:var(--red);font-weight:700;font-size:13px;padding-left:4px" data-act="rmPhoto">${t('removePhoto')}</button>` : ''}</div></div>
-    <div class="f"><label>${t('yourName')}</label><input id="sName" value="${esc(S.profile.name)}" placeholder="${t('namePh')}"></div>
-    <div class="f"><label>${t('language')}</label><div class="seg"><button class="${LANG === 'es' ? 'on' : ''}" data-act="setLang" data-v="es"><span class="lc">ES</span>Español</button><button class="${LANG === 'en' ? 'on' : ''}" data-act="setLang" data-v="en"><span class="lc">EN</span>English</button></div></div>
-    <div class="f"><label>${t('theme')}</label><div class="seg">${['light','dark','system'].map(m => `<button class="${S.profile.theme === m ? 'on' : ''}" data-act="setTheme" data-v="${m}">${t(m)}</button>`).join('')}</div></div>
-    <div class="f"><label>${t('accent')}</label><div class="opts">${Object.keys(ACCENTS).map(a => `<button class="swatch ${S.profile.accent === a ? 'on' : ''}" style="background:${ACCENTS[a][0]}" data-act="setAccent" data-v="${a}"></button>`).join('')}</div></div>
-    <div class="row"><div class="f"><label>${t('focusMin')}</label><input type="number" id="sFocus" min="1" max="180" value="${S.timer.focusMin}"></div><div class="f"><label>${t('breakMin')}</label><input type="number" id="sBreak" min="1" max="60" value="${S.timer.breakMin}"></div></div>
-    <div class="f"><label>${t('weekStart')}</label><div class="seg"><button class="${S.profile.weekStart === 1 ? 'on' : ''}" data-act="setWeek" data-v="1">${t('monday')}</button><button class="${S.profile.weekStart === 0 ? 'on' : ''}" data-act="setWeek" data-v="0">${t('sunday')}</button></div></div>
-    <div class="menu" style="margin:4px 0 6px">
-      <button data-act="reqStorage">${I.phone} ${t('phoneFiles')} <span class="st ${ok ? 'ok' : ''}">${ok ? svgI(I.ok, 14) + t('granted') : t('tapAllow')}</span></button>
-      <button data-act="reqNotif">${I.bell} ${t('notifications')} <span class="st ${nOk ? 'ok' : ''}">${nOk ? svgI(I.ok, 14) + t('granted') : t('tapAllow')}</span></button>
-      <button data-act="clearDone">${I.task} ${t('clearDone')}</button>
-      <button data-act="backup">${I.up} ${t('backup')}</button>
-      <button data-act="replayIntro">${I.replay} ${t('replayIntro')}</button>
+  const ok = storageOk(), nOk = hasA ? !!call('notificationsGranted') : true, aOk = hasA ? !!call('exactAlarmsAllowed') : true;
+  const pr = hasA && !!call('privacyOptionsRequired');
+  const st = good => `<span class="st ${good ? 'ok' : ''}">${good ? I.ok : `${t('allow')}${I.right}`}</span>`;
+  const go = `<span class="st">${I.right}</span>`;
+  const ver = hasA ? call('appVersion') : 'web';
+  openSheet(`<h3>${I.gear}${t('settings')}</h3>
+    <div class="setAv"><button class="avb" data-act="setPhoto" aria-label="${t('changePhoto')}">${avatarHtml()}<span class="cam">${I.cam}</span></button>
+      <div class="f" style="flex:1;margin:0"><input id="sName" value="${esc(S.profile.name)}" placeholder="${t('namePh')}" aria-label="${t('yourName')}"></div>
+      ${S.profile.photo ? `<button class="iconbtn sm" data-act="rmPhoto" aria-label="${t('removePhoto')}">${I.x}</button>` : ''}</div>
+    <div class="ssec">${I.eye}${t('appearance')}</div>
+    <div class="seg" style="margin-bottom:10px"><button class="${LANG === 'es' ? 'on' : ''}" data-act="setLang" data-v="es"><span class="lc">ES</span>Español</button><button class="${LANG === 'en' ? 'on' : ''}" data-act="setLang" data-v="en"><span class="lc">EN</span>English</button></div>
+    <div class="row" style="align-items:center">
+      <div class="seg">${[['light', I.sun], ['dark', I.moon], ['system', I.auto]].map(([m, ic]) => `<button class="${S.profile.theme === m ? 'on' : ''}" data-act="setTheme" data-v="${m}" aria-label="${t(m)}">${ic}</button>`).join('')}</div>
+      <div class="opts" style="flex:none">${Object.keys(ACCENTS).map(a => `<button class="swatch ${S.profile.accent === a ? 'on' : ''}" style="background:${ACCENTS[a][0]}" data-act="setAccent" data-v="${a}" aria-label="${t('c' + cap(a))}"></button>`).join('')}</div>
     </div>
-    <div class="bigbtns"><button class="btn p" data-act="saveSettings">${t('save')}</button></div>
-    <p class="muted" style="font-size:12px;text-align:center;margin:14px 0 0">${t('privacy')}</p>`);
+    <div class="ssec">${I.clock}${t('time')}</div>
+    <div class="row"><div class="f ic"><span>${I.bolt}</span><input type="number" id="sFocus" min="1" max="180" value="${S.timer.focusMin}" aria-label="${t('focusMin')}"><em>min</em></div>
+      <div class="f ic"><span>${I.coffee}</span><input type="number" id="sBreak" min="1" max="60" value="${S.timer.breakMin}" aria-label="${t('breakMin')}"><em>min</em></div></div>
+    <div class="seg" aria-label="${t('weekStart')}"><button class="${S.profile.weekStart === 1 ? 'on' : ''}" data-act="setWeek" data-v="1">${svgI(I.cal, 16)}${DOW(1)}</button><button class="${S.profile.weekStart === 0 ? 'on' : ''}" data-act="setWeek" data-v="0">${svgI(I.cal, 16)}${DOW(0)}</button></div>
+    <div class="ssec">${I.shield}${t('perms')}</div>
+    <div class="menu card" style="padding:4px 6px">
+      <button data-act="reqStorage">${I.phone} ${t('phoneFiles')} ${st(ok)}</button>
+      <button data-act="reqNotif">${I.bell} ${t('notifications')} ${st(nOk)}</button>
+      <button data-act="reqAlarm">${I.alarm} ${t('permAlarm')} ${st(aOk)}</button>
+    </div>
+    <div class="ssec">${I.box}${t('yourData')}</div>
+    <div class="menu card" style="padding:4px 6px">
+      <button data-act="backup">${I.save} ${t('backup')}</button>
+      <button data-act="restoreBk">${I.up} ${t('restoreB')}</button>
+      <button data-act="trash">${I.trash} ${t('trash')} ${go}</button>
+      <button data-act="clearDone">${I.ok} ${t('clearDone')}</button>
+      <button class="d" data-act="wipe">${I.x} ${t('wipe')}</button>
+    </div>
+    <div class="ssec">${I.info}${t('help')}</div>
+    <div class="menu card" style="padding:4px 6px">
+      <button data-act="tour">${I.compass} ${t('tourAgain')}</button>
+      <button data-act="replayIntro">${I.replay} ${t('replayIntro')}</button>
+      <button data-act="legal" data-v="terms">${I.doc} ${t('terms')} ${go}</button>
+      <button data-act="legal" data-v="privacy">${I.shield} ${t('privacyPol')} ${go}</button>
+      ${pr ? `<button data-act="adPrivacy">${I.ad} ${t('adPrivacy')} ${go}</button>` : ''}
+      ${hasA ? `<button data-act="rate">${I.rate} ${t('rate')}</button><button data-act="shareApp">${I.share} ${t('shareApp')}</button>` : ''}
+      <button data-act="contact">${I.mail} ${t('contact')}</button>
+    </div>
+    <div class="bigbtns"><button class="btn p" data-act="saveSettings">${I.ok}${t('save')}</button></div>
+    <p class="ver">${svgI(logo('vr'), 18)}Almanth ${esc(ver)}</p>`);
 }
 function refreshSettings(){
   const v = {name:$('#sName')?.value, f:$('#sFocus')?.value, b:$('#sBreak')?.value}; const sc = $('#sheet').scrollTop;
@@ -1151,46 +1403,56 @@ function refreshSettings(){
 }
 
 /* ================= BIENVENIDA ================= */
-const OB = {step:0, dir:'fw', N:6};
-function showOnboarding(){ OB.step = 0; OB.dir = 'fw'; $('#onb').classList.remove('out'); $('#onb').classList.add('show'); renderOnb(); }
+const OB = {step:0, dir:'fw', N:7, only:false, agree:false};
+function showOnboarding(){ OB.step = 0; OB.dir = 'fw'; OB.only = false; OB.agree = (S.profile.termsV || 0) >= TERMS_VERSION; $('#onb').classList.remove('out'); $('#onb').classList.add('show'); renderOnb(); }
+function showLegalOnly(){ OB.step = 1; OB.dir = 'fw'; OB.only = true; OB.agree = false; $('#onb').classList.remove('out'); $('#onb').classList.add('show'); renderOnb(); }
+function hideOnb(){ $('#onb').classList.add('out'); setTimeout(() => $('#onb').classList.remove('show', 'out'), 400); }
 function renderOnb(keep){
   const s = OB.step, P = S.profile;
-  const bar = s === 0 ? '' : `<div class="ob-top"><div class="ob-bar"><i style="width:${(s / (OB.N - 1)) * 100}%"></i></div><small>${s}/${OB.N - 1}</small></div>`;
+  const bar = s === 0 || OB.only ? '' : `<div class="ob-top"><div class="ob-bar"><i style="width:${(s / (OB.N - 1)) * 100}%"></i></div><small>${s}/${OB.N - 1}</small></div>`;
   let body = '', foot = '';
   const nextBtn = (lbl = t('next')) => `<button class="btn p" data-act="obNext">${lbl}</button>`;
-  const backBtn = `<button class="btn" style="flex:none;padding:13px 18px" data-act="obBack">${t('back')}</button>`;
+  const backBtn = OB.only ? '' : `<button class="btn ic" data-act="obBack" aria-label="${t('back')}">${I.left}</button>`;
   if (s === 0){
-    body = `<div class="ob-hero">${logoSvg}</div><h1 style="text-align:center">${t('obWelcome')}</h1><p class="lead" style="text-align:center">${t('obWelcomeP')}</p>
+    body = `<div class="ob-hero">${logo('ob')}</div><h1 style="text-align:center">${t('obWelcome')}</h1><p class="lead" style="text-align:center">${t('obWelcomeP')}</p>
       <div class="langs">${[['es','ES','Español'],['en','EN','English']].map(([k, f, n]) => `<button class="${LANG === k ? 'on' : ''}" data-act="obLang" data-v="${k}"><span class="lc big">${f}</span>${n}<i>${LANG === k ? I.check : ''}</i></button>`).join('')}</div>`;
     foot = nextBtn(t('obStart'));
   } else if (s === 1){
+    body = `<div class="ob-ic">${I.shield}</div><h1>${OB.only ? t('legalUpdated') : t('obLegal')}</h1><p class="lead">${t('obLegalP')}</p>
+      <div class="menu card" style="padding:4px 6px;margin-bottom:14px">
+        <button data-act="legal" data-v="terms">${I.doc} ${t('terms')}<span class="st">${I.right}</span></button>
+        <button data-act="legal" data-v="privacy">${I.shield} ${t('privacyPol')}<span class="st">${I.right}</span></button>
+      </div>
+      <button class="chk ${OB.agree ? 'on' : ''}" data-act="obAgree"><i>${OB.agree ? I.check : ''}</i><span>${t('agreeTx')}</span></button>`;
+    foot = backBtn + `<button class="btn p ${OB.agree ? '' : 'off'}" data-act="obNext">${I.ok}${t('accept')}</button>`;
+  } else if (s === 2){
     body = `<h1>${t('obAbout')}</h1><p class="lead">${t('obAboutP')}</p>
       <button class="bigav" data-act="obPhoto">${avatarHtml()}<span class="cam">${I.cam}</span></button>
       <p class="muted" style="text-align:center;font-size:13px;margin:0 0 22px">${t('addPhoto')}</p>
       <div class="f"><label>${t('yourName')}</label><input id="obName" value="${esc(P.name)}" placeholder="${t('namePh')}" autocomplete="given-name"></div>`;
     foot = backBtn + nextBtn();
-  } else if (s === 2){
+  } else if (s === 3){
     const prev = m => `<div class="prev ${m}"><i class="h"></i><i class="a"></i><i class="b"></i><i class="n"></i></div>`;
     body = `<h1>${t('obLook')}</h1><p class="lead">${t('obLookP')}</p>
       <div class="themes">${['light','dark','system'].map(m => `<button class="${P.theme === m ? 'on' : ''}" data-act="obTheme" data-v="${m}">${prev(m[0] === 'l' ? 'l' : m[0] === 'd' ? 'd' : 's')}${t(m)}</button>`).join('')}</div>
       <div class="ob-sec">${t('accent')}</div>
       <div class="opts">${Object.keys(ACCENTS).map(a => `<button class="opt ${P.accent === a ? 'on' : ''}" data-act="obAccent" data-v="${a}"><span style="width:16px;height:16px;border-radius:5px;display:inline-block;background:${ACCENTS[a][0]};box-shadow:0 0 0 2px rgba(255,255,255,.6)"></span>${t('c' + cap(a))}</button>`).join('')}</div>`;
     foot = backBtn + nextBtn();
-  } else if (s === 3){
-    const st = (lbl, key, mn, mx, step) => `<div class="stepper"><b>${lbl}</b><div class="ctl"><button data-act="obStep" data-v="${key}:-${step}:${mn}:${mx}">–</button><span>${S.timer[key]} min</span><button data-act="obStep" data-v="${key}:${step}:${mn}:${mx}">+</button></div></div>`;
+  } else if (s === 4){
+    const st = (lbl, key, mn, mx, step) => `<div class="stepper"><b>${lbl}</b><div class="ctl"><button data-act="obStep" data-v="${key}:-${step}:${mn}:${mx}" aria-label="-">${svgI(I.minus, 18)}</button><span>${S.timer[key]} min</span><button data-act="obStep" data-v="${key}:${step}:${mn}:${mx}" aria-label="+">${svgI(I.plus, 18)}</button></div></div>`;
     body = `<h1>${t('obRhythm')}</h1><p class="lead">${t('obRhythmP')}</p>
       <div class="ob-sec" style="margin-top:0">${t('obUses')}</div>
       <div class="opts">${['uStudy','uWork','uPersonal','uCreative','uHealth','uHome'].map(u => `<button class="opt ${P.uses.includes(u) ? 'on' : ''}" data-act="obUse" data-v="${u}">${t(u)}</button>`).join('')}</div>
-      <div class="ob-sec">${t('focus')}</div>${st(t('focusLen'), 'focusMin', 5, 180, 5)}${st(t('breakLen'), 'breakMin', 1, 60, 1)}
+      <div class="ob-sec">${t('focus')}</div>${st(svgI(I.bolt, 18), 'focusMin', 5, 180, 5)}${st(svgI(I.coffee, 18), 'breakMin', 1, 60, 1)}
       <div class="ob-sec">${t('weekStart')}</div>
       <div class="seg"><button class="${P.weekStart === 1 ? 'on' : ''}" data-act="obWeek" data-v="1">${t('monday')}</button><button class="${P.weekStart === 0 ? 'on' : ''}" data-act="obWeek" data-v="0">${t('sunday')}</button></div>`;
     foot = backBtn + nextBtn();
-  } else if (s === 4){
-    const ok = storageOk(), nOk = hasA ? !!call('notificationsGranted') : true;
+  } else if (s === 5){
+    const ok = storageOk(), nOk = hasA ? !!call('notificationsGranted') : true, aOk = hasA ? !!call('exactAlarmsAllowed') : true;
     const row = (ic, tt, tp, good, act) => `<div class="perm"><div class="ic">${ic}</div><div class="tx"><b>${tt}</b><small>${tp}</small></div>${good ? `<span class="ok">${I.check}</span>` : `<button class="btn p sm" data-act="${act}">${t('allow')}</button>`}</div>`;
     body = `<h1>${t('obPerms')}</h1><p class="lead">${t('obPermsP')}</p>
-      ${row(I.folder, t('permFiles'), t('permFilesP'), ok, 'reqStorage')}${row(I.bell, t('permNotif'), t('permNotifP'), nOk, 'reqNotif')}`;
-    foot = backBtn + nextBtn(ok && nOk ? t('next') : t('skip'));
+      ${row(I.folder, t('permFiles'), t('permFilesP'), ok, 'reqStorage')}${row(I.bell, t('permNotif'), t('permNotifP'), nOk, 'reqNotif')}${row(I.alarm, t('permAlarm'), t('permAlarmP'), aOk, 'reqAlarm')}`;
+    foot = backBtn + nextBtn(ok && nOk && aOk ? t('next') : t('skip'));
   } else {
     const cols = ['#2563EB','#60A5FA','#0B0D12','#93C5FD','#1E3A8A','#0EA5E9'];
     const cf = [...Array(18)].map((_, i) => { const a = i / 18 * Math.PI * 2, r = 90 + (i % 3) * 25;
@@ -1207,9 +1469,119 @@ function finishOnboarding(){
   saveTimer();
   seedFolder(); seedData();
   S.cwd = null; S.tab = 'home'; S.anim = true; S.weekStart = null;
-  $('#onb').classList.add('out'); setTimeout(() => $('#onb').classList.remove('show', 'out'), 400);
-  render(); syncReminders();
+  hideOnb();
+  render(); syncReminders(); startAds();
+  if (!store.get('toured', false)) setTimeout(startTour, 700);
 }
+
+/* ================= GUÍA ================= */
+const TOUR = [
+  {sel:'#nav button:nth-of-type(1)', ic:'home', k:'tHome', tab:'home'},
+  {sel:'#nav button:nth-of-type(2)', ic:'clock', k:'tTime'},
+  {sel:'#nav button:nth-of-type(3)', ic:'bulb', k:'tIdeas'},
+  {sel:'#nav button:nth-of-type(4)', ic:'folder', k:'tFiles'},
+  {sel:'#fab', ic:'plus', k:'tFab', tab:'time'},
+  {sel:'.hdr .iconbtn', ic:'gear', k:'tSet', tab:'home'}
+];
+const TR = {i:0};
+function startTour(){ closeSheet(true); TR.i = 0; $('#tour').classList.add('show'); tourStep(); }
+function tourStep(){
+  const st = TOUR[TR.i];
+  let wait = 0;
+  if (st.tab && S.tab !== st.tab){ S.tab = st.tab; if (st.tab === 'time') S.timeMode = 'agenda'; S.anim = true; render(); wait = 380; }
+  const tip = $('#tour .tip');
+  tip.innerHTML = `<div class="tin"><div class="th"><span class="tico">${I[st.ic]}</span><b>${t(st.k + 'T')}</b></div><p>${t(st.k + 'P')}</p>
+    <div class="tf"><div class="dots">${TOUR.map((_, i) => `<i class="${i === TR.i ? 'on' : ''}"></i>`).join('')}</div>
+    <button class="iconbtn sm" data-act="tourEnd" aria-label="${t('skipTour')}">${I.x}</button>
+    <button class="btn p sm" data-act="tourNext" aria-label="${t('next')}">${TR.i === TOUR.length - 1 ? I.ok : I.right}</button></div></div>`;
+  setTimeout(() => {
+    const el = $(st.sel); if (!el) return;
+    const r = el.getBoundingClientRect(), p = 6, hole = $('#tour .hole');
+    Object.assign(hole.style, {left:(r.left - p) + 'px', top:(r.top - p) + 'px', width:(r.width + p * 2) + 'px', height:(r.height + p * 2) + 'px', borderRadius:(parseFloat(getComputedStyle(el).borderRadius) || 14) + p + 'px'});
+    const below = r.top + r.height / 2 < innerHeight / 2;
+    tip.style.top = below ? (r.bottom + 20) + 'px' : 'auto'; tip.style.bottom = below ? 'auto' : (innerHeight - r.top + 20) + 'px';
+  }, wait);
+}
+function endTour(){ store.set('toured', true); $('#tour').classList.remove('show'); if (S.tab !== 'home') go('home'); }
+$('#tour').addEventListener('click', e => { if (!e.target.closest('.tip')) A.tourNext(); });
+
+/* ================= LEGAL ================= */
+function openLegal(kind){
+  const d = (LEGAL[LANG] || LEGAL.es)[kind], el = $('#legal'), body = $('#lgBody');
+  $('#lgTitle').textContent = d.title; body.classList.remove('in');
+  body.innerHTML = [90, 100, 96, 70, 100, 85, 92, 60, 98, 80].map(w => `<div class="sk l" style="width:${w}%"></div>`).join('');
+  el.classList.remove('hiding'); el.classList.add('show'); body.scrollTop = 0;
+  setTimeout(() => { body.innerHTML = d.body(LEGAL_CONFIG); body.classList.add('in'); }, 280);
+}
+function closeLegal(){ const el = $('#legal'); if (!el.classList.contains('show')) return; el.classList.add('hiding'); setTimeout(() => el.classList.remove('show', 'hiding'), 240); }
+
+/* ================= ANUNCIOS (solo banner, nunca pantalla completa) ================= */
+let adsOn = false;
+function adsSync(){ if (hasA) call('setAdsVisible', adsOn && !['#onb', '#editor', '#legal', '#tour'].some(q => $(q).classList.contains('show'))); }
+function startAds(){ if (adsOn || !hasA || (S.profile.termsV || 0) < TERMS_VERSION) return; adsOn = true; call('startAds'); adsSync(); }
+['#onb', '#editor', '#legal', '#tour'].forEach(q => new MutationObserver(adsSync).observe($(q), {attributes:true, attributeFilter:['class']}));
+window.onPrivacyOptions = () => { if ($('#ov').classList.contains('show') && $('#sName')) refreshSettings(); };
+
+/* ================= PAPELERA ================= */
+const TRASH_DAYS = 30;
+const trashRoot = p => isApp(p) ? '@app/.trash' : 'Almanth/.trash';
+function toTrash(p, isDir){
+  const root = trashRoot(p);
+  if (p === root || p.startsWith(root + '/') || root.startsWith(p + '/')) return false;
+  if (!isApp(p)) FS.mkdir('Almanth');
+  FS.mkdir(root);
+  const id = uid(), box = join(root, id);
+  if (!FS.mkdir(box)) return null;
+  if (!FS.move(p, box)){ FS.remove(box); return null; }
+  const it = {id, name:basename(p), from:dirname(p), box, dir:!!isDir, at:Date.now()};
+  store.set('trash', [...store.get('trash', []), it]);
+  return it;
+}
+function restoreTrash(id){
+  const list = store.get('trash', []), it = list.find(x => x.id === id); if (!it) return false;
+  if (!FS.exists(it.from)) FS.mkdir(it.from);
+  let name = it.name;
+  if (FS.exists(join(it.from, name))){ name = uniqueName(it.from, name); if (!FS.rename(join(it.box, it.name), name)) return false; }
+  if (!FS.move(join(it.box, name), it.from)) return false;
+  FS.remove(it.box);
+  store.set('trash', list.filter(x => x.id !== id));
+  return true;
+}
+function purgeTrash(all){
+  const now = Date.now(), list = store.get('trash', []);
+  const keep = list.filter(it => {
+    const reachable = isApp(it.box) || storageOk();
+    if (!reachable) return true;
+    if (all || now - it.at > TRASH_DAYS * 864e5){ FS.remove(it.box); return false; }
+    return FS.exists(it.box);
+  });
+  store.set('trash', keep);
+}
+function trashSheet(){
+  const list = store.get('trash', []).sort((a, b) => b.at - a.at);
+  openSheet(`<h3>${I.trash}${t('trash')}</h3><p class="muted" style="margin:-6px 0 14px;font-size:13px">${t('trashP', TRASH_DAYS)}</p>
+    <div class="card picker" style="padding:4px 10px">${list.length ? list.map(it => {
+      const left = Math.max(0, TRASH_DAYS - Math.floor((Date.now() - it.at) / 864e5));
+      return `<div class="frow"><span class="ficon ${it.dir ? 'dir' : ''}">${it.dir ? I.folder : I.file}</span>
+        <div class="body"><div class="n">${esc(it.name)}</div><div class="s" style="display:flex;align-items:center;gap:5px">${svgI(isApp(it.from) ? I.lock : I.phone, 12)}${esc(it.from.replace(/^@app\/?/, '') || '/')} · ${svgI(I.clock, 12)}${left}d</div></div>
+        <button class="more" data-act="trRestore" data-v="${it.id}" aria-label="${t('restore')}" style="color:var(--acc)">${I.undo}</button>
+        <button class="more" data-act="trDel" data-v="${it.id}" aria-label="${t('delete')}">${I.x}</button></div>`; }).join('') : emptyHtml(I.trash, t('trashEmpty'))}</div>
+    ${list.length ? `<div class="bigbtns"><button class="btn" data-act="trEmpty">${I.trash}${t('emptyTrash')}</button></div>` : ''}`);
+}
+
+/* ================= RESPALDO ================= */
+window.onPickedText = txt => {
+  if (txt == null) return;
+  let d; try{ d = JSON.parse(txt); }catch(e){ return toast(t('badBackup')); }
+  if (!d || !Array.isArray(d.tasks) || !Array.isArray(d.ideas)) return toast(t('badBackup'));
+  confirmSheet(t('restoreQ'), t('restoreP', d.tasks.length, d.ideas.length), t('restore'), () => {
+    S.tasks = d.tasks.filter(x => x && x.id && typeof x.title === 'string').map(x => ({prio:'media', remind:'no', notes:'', cat:'', date:'', time:'', dur:0, done:false, ...x, nid:x.nid || nid()}));
+    S.ideas = d.ideas.filter(i => i && i.id).map(i => ({title:'', text:'', color:'blue', pinned:false, created:Date.now(), updated:Date.now(), ...i, tags:Array.isArray(i.tags) ? i.tags : []}));
+    if (d.focusLog && typeof d.focusLog === 'object'){ S.focusLog = d.focusLog; store.set('focusLog', S.focusLog); }
+    store.set('seeded', true); saveTasks(); saveIdeas(); S.anim = true; render(); toast(t('restoredOk'));
+  });
+};
+$('#txtIn').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => window.onPickedText(String(rd.result)); rd.readAsText(f); });
 
 /* ================= eventos ================= */
 document.addEventListener('input', e => {
@@ -1245,11 +1617,28 @@ const A = {
   },
   reqStorage: () => { if (!storageOk()) call('requestStorage'); },
   reqNotif: () => call('requestNotifications'),
+  reqAlarm: () => { if (hasA && !call('exactAlarmsAllowed')) call('requestExactAlarms'); },
+  restoreBk: () => { closeSheet(true); if (hasA) call('pickText'); else { const i = $('#txtIn'); i.value = ''; i.click(); } },
+  trash: () => trashSheet(),
+  trRestore: v => { if (restoreTrash(v)){ haptic(); toast(t('restored')); render(); } else toast(t('cantRestore')); trashSheet(); },
+  trDel: v => confirmSheet(t('delForeverQ'), t('cantUndo'), t('delete'), () => { const l = store.get('trash', []), it = l.find(x => x.id === v); if (it) FS.remove(it.box); store.set('trash', l.filter(x => x.id !== v)); render(); trashSheet(); }),
+  trEmpty: () => confirmSheet(t('emptyTrashQ'), t('cantUndo'), t('emptyTrash'), () => { purgeTrash(true); render(); toast(t('trashEmpty')); }),
+  wipe: () => confirmSheet(t('wipeQ'), t('wipeP'), t('wipeOk'), () => { if (hasA) call('wipeAll'); else { Object.keys(localStorage).filter(k => k.startsWith('org_')).forEach(k => localStorage.removeItem(k)); location.reload(); } }),
+  legal: v => openLegal(v),
+  lgClose: () => closeLegal(),
+  adPrivacy: () => call('showPrivacyOptions'),
+  rate: () => openUrl('market://details?id=' + (call('packageName') || 'com.almanth.app')),
+  shareApp: () => call('share', 'Almanth', t('shareAppTx') + ' https://play.google.com/store/apps/details?id=' + (call('packageName') || 'com.almanth.app')),
+  contact: () => openUrl('mailto:' + LEGAL_CONFIG.email),
+  tour: () => startTour(),
+  tourNext: () => { haptic(); if (TR.i >= TOUR.length - 1) return endTour(); TR.i++; tourStep(); },
+  tourEnd: () => endTour(),
+  obAgree: () => { OB.agree = !OB.agree; haptic(); renderOnb(true); },
   replayIntro: () => { closeSheet(true); showOnboarding(); },
   clearDone: () => { const n = S.tasks.filter(x => x.done).length; S.tasks = S.tasks.filter(x => !x.done); saveTasks(); closeSheet(); render(); toast(t('nCleared', n)); },
   backup: () => {
     const dir = join(homeDir(), 'Backups'); FS.mkdir(homeDir()); FS.mkdir(dir);
-    const name = `Organiza ${today()}.json`;
+    const name = `Almanth ${today()}.json`;
     FS.write(join(dir, name), JSON.stringify({tasks:S.tasks, ideas:S.ideas, focusLog:S.focusLog, profile:{...S.profile, photo:''}}, null, 2));
     closeSheet(); toast(t('savedIn', prettyPath(join(dir, name))));
   },
@@ -1257,23 +1646,32 @@ const A = {
   newTask: () => taskSheet(null),
   editTask: el => taskSheet(S.tasks.find(x => x.id === el.dataset.id)),
   saveTask: el => saveTaskFromSheet(el.dataset.id),
-  toggleTask: el => { const x = S.tasks.find(y => y.id === el.dataset.id); x.done = !x.done; if (x.done) call('vibrate', 30); saveTasks(); render(); },
-  delTask: el => confirmSheet(t('delTaskQ'), t('cantUndo'), t('delete'), () => { S.tasks = S.tasks.filter(x => x.id !== el.dataset.id); saveTasks(); render(); toast(t('taskDeleted')); }),
+  toggleTask: el => {
+    const x = S.tasks.find(y => y.id === el.dataset.id); x.done = !x.done; haptic(); saveTasks();
+    document.querySelectorAll('.task').forEach(r => { if (r.dataset.row === x.id){ r.classList.toggle('isdone', x.done); const c = r.querySelector('.check'); c.classList.toggle('done', x.done); } });
+    clearTimeout(S._tt); S._tt = setTimeout(render, 700);
+  },
+  delTask: el => {
+    const id = el.dataset.id, i = S.tasks.findIndex(x => x.id === id); if (i < 0) return;
+    const [x] = S.tasks.splice(i, 1); saveTasks(); closeSheet(); haptic();
+    collapseRow(id, render);
+    snack(t('taskDeleted'), () => { S.tasks.splice(Math.min(i, S.tasks.length), 0, x); saveTasks(); render(); });
+  },
   focusTask: el => { S.timer.taskId = el.dataset.id; saveTimer(); closeSheet(true); S.timeMode = 'focus'; go('time'); },
   pickOpt: el => { el.parentElement.querySelectorAll('.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); },
   flip: el => el.classList.toggle('on'),
-  timeMode: v => { S.timeMode = v; S.anim = true; render(); },
-  selDay: v => { S.selDay = v; S.weekStart = weekStartOf(v); render(); },
-  week: v => { S.weekStart = addDays(S.weekStart, 7 * Number(v)); S.selDay = S.weekStart <= today() && today() <= addDays(S.weekStart, 6) ? today() : S.weekStart; S.anim = true; render(); },
+  timeMode: v => { if (S.timeMode === v) return; S.dir = v === 'focus' ? 'fromR' : 'fromL'; S.timeMode = v; S.anim = true; haptic(); render(); },
+  week: v => { S.weekStart = addDays(S.weekStart, 7 * Number(v)); S.selDay = S.weekStart <= today() && today() <= addDays(S.weekStart, 6) ? today() : S.weekStart; S.dir = Number(v) > 0 ? 'fromR' : 'fromL'; S.anim = true; haptic(); render(); },
+  selDay: v => { if (v !== S.selDay) haptic(); const jump = weekStartOf(v) !== S.weekStart; S.selDay = v; S.weekStart = weekStartOf(v); if (jump){ S.anim = true; } render(); },
   // enfoque
-  timerToggle: () => { S.timer.running ? timerPause() : timerStart(); render(); },
+  timerToggle: () => { S.timer.running ? timerPause() : timerStart(); haptic(); render(); },
   timerReset: () => { if (S.timer.running) timerPause(); S.timer._carry = 0; S.timer.remaining = timerTotal(); saveTimer(); render(); },
   timerSkip: () => { if (S.timer.running) timerPause(); S.timer._carry = 0; S.timer.mode = S.timer.mode === 'focus' ? 'break' : 'focus'; S.timer.remaining = timerTotal(); saveTimer(); render(); },
   timerAdj: v => {
     const tm = S.timer, key = tm.mode === 'focus' ? 'focusMin' : 'breakMin';
     const nv = Math.min(180, Math.max(5, Math.round((tm[key] + Number(v)) / 5) * 5));
     const diff = (nv - tm[key]) * 60; tm[key] = nv;
-    if (tm.running){ tm.endAt = Math.max(Date.now() + 1000, tm.endAt + diff * 1000); call('scheduleOne', TIMER_ALERT_ID, tm.endAt, t('timeUp'), 'Organiza'); }
+    if (tm.running){ tm.endAt = Math.max(Date.now() + 1000, tm.endAt + diff * 1000); call('scheduleOne', TIMER_ALERT_ID, tm.endAt, t('timeUp'), 'Almanth'); }
     else tm.remaining = timerTotal();
     saveTimer(); render();
   },
@@ -1288,7 +1686,12 @@ const A = {
     else S.ideas.push({id:uid(), created:Date.now(), updated:Date.now(), ...d});
     saveIdeas(); closeSheet(); render(); toast(id ? t('ideaUpdated') : t('ideaSaved'));
   },
-  delIdea: el => confirmSheet(t('delIdeaQ'), t('cantUndo'), t('delete'), () => { S.ideas = S.ideas.filter(i => i.id !== el.dataset.id); saveIdeas(); render(); toast(t('ideaDeleted')); }),
+  delIdea: el => {
+    const id = el.dataset.id, k = S.ideas.findIndex(x => x.id === id); if (k < 0) return;
+    const [x] = S.ideas.splice(k, 1); saveIdeas(); closeSheet(); haptic();
+    collapseRow(id, render);
+    snack(t('ideaDeleted'), () => { S.ideas.splice(Math.min(k, S.ideas.length), 0, x); saveIdeas(); render(); });
+  },
   ideaTag: v => { S.ideaTag = v; S.anim = true; render(); },
   ideaToTask: el => { const i = S.ideas.find(x => x.id === el.dataset.id); taskSheet(null); $('#tTitle').value = i.title || i.text.slice(0, 60); $('#tNotes').value = i.text; $('#tCat').value = i.tags[0] || ''; },
   ideaToFile: el => {
@@ -1299,7 +1702,7 @@ const A = {
   },
   shareIdea: el => { const i = S.ideas.find(x => x.id === el.dataset.id); if (hasA) call('share', i.title, i.title + '\n\n' + i.text); else toast(t('androidOnly')); },
   // archivos
-  cd: (v, el) => { if (el && el.dataset && el.dataset.need === '1'){ A.reqStorage(); return; } S.cwd = v; S.fileQuery = ''; closeSheet(true); S.anim = true; render(); scrollTo(0, 0); },
+  cd: (v, el) => { if (el && el.dataset && el.dataset.need === '1'){ A.reqStorage(); return; } S.dir = v.length > (S.cwd || '').length ? 'fromR' : 'fromL'; S.cwd = v; S.fileQuery = ''; S.filesLoading = true; closeSheet(true); S.anim = true; render(); scrollTo(0, 0); },
   openItem: (v, el) => openItem(v, el.dataset.dir === '1'),
   open: v => openEditor(v),
   newFile: () => promptSheet(t('newFile'), t('sName'), uniqueName(S.cwd, t('defFile')), t('create'), n => {
@@ -1315,7 +1718,7 @@ const A = {
     closeSheet(); render(); toast(t('folderCreated'));
   }),
   importFile: () => call('importFile', S.cwd),
-  fileSort: () => { S.fileSort = {name:'date', date:'size', size:'name'}[S.fileSort]; store.set('fileSort', S.fileSort); render(); },
+  fileSort: () => { S.fileSort = {name:'date', date:'size', size:'name'}[S.fileSort]; store.set('fileSort', S.fileSort); S.anim = true; render(); toast(t('sortedBy', {name:t('sName'), date:t('sDate'), size:t('sSize')}[S.fileSort])); },
   toggleHidden: () => { S.showHidden = !S.showHidden; render(); },
   fileMenu: el => fileMenu(el.dataset.v, el.dataset.dir === '1'),
   fOpenWith: v => { closeSheet(); call('openExternal', v); },
@@ -1343,7 +1746,15 @@ const A = {
   fCopy: v => { const n = uniqueName(dirname(v), basename(v).replace(/(\.[^.]+)?$/, ' ' + t('copyW') + '$1')); if (FS.copy(v, join(dirname(v), n))){ closeSheet(); render(); toast(t('dupAs', n)); } else toast(t('cantDup')); },
   fExport: v => { closeSheet(); call('exportFile', v); },
   fShare: v => { closeSheet(); call('shareFile', v); },
-  fDelete: (v, el) => confirmSheet(t('delQ'), (el.dataset.dir === '1' ? t('delWarnDir', esc(basename(v))) : t('delWarn', esc(basename(v)))), t('delete'), () => { FS.remove(v); render(); toast(t('deleted')); }),
+  fDelete: (v, el) => {
+    const isDir = el.dataset.dir === '1';
+    const it = toTrash(v, isDir);
+    if (it === false) return confirmSheet(t('delQ'), isDir ? t('delWarnDir', esc(basename(v))) : t('delWarn', esc(basename(v))), t('delete'), () => { FS.remove(v); collapseRow(v, render); toast(t('deleted')); });
+    closeSheet();
+    if (!it) return toast(t('cantDel'));
+    haptic(); collapseRow(v, render);
+    snack(t('toTrash'), () => { if (restoreTrash(it.id)){ render(); toast(t('restored')); } else toast(t('cantRestore')); });
+  },
   // editor
   edClose: () => closeEditor(),
   edSave: () => edSave(false),
@@ -1363,7 +1774,7 @@ const A = {
       lines.forEach(m => S.tasks.push({id:uid(), nid:nid(), title:m[1].trim(), date:'', time:'', dur:0, prio:'media', cat:basename(ED.path).replace(/\.[^.]+$/, ''), done:false, remind:'no', notes:''}));
       saveTasks(); closeSheet(); toast(lines.length ? t('nTasksCreated', lines.length) : t('noChecks')); },
   edIns: v => edInsert({date:new Date().toLocaleString(LANG, {dateStyle:'long', timeStyle:'short'}), check:lineStart() + '[ ] ', bullet:lineStart() + '• ', line:lineStart() + '------------------------\n'}[v]),
-  edMono: () => { const on = !store.get('mono', false); store.set('mono', on); $('#edText').classList.toggle('mono', on); },
+  edMono: () => { const on = !store.get('mono', false); store.set('mono', on); $('#edText').classList.toggle('mono', on); edLabels(); },
   edFind: () => promptSheet(t('findIn'), t('findWhat'), S._lastFind || '', t('find'), q => {
     S._lastFind = q; closeSheet(true); const ta = $('#edText'); const v = ta.value.toLowerCase(); const ql = q.toLowerCase();
     let i = v.indexOf(ql, ta.selectionEnd); if (i < 0) i = v.indexOf(ql);
@@ -1382,6 +1793,11 @@ const A = {
   obBack: () => obGo(-1),
   obNext: () => {
     if (OB.step === 1){
+      if (!OB.agree){ toast(t('needAgree')); const c = $('.chk'); c && c.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}], {duration:300}); return; }
+      S.profile.termsV = TERMS_VERSION; S.profile.termsAt = Date.now(); saveProfile();
+      if (OB.only){ hideOnb(); startAds(); return; }
+    }
+    if (OB.step === 2){
       const el = $('#obName'); const n = (el.value || '').trim();
       if (!n){ toast(t('needName')); el.focus(); el.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}], {duration:300}); return; }
       S.profile.name = n;
@@ -1395,14 +1811,23 @@ const A = {
   promptOk: () => { const cb = S._promptCb; cb && cb($('#pVal').value.trim()); },
   confirmOk: () => { const cb = S._confirmCb; closeSheet(); cb && cb(); }
 };
-const PASS_EL = new Set(['editTask','saveTask','toggleTask','delTask','focusTask','editIdea','saveIdea','delIdea','ideaToTask','ideaToFile','shareIdea','fileMenu','pickOpt','flip']);
+const PASS_EL = new Set(['obAgree','editTask','saveTask','toggleTask','delTask','focusTask','editIdea','saveIdea','delIdea','ideaToTask','ideaToFile','shareIdea','fileMenu','pickOpt','flip']);
 document.addEventListener('click', e => {
+  const a = e.target.closest('#lgBody a[href]'); if (a){ e.preventDefault(); openUrl(a.href); return; }
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT') return;
   const fn = A[el.dataset.act]; if (!fn) return;
   e.preventDefault();
   fn(el.dataset.v !== undefined && !PASS_EL.has(el.dataset.act) ? el.dataset.v : el, el);
 });
-$('#fab').addEventListener('click', () => { if (S.tab === 'time') A.newTask(); else if (S.tab === 'ideas') A.newIdea(); else if (S.tab === 'files') A.newFile(); });
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.btn,.chip,.tile,.iconbtn,.opt,.menu button,.cbtn,.vols button,.seg button,.fst,.langs button,.themes button,.ib,.sq,.day');
+  if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect(), sz = Math.max(r.width, r.height) * 2.2, sp = document.createElement('span');
+  sp.className = 'rip'; sp.style.cssText = `width:${sz}px;height:${sz}px;left:${e.clientX - r.left - sz / 2}px;top:${e.clientY - r.top - sz / 2}px`;
+  if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+  b.style.overflow = 'hidden'; b.appendChild(sp); setTimeout(() => sp.remove(), 600);
+}, {passive:true});
+$('#fab').addEventListener('click', () => { haptic(); if (S.tab === 'time') A.newTask(); else if (S.tab === 'ideas') A.newIdea(); else if (S.tab === 'files') A.newFile(); });
 
 /* ================= sistema ================= */
 window.onPermChange = () => {
@@ -1415,21 +1840,24 @@ window.onAppResume = () => {
   if (hasA) window.onPermChange(); else updateDial();
 };
 window.handleBack = () => {
+  if ($('#tour').classList.contains('show')){ endTour(); return true; }
+  if ($('#legal').classList.contains('show')){ closeLegal(); return true; }
   if ($('#ov').classList.contains('show')){ closeSheet(); return true; }
-  if ($('#onb').classList.contains('show')){ if (OB.step > 0){ obGo(-1); return true; } return false; }
+  if ($('#onb').classList.contains('show')){ if (!OB.only && OB.step > 0){ obGo(-1); return true; } return false; }
   if ($('#editor').classList.contains('show')){ closeEditor(); return true; }
-  if (S.tab === 'files' && parentOf(S.cwd) !== null){ S.cwd = parentOf(S.cwd); S.anim = true; render(); return true; }
+  if (S.tab === 'files' && parentOf(S.cwd) !== null){ S.cwd = parentOf(S.cwd); S.dir = 'fromL'; S.anim = true; render(); return true; }
   if (S.tab !== 'home'){ go('home'); return true; }
   return false;
 };
 
 /* ================= arranque ================= */
-$('[data-act=edClose]').innerHTML = I.left; $('[data-act=edMenu]').innerHTML = I.dots;
+$('[data-act=edClose]').innerHTML = I.left; $('[data-act=edMenu]').innerHTML = I.dots; $('[data-act=lgClose]').innerHTML = I.left;
 if (S.timer.running && timerRemaining() <= 0) timerFinish();
 if (!S.timer.running && S.timer.remaining > timerTotal()) S.timer.remaining = timerTotal();
 applyTheme();
 render();
-if (!S.profile.onboarded) showOnboarding(); else { seedFolder(); syncReminders(); }
+if (!S.profile.onboarded) showOnboarding();
+else { seedFolder(); syncReminders(); purgeTrash(false); if ((S.profile.termsV || 0) < TERMS_VERSION) showLegalOnly(); else startAds(); }
 setTimeout(() => $('#splash').classList.add('out'), 850);
 setTimeout(() => $('#splash').remove(), 1400);
 </script>
