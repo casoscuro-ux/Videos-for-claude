@@ -29,7 +29,9 @@ import androidx.webkit.WebViewClientCompat;
 
 import com.google.android.gms.ads.AdRequest;
 import com.google.android.gms.ads.AdSize;
+import com.google.android.gms.ads.AdListener;
 import com.google.android.gms.ads.AdView;
+import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.RequestConfiguration;
 import com.google.android.ump.ConsentInformation;
@@ -123,6 +125,10 @@ public class MainActivity extends Activity {
         root.addView(adBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
         applyInsets();
+        if (Build.VERSION.SDK_INT >= 30) {          // barras transparentes: se ve el color de la app (sin franja gris)
+            getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+            getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+        }
 
         web.loadUrl(START_URL);
 
@@ -162,6 +168,12 @@ public class MainActivity extends Activity {
             web.setBackgroundColor(color);
             adBox.setBackgroundColor(color);
             if (Build.VERSION.SDK_INT >= 30) {
+                getWindow().setStatusBarColor(android.graphics.Color.TRANSPARENT);
+                getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    getWindow().setStatusBarContrastEnforced(false);
+                    getWindow().setNavigationBarContrastEnforced(false);
+                }
                 WindowInsetsController c = getWindow().getInsetsController();
                 if (c != null) {
                     int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
@@ -223,6 +235,12 @@ public class MainActivity extends Activity {
         int gap = (int) (6 * dm.density);
         adBox.setPadding(0, gap, 0, 0);   // separación del menú inferior (evita clics accidentales)
         adBox.addView(adView, lp);
+        adView.setAdListener(new AdListener() {
+            @Override public void onAdFailedToLoad(LoadAdError e) {
+                android.util.Log.w("Almanth", "Anuncio no cargado: " + e.getCode() + " " + e.getMessage());
+                web.postDelayed(() -> { if (adView != null) adView.loadAd(new AdRequest.Builder().build()); }, 60000);
+            }
+        });
         adView.loadAd(new AdRequest.Builder().build());
         updateAdVisibility();
     }
