@@ -5,7 +5,7 @@
 const LEGAL_CONFIG = {
   developer: 'Santiago Ortiz (Hynmblr)',
   email: 'cuentarandomjeje90@gmail.com',
-  country: 'the country where Hynmblr is established / el país donde Hynmblr tiene su domicilio',
+  country: 'Colombia',
   updated: { es: '3 de diciembre de 2026', en: 'December 3, 2026' }
 };
 /* Sube este número cuando cambies los textos: la app pedirá aceptarlos de nuevo. */
@@ -104,6 +104,7 @@ const LEGAL = {
 
 <h3>8. Tus derechos</h3>
 <p>Según tu país (por ejemplo, el RGPD en Europa o la CCPA/CPRA en California), puedes tener derecho a acceder, rectificar, eliminar, limitar u oponerte al tratamiento de tus datos, a la portabilidad y a reclamar ante una autoridad de control. Como tu contenido está solo en tu dispositivo, puedes ejercer la mayoría de estos derechos directamente desde la App. Para los datos de publicidad, consulta a Google o escríbenos.</p>
+<p><b>Colombia:</b> conforme a la Ley 1581 de 2012 y sus decretos reglamentarios (hábeas data), tienes derecho a conocer, actualizar, rectificar y suprimir tus datos, a revocar la autorización y a presentar quejas ante la Superintendencia de Industria y Comercio (SIC). Puedes ejercerlos escribiendo a ${c.email}.</p>
 
 <h3>9. Cambios</h3>
 <p>Si cambiamos esta política, actualizaremos la fecha y, si el cambio es importante, te lo avisaremos en la App.</p>
@@ -204,6 +205,7 @@ const LEGAL = {
 
 <h3>8. Your rights</h3>
 <p>Depending on where you live (for example, the GDPR in Europe or the CCPA/CPRA in California), you may have the right to access, correct, delete, restrict or object to the processing of your data, to data portability, and to lodge a complaint with a supervisory authority. Because your content is only on your device, you can exercise most of these rights directly in the App. For advertising data, contact Google or us.</p>
+<p><b>Colombia:</b> under Law 1581 of 2012 and its regulations (habeas data), you have the right to know, update, correct and delete your data, to revoke authorization, and to file complaints with the Superintendence of Industry and Commerce (SIC). You can exercise them by writing to ${c.email}.</p>
 
 <h3>9. Changes</h3>
 <p>If we change this policy we will update the date and, for significant changes, notify you in the App.</p>
