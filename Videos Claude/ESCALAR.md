@@ -84,4 +84,4 @@ npx remotion still Thumb out/miniatura.png --scale=0.6667 --gl=swangle
 4. Reutilizar `kit/` y `env/`. Crear solo los escenarios nuevos.
 5. Escribir las escenas por bloques de unos 20, revisar la hoja de contactos de cada bloque y corregir antes de seguir.
 6. Comprobar que no falta ninguna escena, lanzar el render en segundo plano, verificar y entregar.
-7. Título y miniatura con `Thumb.tsx`, cambiando el sujeto y el detalle.
+7. Título y miniatura con `Thumb.tsx`, cambiando el sujeto y el detalle. Para primeros planos grandes, dibujar un retrato propio como `Bust`, no escalar el `Toon`. El Toon pierde detalle y sus filtros de contorno y sombra solo existen para r = 3 a 8; un r mayor deja el cuerpo sin contorno y la sombra despegada.

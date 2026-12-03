@@ -51,7 +51,8 @@ npx remotion still Thumb out/miniatura_B.png --props='{"v":"shud"}' --scale=0.66
 
 ### Capas
 1. Fondo: playa de noche del propio video, oscurecida con un degradado radial que deja luz solo sobre el hombre.
-2. Sujeto: el hombre de Somerton en estilo toon, de frente, ojos cerrados, gesto serio. Sin sangre ni nada explícito.
+2. Sujeto: retrato propio del hombre (`Bust` en `Thumb.tsx`), no el muñeco del video escalado, que a ese tamaño se veía tosco. Lleva pelo peinado hacia atrás en mechones con brillo, cara sombreada del lado contrario a la farola, ojos cerrados y gesto serio, y corbata a rayas. Sin sangre ni nada explícito.
+   - El hombre y la pista forman un solo objeto: contorno blanco grueso (14 px) alrededor de toda la silueta y sombra con la misma forma, pegada al cuerpo (desplazada 16/20 px). Nunca una sombra suelta.
 3. Elemento que no cuadra: la etiqueta "T. KEANE" (A) o el papel "Tamám Shud" (B).
 4. Texto: "¿QUIÉN" en blanco y "ERA?" en rojo #E0302A. No repite el título, lo abre.
 5. Esquina inferior derecha libre, para la duración que pone YouTube.
