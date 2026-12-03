@@ -1,0 +1,22 @@
+A01 para ganar
+A02 basta
+A03 el tablero
+A04 y la esquina
+A05 cada jugador
+A06 y las blancas
+A07 los peones
+A08 avanzan
+A09 pero capturan
+A10 si uno llega
+A11 detrás
+A12 a su lado
+A13 y son las
+A14 los alfiles
+A15 la dama
+A16 y se mueve
+A17 junto a ella
+A18 y nunca
+A19 una vez por
+A20 cuando una
+A21 si no existe
+A22 y la partida termina

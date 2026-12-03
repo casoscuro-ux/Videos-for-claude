@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# copies of Video 4/5 audio (kept once in the repo)
+public/*.mp3
+build
