@@ -3,9 +3,9 @@
    (aparecen en los Términos y en la Política de privacidad)
    ===================================================================== */
 const LEGAL_CONFIG = {
-  developer: '[Nombre del desarrollador o empresa]',
-  email: '[correo-de-contacto@ejemplo.com]',
-  country: '[País]',
+  developer: 'Santiago Ortiz (Hynmblr)',
+  email: 'cuentarandomjeje90@gmail.com',
+  country: 'the country where Hynmblr is established / el país donde Hynmblr tiene su domicilio',
   updated: { es: '3 de diciembre de 2026', en: 'December 3, 2026' }
 };
 /* Sube este número cuando cambies los textos: la app pedirá aceptarlos de nuevo. */
