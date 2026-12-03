@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -59,7 +59,9 @@ svg{display:block}
 .btn,.chip,.tile,.iconbtn,.opt,.menu button,.vols button,.crumbs button,.langs button,.themes button{position:relative;overflow:hidden}
 .sk{background:linear-gradient(90deg,var(--card2) 25%,var(--line) 50%,var(--card2) 75%)!important;background-size:200% 100%!important;animation:shim 1.15s linear infinite;border-radius:8px}
 @keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
-@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+[data-motion=reduce] *,[data-motion=reduce] *::before,[data-motion=reduce] *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important;transition-delay:0s!important;scroll-behavior:auto!important}
+[data-motion=reduce] .rip{display:none}
+[data-motion=reduce] button:active{transform:none}
 
 /* ---------- splash ---------- */
 #splash{position:fixed;inset:0;z-index:200;background:#0B0D12;display:grid;place-items:center;transition:opacity .45s,visibility .45s}
@@ -497,6 +499,35 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 .bhint{position:absolute;left:12px;right:12px;bottom:12px;background:var(--ink);color:var(--bg);font-size:13px;padding:8px 12px;border-radius:12px;width:fit-content}
 .bempty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:14px;text-align:center;padding:24px;pointer-events:none}
 .bempty p{margin:0;max-width:240px}
+
+/* animaciones añadidas */
+@keyframes nodeIn{from{opacity:0;transform:translateY(8px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes selPop{0%{box-shadow:0 0 0 0 var(--acc)}100%{box-shadow:0 0 0 2px var(--acc)}}
+@keyframes softPop{0%{transform:scale(.7);opacity:0}100%{transform:none;opacity:1}}
+#app.enter .node{animation:nodeIn .42s var(--ease) both;animation-delay:calc(var(--d) + .12s)}
+.node{transition:box-shadow .2s,border-color .2s,transform .2s var(--ease)}
+.node.drag{transform:scale(1.04) rotate(-.6deg)}
+.node.sel{animation:selPop .25s var(--ease)}
+#board .edges.anim path,#board .edges path.new{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .6s .35s var(--ease) forwards}
+#board .edges path.new{animation-delay:0s}
+#board .bw.smooth{transition:transform .38s var(--ease)}
+.bhint{animation:fadeUp .3s var(--ease) both}
+.bempty{animation:fadeIn .5s .2s both}
+#app.enter .mini .ml{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .7s .4s var(--ease) forwards}
+.empty .ei{display:inline-grid;animation:softPop .45s var(--ease) both}
+#sheet.fresh > *:not(.grab){animation:fadeUp .34s var(--ease) both}
+#sheet.fresh > *:nth-child(3){animation-delay:.03s} #sheet.fresh > *:nth-child(4){animation-delay:.06s} #sheet.fresh > *:nth-child(5){animation-delay:.09s}
+#sheet.fresh > *:nth-child(6){animation-delay:.12s} #sheet.fresh > *:nth-child(n+7){animation-delay:.15s}
+.chip,.opt,.seg button,.crumbs button,.vols button,.pcard,.hproj,.tile,.frow{transition:background-color .2s,color .2s,box-shadow .2s,transform .15s}
+.pcard:active,.hproj:active{transform:scale(.97)}
+.menu button .grow{flex:1;display:flex;flex-direction:column;gap:2px}
+.menu button .grow small{font-weight:400;font-size:12px;color:var(--muted)}
+.menu button .switch{pointer-events:none}
+.hscroll{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.hscroll::-webkit-scrollbar{display:none}
+.hproj{flex:none;width:148px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;text-align:left;scroll-snap-align:start;display:flex;flex-direction:column}
+.hproj .pprev{aspect-ratio:4/3;padding:8px}
+.hproj b{font-size:13px;font-weight:600;padding:8px 12px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -530,6 +561,9 @@ nav button.on svg{transform:translateY(-1px) scale(1.08)}
 <script>
 /* ================= idiomas: [español, inglés] ================= */
 const D = {
+  accessibility:['Accesibilidad','Accessibility'], reduceMotion:['Reducir movimiento','Reduce motion'],
+  reduceMotionP:['Menos animaciones y transiciones instantáneas','Fewer animations and instant transitions'], haptics:['Vibración al tocar','Vibration on tap'],
+  motionOff:['Movimiento reducido','Motion reduced'], motionOn:['Animaciones activadas','Animations on'], recentProjects:['Proyectos recientes','Recent projects'],
   projects:['Proyectos','Projects'], newProject:['Nuevo proyecto','New project'], defProject:['Proyecto nuevo','New project'],
   noProjects:['Aún no hay proyectos. Toca + para crear el primero','No projects yet. Tap + to create the first one'],
   projEmpty:['Tablero vacío. Agrega una nota, una carpeta o una idea desde la barra de arriba','Empty board. Add a note, a folder or an idea from the bar above'],
@@ -647,7 +681,7 @@ const D = {
   tSetT:['Ajustes','Settings'], tSetP:['Perfil, tema, permisos, respaldos y privacidad.','Profile, theme, permissions, backups and privacy.'], skipTour:['Saltar guía','Skip guide'],
   sortedBy:['Orden: {0}','Sort: {0}'], showHidden:['Mostrar ocultos','Show hidden'], hideHidden:['Ocultar ocultos','Hide hidden']
 };
-let LANG = 'es';
+let LANG = 'en';
 function t(k, ...a){ const e = D[k]; let s = e ? e[LANG === 'en' ? 1 : 0] : k; a.forEach((v, i) => s = s.split('{' + i + '}').join(v)); return s; }
 window.t = t;
 const DOWS = {es:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], en:['Sun','Mon','Tue','Wed','Thu','Fri','Sat']};
@@ -676,6 +710,9 @@ function toast(msg){ const sn = document.getElementById('snack'); sn && sn.class
 window.toast = toast;
 
 const I = {
+  motion:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h9M3 16h6"/><circle cx="17" cy="12" r="4"/></svg>',
+  vibrate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M20 9v6"/></svg>',
+  access:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v4l-3 6M12 14l3 6"/></svg>',
   board:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2h1.5"/><circle cx="6.5" cy="17" r="2.5"/></svg>',
   link2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8 16c3 0 2-8 8-8"/></svg>',
   fit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg>',
@@ -750,7 +787,7 @@ const I = {
   replay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'
 };
 const logo = id => `<svg viewBox="0 0 108 108"><defs><linearGradient id="${id}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#2563EB"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#05060A"/></linearGradient></defs><rect width="108" height="108" rx="30" fill="url(#${id}b)"/><circle cx="54" cy="54" r="24" fill="none" stroke="#1F2A44" stroke-width="5"/><path class="lgArc" d="M54,30A24,24 0 0,1 77.2,60.2" fill="none" stroke="url(#${id}a)" stroke-width="5" stroke-linecap="round"/><path class="lgA" d="M41,70L54,38L67,70" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle class="lgDot" cx="54" cy="60" r="3.6" fill="#60A5FA"/></svg>`;
-const haptic = () => call('haptic');
+const haptic = () => { if (S.profile.haptics !== false) call('haptic'); };
 const emptyHtml = (ic, txt) => `<div class="empty"><span class="ei">${ic}</span>${txt}</div>`;
 const openUrl = u => hasA ? call('openUrl', u) : window.open(u, '_blank', 'noopener');
 function snack(msg, undo){
@@ -763,7 +800,7 @@ function snack(msg, undo){
 }
 function collapseRow(key, cb){
   const el = [...document.querySelectorAll('[data-row]')].find(x => x.dataset.row === key);
-  if (!el || !el.animate) return cb();
+  if (!el || !el.animate || reduceMotion()) return cb();
   el.style.overflow = 'hidden';
   el.animate([{height:el.offsetHeight + 'px', opacity:1}, {height:'0px', opacity:0, paddingTop:'0px', paddingBottom:'0px', transform:'translateX(30px)'}], {duration:240, easing:'ease-in', fill:'forwards'}).onfinish = cb;
 }
@@ -832,7 +869,7 @@ const S = {
   focusLog: store.get('focusLog', {}),
   timer: store.get('timer', {mode:'focus', focusMin:25, breakMin:5, running:false, endAt:0, remaining:25*60, autoBreak:true})
 };
-LANG = S.profile.lang || ((call('systemLang') || navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
+LANG = S.profile.lang || 'en';
 const saveProfile = () => store.set('profile', S.profile);
 const saveTasks = () => { store.set('tasks', S.tasks); syncReminders(); };
 const saveIdeas = () => store.set('ideas', S.ideas);
@@ -841,10 +878,13 @@ const saveTimer = () => store.set('timer', S.timer);
 /* ================= tema ================= */
 const ACCENTS = {blue:['#2563EB','#3B82F6'], sky:['#0284C7','#0EA5E9'], indigo:['#4338CA','#6366F1']};
 let sysDark = hasA ? !!call('isSystemDark') : matchMedia('(prefers-color-scheme: dark)').matches;
+const sysReduce = matchMedia('(prefers-reduced-motion: reduce)');
+const reduceMotion = () => S.profile.motion === 'reduce' || (S.profile.motion !== 'full' && sysReduce.matches);
+sysReduce.addEventListener && sysReduce.addEventListener('change', () => applyTheme());
 const isDark = () => S.profile.theme === 'dark' || (S.profile.theme === 'system' && sysDark);
 function applyTheme(){
   const dark = isDark(), r = document.documentElement;
-  r.dataset.theme = dark ? 'dark' : 'light'; r.lang = LANG;
+  r.dataset.theme = dark ? 'dark' : 'light'; r.lang = LANG; r.dataset.motion = reduceMotion() ? 'reduce' : 'full';
   const [a, a2] = ACCENTS[S.profile.accent] || ACCENTS.blue;
   r.style.setProperty('--acc', a); r.style.setProperty('--acc2', a2);
   call('setBars', dark ? '#07080A' : '#F4F6FA', dark);
@@ -925,7 +965,7 @@ function render(){
 }
 function go(tab){ const a = TABS.findIndex(x => x[0] === S.tab), b = TABS.findIndex(x => x[0] === tab); S.dir = b > a ? 'fromR' : b < a ? 'fromL' : ''; if (a !== b) haptic(); if (tab === 'files' && a !== b) S.filesLoading = true; S.tab = tab; S.anim = true; render(); scrollTo(0, 0); }
 function countEl(el, n){
-  if (!n){ el.textContent = 0; return; } const t0 = performance.now();
+  if (!n || reduceMotion()){ el.textContent = n || 0; return; } const t0 = performance.now();
   const step = now => { const k = Math.min(1, (now - t0) / 700); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
   el.textContent = 0; requestAnimationFrame(step);
 }
@@ -977,6 +1017,7 @@ function vHome(){
   <div class="card stag" style="padding:6px 14px">${pending.length ? pending.slice(0, 5).map(taskRow).join('') : emptyHtml(I.ok, t('nothingPending'))}</div>
   <h2>${I.bulb}${t('recentIdeas')}<span class="sp"></span><button class="ib" data-act="tab" data-v="ideas" aria-label="${t('seeAll')}">${I.right}</button></h2>
   ${recentIdeas.length ? `<div class="ctiles stag">${recentIdeas.map(ideaTile).join('')}</div>` : `<button class="card" style="width:100%" data-act="newIdea">${emptyHtml(I.plus, t('noIdeasYet'))}</button>`}
+  ${homeProjects()}
   <h2>${I.bolt}${t('focusTime')}</h2>
   <div class="card chart">${focusChart()}</div>`;
 }
@@ -1374,7 +1415,7 @@ function openSheet(html){
   clearTimeout(sheetT); const ov = $('#ov'), sh = $('#sheet'); const was = ov.classList.contains('show') && !ov.classList.contains('closing');
   ov.classList.remove('closing');
   sh.innerHTML = '<div class="grab"></div>' + html; ov.classList.add('show'); $('#snack').classList.remove('show');
-  sh.style.animation = was ? 'none' : '';
+  sh.style.animation = was ? 'none' : ''; sh.classList.toggle('fresh', !was);
 }
 function closeSheet(instant){
   const ov = $('#ov'); if (!ov.classList.contains('show')) return;
@@ -1417,6 +1458,11 @@ function settingsSheet(){
     <div class="row"><div class="f ic"><span>${I.bolt}</span><input type="number" id="sFocus" min="1" max="180" value="${S.timer.focusMin}" aria-label="${t('focusMin')}"><em>min</em></div>
       <div class="f ic"><span>${I.coffee}</span><input type="number" id="sBreak" min="1" max="60" value="${S.timer.breakMin}" aria-label="${t('breakMin')}"><em>min</em></div></div>
     <div class="seg" aria-label="${t('weekStart')}"><button class="${S.profile.weekStart === 1 ? 'on' : ''}" data-act="setWeek" data-v="1">${svgI(I.cal, 16)}${DOW(1)}</button><button class="${S.profile.weekStart === 0 ? 'on' : ''}" data-act="setWeek" data-v="0">${svgI(I.cal, 16)}${DOW(0)}</button></div>
+    <div class="ssec">${I.access}${t('accessibility')}</div>
+    <div class="menu card" style="padding:4px 6px">
+      <button data-act="toggleMotion">${I.motion} <span class="grow">${t('reduceMotion')}<small>${t('reduceMotionP')}</small></span><span class="switch ${reduceMotion() ? 'on' : ''}"></span></button>
+      <button data-act="toggleHaptics">${I.vibrate} <span class="grow">${t('haptics')}</span><span class="switch ${S.profile.haptics !== false ? 'on' : ''}"></span></button>
+    </div>
     <div class="ssec">${I.shield}${t('perms')}</div>
     <div class="menu card" style="padding:4px 6px">
       <button data-act="reqStorage">${I.phone} ${t('phoneFiles')} ${st(ok)}</button>
@@ -1464,7 +1510,7 @@ function renderOnb(keep){
   const backBtn = OB.only ? '' : `<button class="btn ic" data-act="obBack" aria-label="${t('back')}">${I.left}</button>`;
   if (s === 0){
     body = `<div class="ob-hero">${logo('ob')}</div><h1 style="text-align:center">${t('obWelcome')}</h1><p class="lead" style="text-align:center">${t('obWelcomeP')}</p>
-      <div class="langs">${[['es','ES','Español'],['en','EN','English']].map(([k, f, n]) => `<button class="${LANG === k ? 'on' : ''}" data-act="obLang" data-v="${k}"><span class="lc big">${f}</span>${n}<i>${LANG === k ? I.check : ''}</i></button>`).join('')}</div>`;
+      <div class="langs">${[['en','EN','English'],['es','ES','Español']].map(([k, f, n]) => `<button class="${LANG === k ? 'on' : ''}" data-act="obLang" data-v="${k}"><span class="lc big">${f}</span>${n}<i>${LANG === k ? I.check : ''}</i></button>`).join('')}</div>`;
     foot = nextBtn(t('obStart'));
   } else if (s === 1){
     body = `<div class="ob-ic">${I.shield}</div><h1>${OB.only ? t('legalUpdated') : t('obLegal')}</h1><p class="lead">${t('obLegalP')}</p>
@@ -1652,7 +1698,7 @@ const A = {
   settings: () => settingsSheet(),
   setPhoto: () => pickPhoto(() => { refreshSettings(); render(); }),
   rmPhoto: () => { S.profile.photo = ''; saveProfile(); refreshSettings(); render(); },
-  setLang: v => { LANG = v; S.profile.lang = v; saveProfile(); applyTheme(); refreshSettings(); render(); },
+  setLang: v => { LANG = v; S.profile.lang = v; saveProfile(); applyTheme(); refreshSettings(); S.anim = true; render(); },
   setTheme: v => { S.profile.theme = v; saveProfile(); applyTheme(); refreshSettings(); },
   setAccent: v => { S.profile.accent = v; saveProfile(); applyTheme(); refreshSettings(); },
   setWeek: v => { S.profile.weekStart = Number(v); S.weekStart = null; saveProfile(); refreshSettings(); render(); },
@@ -1707,6 +1753,8 @@ const A = {
   focusTask: el => { S.timer.taskId = el.dataset.id; saveTimer(); closeSheet(true); S.timeMode = 'focus'; go('time'); },
   pickOpt: el => { el.parentElement.querySelectorAll('.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); },
   flip: el => el.classList.toggle('on'),
+  toggleMotion: el => { S.profile.motion = reduceMotion() ? 'full' : 'reduce'; saveProfile(); applyTheme(); el.querySelector('.switch').classList.toggle('on', reduceMotion()); toast(reduceMotion() ? t('motionOff') : t('motionOn')); },
+  toggleHaptics: el => { S.profile.haptics = S.profile.haptics === false; saveProfile(); el.querySelector('.switch').classList.toggle('on', S.profile.haptics); haptic(); },
   timeMode: v => { if (S.timeMode === v) return; S.dir = v === 'focus' ? 'fromR' : 'fromL'; S.timeMode = v; S.anim = true; haptic(); render(); },
   week: v => { S.weekStart = addDays(S.weekStart, 7 * Number(v)); S.selDay = S.weekStart <= today() && today() <= addDays(S.weekStart, 6) ? today() : S.weekStart; S.dir = Number(v) > 0 ? 'fromR' : 'fromL'; S.anim = true; haptic(); render(); },
   selDay: v => { if (v !== S.selDay) haptic(); const jump = weekStartOf(v) !== S.weekStart; S.selDay = v; S.weekStart = weekStartOf(v); if (jump){ S.anim = true; } render(); },
@@ -1916,6 +1964,13 @@ function miniBoard(dir){
     ${nodes.map(n => { const p = b.pos[n.id]; return `<rect x="${p.x - x0 + pad}" y="${p.y - y0 + pad}" width="${NODE_W}" height="64" rx="14" class="mn ${n.k === 'dir' ? 'd' : n.k === 'idea' ? 'i' : ''}"/>`; }).join('')}
   </svg>`;
 }
+function homeProjects(){
+  const root = projRoot(); if (!FS.exists(root)) return '';
+  const list = FS.list(root).filter(f => f.dir && !f.name.startsWith('.')).sort((a, b) => b.modified - a.modified).slice(0, 4);
+  if (!list.length) return '';
+  return `<h2>${I.board}${t('recentProjects')}<span class="sp"></span><button class="ib" data-act="tab" data-v="projects" aria-label="${t('seeAll')}">${I.right}</button></h2>
+  <div class="hscroll stag">${list.map(f => { const p = join(root, f.name); return `<button class="hproj" data-act="homeProj" data-v="${esc(p)}"><span class="pprev">${miniBoard(p)}</span><b>${esc(f.name)}</b></button>`; }).join('')}</div>`;
+}
 function vProjects(){
   if (S.projPath && !FS.exists(S.projPath)) S.projPath = null;
   return S.projPath ? vBoard() : vProjList();
@@ -1935,7 +1990,7 @@ function vProjList(){
       <button class="more" data-act="fileMenu" data-v="${esc(p)}" data-dir="1" aria-label="${t('options')}">${I.dots}</button></div>
     </div>`; }).join('')}</div>`;
 }
-function nodeHtml(n, b, dir){
+function nodeHtml(n, b, dir, i = 0){
   const p = b.pos[n.id];
   let ic, sub, cls = n.k;
   if (n.k === 'idea'){ ic = I.bulb; sub = esc((n.idea.text || '').split('\n')[0].slice(0, 60)) || '#' + esc((n.idea.tags || []).join(' #')); }
@@ -1946,7 +2001,7 @@ function nodeHtml(n, b, dir){
     else sub = fmtSize(n.size);
   }
   const dot = n.k === 'idea' ? `<i class="ndot" style="background:${COLORHEX[n.idea.color] || COLORHEX.blue}"></i>` : '';
-  return `<div class="node ${cls} ${S.linkFrom === n.id ? 'sel' : ''}" data-node="${esc(n.id)}" data-row="${esc(n.k === 'idea' ? n.id : join(dir, n.name))}" style="left:${p.x}px;top:${p.y}px;width:${NODE_W}px">
+  return `<div class="node ${cls} ${S.linkFrom === n.id ? 'sel' : ''}" data-node="${esc(n.id)}" data-row="${esc(n.k === 'idea' ? n.id : join(dir, n.name))}" style="left:${p.x}px;top:${p.y}px;width:${NODE_W}px;--d:${Math.min(i, 10) * 45}ms">
     <div class="nh"><span class="ni">${ic}</span>${dot}<b>${esc(n.name)}</b></div><small>${sub}</small></div>`;
 }
 function vBoard(){
@@ -1965,7 +2020,7 @@ function vBoard(){
     <button class="chip ic" data-act="projFit" aria-label="${t('fit')}">${I.fit}</button>
   </div>
   <div id="board" class="${S.linkMode ? 'linking' : ''}">
-    <div class="bw"><svg class="edges"></svg>${nodes.map(n => nodeHtml(n, b, dir)).join('')}</div>
+    <div class="bw"><svg class="edges ${S.anim ? 'anim' : ''}"></svg>${nodes.map((n, i) => nodeHtml(n, b, dir, i)).join('')}</div>
     ${nodes.length ? '' : `<div class="bempty">${svgI(I.board, 28)}<p>${t('projEmpty')}</p></div>`}
     <div class="zoom"><button data-act="projZoom" data-v="1.25" aria-label="${t('zoomIn')}">${I.plus}</button><button data-act="projZoom" data-v="0.8" aria-label="${t('zoomOut')}">${I.minus}</button></div>
     ${S.linkMode ? `<div class="bhint">${S.linkFrom ? t('linkHint2') : t('linkHint')}</div>` : ''}
@@ -1973,6 +2028,7 @@ function vBoard(){
 }
 const VIEWS = {};
 const boardView = () => VIEWS[S.projPath] || (VIEWS[S.projPath] = {x:0, y:0, k:1, auto:true});
+function smoothView(){ const w = $('#board .bw'); if (!w || reduceMotion()) return; w.classList.add('smooth'); clearTimeout(w._s); w._s = setTimeout(() => w.classList.remove('smooth'), 420); }
 function applyView(){
   const bd = $('#board'); if (!bd) return;
   const v = boardView(), w = bd.querySelector('.bw');
@@ -1985,7 +2041,7 @@ function drawEdges(){
   bd.querySelector('.edges').innerHTML = S._board.b.links.map(([a, z]) => {
     const A1 = c(a), Z = c(z); if (!A1 || !Z) return '';
     const mx = (A1[0] + Z[0]) / 2;
-    return `<path d="M${A1[0]} ${A1[1]}C${mx} ${A1[1]} ${mx} ${Z[1]} ${Z[0]} ${Z[1]}"/>`;
+    return `<path pathLength="1" class="${S._newLink === a + '|' + z ? 'new' : ''}" d="M${A1[0]} ${A1[1]}C${mx} ${A1[1]} ${mx} ${Z[1]} ${Z[0]} ${Z[1]}"/>`;
   }).join('');
 }
 function fitBoard(){
@@ -2002,6 +2058,7 @@ function fitBoard(){
 function mountBoard(){
   if (!$('#board')) return;
   drawEdges();
+  clearTimeout(S._edT); S._edT = setTimeout(() => { const e = $('#board .edges'); e && e.classList.remove('anim'); S._newLink = null; }, 1100);
   if (boardView().auto) fitBoard(); else applyView();
 }
 function saveBoardNow(){ if (S._board) writeBoard(S._board.dir, S._board.b); }
@@ -2022,7 +2079,7 @@ function nodeTap(id){
     if (!S.linkFrom){ S.linkFrom = id; haptic(); render(); return; }
     if (S.linkFrom === id){ S.linkFrom = null; render(); return; }
     const b = S._board.b, a = S.linkFrom, i = b.links.findIndex(([x, y]) => (x === a && y === id) || (x === id && y === a));
-    if (i >= 0){ b.links.splice(i, 1); toast(t('unlinked')); } else { b.links.push([a, id]); toast(t('linked')); }
+    if (i >= 0){ b.links.splice(i, 1); toast(t('unlinked')); } else { b.links.push([a, id]); S._newLink = a + '|' + id; toast(t('linked')); }
     S.linkFrom = null; saveBoardNow(); haptic(); render(); return;
   }
   if (id.startsWith('i:')) return ideaSheet(S.ideas.find(x => x.id === id.slice(2)));
@@ -2075,6 +2132,7 @@ document.addEventListener('pointermove', e => {
   if (!BP.moved && Math.hypot(dx, dy) < 6) return;
   BP.moved = true; clearTimeout(BP.lp);
   if (BP.mode === 'node'){
+    if (!BP.el.classList.contains('drag')) haptic();
     BP.el.classList.add('drag');
     BP.el.style.left = (BP.nx + dx / v.k) + 'px'; BP.el.style.top = (BP.ny + dy / v.k) + 'px'; drawEdges();
   } else if (BP.mode === 'pan'){ v.x = BP.vx + dx; v.y = BP.vy + dy; applyView(); }
@@ -2090,13 +2148,18 @@ const bpEnd = e => {
       BP.el.style.left = x + 'px'; BP.el.style.top = y + 'px';
       S._board.b.pos[BP.id] = {x, y}; saveBoardNow(); drawEdges();
     } else if (e.type === 'pointerup') nodeTap(BP.id);
-  } else if (BP.mode === 'pan' && !BP.moved && S.linkFrom && e.type === 'pointerup'){ S.linkFrom = null; render(); }
+  } else if (BP.mode === 'pan' && !BP.moved && e.type === 'pointerup'){
+    if (S.linkFrom){ S.linkFrom = null; render(); }
+    else if (Date.now() - (BP.lastTap || 0) < 320){ BP.lastTap = 0; A.projFit(); }
+    else BP.lastTap = Date.now();
+  }
   BP.mode = null;
 };
 document.addEventListener('pointerup', bpEnd);
 document.addEventListener('pointercancel', bpEnd);
 addEventListener('resize', () => { if ($('#board') && boardView().auto) fitBoard(); });
 Object.assign(A, {
+  homeProj: v => { S.projPath = v; go('projects'); },
   projHome: () => { S.projPath = null; S.linkMode = false; S.linkFrom = null; S.dir = 'fromL'; S.anim = true; render(); },
   openProj: v => { S.dir = (S.projPath && v.length < S.projPath.length) ? 'fromL' : 'fromR'; S.projPath = v; S.linkFrom = null; closeSheet(true); S.anim = true; render(); scrollTo(0, 0); },
   newProject: () => { const root = projRoot(); if (!FS.exists(root)){ if (!FS.exists(homeDir())) FS.mkdir(homeDir()); FS.mkdir(root); }
@@ -2130,14 +2193,14 @@ Object.assign(A, {
   projOpenIdea: v => ideaSheet(S.ideas.find(x => x.id === v.slice(2))),
   projUnIdea: v => { const b = readBoard(S.projPath); b.ideas = b.ideas.filter(x => x !== v.slice(2)); writeBoard(S.projPath, b); closeSheet(); render(); },
   projLink: () => { S.linkMode = !S.linkMode; S.linkFrom = null; if (S.linkMode) toast(t('linkHint')); render(); },
-  projFit: () => { boardView().auto = true; fitBoard(); },
+  projFit: () => { smoothView(); boardView().auto = true; fitBoard(); },
   projZoom: v => {
     const bd = $('#board'), w = boardView(), f = Number(v), k = Math.max(.3, Math.min(2.5, w.k * f)), cx = bd.clientWidth / 2, cy = bd.clientHeight / 2;
-    w.x = cx - (cx - w.x) * k / w.k; w.y = cy - (cy - w.y) * k / w.k; w.k = k; w.auto = false; applyView();
+    smoothView(); w.x = cx - (cx - w.x) * k / w.k; w.y = cy - (cy - w.y) * k / w.k; w.k = k; w.auto = false; applyView();
   }
 });
 
-const PASS_EL = new Set(['obAgree','editTask','saveTask','toggleTask','delTask','focusTask','editIdea','saveIdea','delIdea','ideaToTask','ideaToFile','shareIdea','fileMenu','pickOpt','flip']);
+const PASS_EL = new Set(['toggleMotion','toggleHaptics','obAgree','editTask','saveTask','toggleTask','delTask','focusTask','editIdea','saveIdea','delIdea','ideaToTask','ideaToFile','shareIdea','fileMenu','pickOpt','flip']);
 document.addEventListener('click', e => {
   const a = e.target.closest('#lgBody a[href]'); if (a){ e.preventDefault(); openUrl(a.href); return; }
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT') return;

@@ -13,8 +13,8 @@ android {
         applicationId 'com.almanth.app'
         minSdk 24
         targetSdk 36
-        versionCode 5
-        versionName '3.1'
+        versionCode 6
+        versionName '3.2'
         manifestPlaceholders = [admobAppId: project.findProperty('ADMOB_APP_ID')]
         buildConfigField 'String', 'BANNER_ID', "\"${project.findProperty('ADMOB_BANNER_ID')}\""
     }
