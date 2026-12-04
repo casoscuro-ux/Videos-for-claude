@@ -508,9 +508,9 @@ export const J10: React.FC<S> = ({d}) => {
 			{[['¿¿ES REAL??', 640], ['QUÉ MIEDO', 1150], ['#llaves', 1400]].map(([t, y], i) => (
 				<g key={i} transform={`translate(0 ${(1 - pop(f, 12 + i * 10, 12)) * 60})`} opacity={pop(f, 12 + i * 10, 12)}>
 					<Obj r={5}>
-						<Cut pts={rect(70, Number(y) - 50, 270, 76, 70 + i)} fill={PAL.cream} />
+						<Cut pts={rect(40, Number(y) - 50, 250, 76, 70 + i)} fill={PAL.cream} />
 					</Obj>
-					<Label x={205} y={Number(y) + 2} text={String(t)} size={34} font={SANS} weight={700} color={PAL.ink} />
+					<Label x={165} y={Number(y) + 2} text={String(t)} size={32} font={SANS} weight={700} color={PAL.ink} />
 				</g>
 			))}
 			<Card x={540} y={1440} w={420} h={110} size={56} text="12 M VISTAS" p={pop(f, nov + 10, 12)} c={PAL.red} ink={PAL.cream} rot={-2} />
