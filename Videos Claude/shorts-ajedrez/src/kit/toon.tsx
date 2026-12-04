@@ -54,6 +54,11 @@ export type Look = {
 	sweater?: boolean; // no lapels, round collar
 	beard?: string;
 	lanyard?: string;
+	bigBeard?: boolean; // long bushy beard (older Fischer)
+	mustache?: string;
+	brows?: number; // brow thickness multiplier
+	helmet?: boolean; // astronaut glass helmet
+	part?: boolean; // slick side-parted hair (1920s)
 };
 export type Pose = {armN?: Arm; armF?: Arm; legN?: Leg; legF?: Leg; lean?: number; tilt?: number; eye?: [number, number]; handN?: Hand; handF?: Hand};
 
@@ -114,12 +119,12 @@ const HairCap: React.FC<{psi: number; look: Look; seed: number; sway: number}> =
 		for (let u = Math.PI / 2; u >= -Math.PI / 2; u -= Math.PI / 14) {
 			const lam = u - psi;
 			const back = Math.cos(lam) < -0.1 || Math.abs(Math.sin(lam)) > 0.85;
-			pts.push([R * 1.05 * Math.sin(u), back ? -0.05 * RV : 0.35 * RV]);
+			pts.push([R * 0.97 * Math.sin(u), back ? -0.05 * RV : 0.35 * RV]);
 		}
-		for (let u = -Math.PI / 2; u <= Math.PI / 2; u += Math.PI / 14) pts.push([R * 1.02 * Math.sin(u), 0.4 * RV + (Math.cos(u - psi) < 0 ? 0.25 * RV : 0)]);
+		for (let u = -Math.PI / 2; u <= Math.PI / 2; u += Math.PI / 14) pts.push([R * 0.97 * Math.sin(u), 0.4 * RV + (Math.cos(u - psi) < 0 ? 0.25 * RV : 0)]);
 		return <Cut pts={pts} fill={look.hair} edge={0} seed={seed + 1} boil={0.8} />;
 	}
-	const big = st === 'curly' ? 1.24 : st === 'spiky' ? 1.12 : 1.1;
+	const big = st === 'curly' || st === 'spiky' ? 1.03 : 1.0; // hair never wider than the head
 	const top: Pt[] = [];
 	const n = st === 'curly' ? 30 : 18;
 	// arc ends meet the hairline on each side, so the cap never covers the forehead in profile
@@ -184,8 +189,6 @@ const HairBack: React.FC<{psi: number; look: Look; seed: number; sway: number}> 
 				seed={seed + 5}
 			/>
 		);
-	if (look.style === 'curly')
-		return <Cut pts={ngon(-Math.sin(psi) * 16, -RV * 0.2, R * 1.32, RV * 1.15, 16, seed, 0.08)} fill={tone(look.hair, 0.9)} edge={0} seed={seed + 6} />;
 	return null;
 };
 
@@ -268,7 +271,7 @@ const Face: React.FC<{psi: number; look: Look; mood: Mood; mouth: number; lid: n
 				{op > 0.3 && <circle cx={x + eye[0] * 4 * c + Math.sin(psi) * 3 - 2} cy={-8 + eye[1] * 4} r={2.4} fill="#fff" />}
 				{/* brow: inner end follows mood */}
 				<Cut
-					pts={strip([x - rx * 1.1, -25 - (th < 0 ? brow : -brow * 0) * 0.3 + (th < 0 ? 0 : brow * 0.5)], [x + rx * 1.1, -25 + (th < 0 ? brow * 0.5 : -brow * 0.3)], 6, 5)}
+					pts={strip([x - rx * 1.1, -25 - (th < 0 ? brow : -brow * 0) * 0.3 + (th < 0 ? 0 : brow * 0.5)], [x + rx * 1.1, -25 + (th < 0 ? brow * 0.5 : -brow * 0.3)], 6 * (look.brows ?? 1), 5 * (look.brows ?? 1))}
 					fill={tone(look.hair === '#cfc6be' ? '#7a7066' : look.hair, 1)}
 					edge={0}
 					seed={seed + 24 + i}
@@ -333,11 +336,27 @@ const Head: React.FC<{psi: number; look: Look; mood: Mood; mouth: number; lid: n
 			<HairBack psi={psi} look={look} seed={seed} sway={p.sway} />
 			{ears}
 			<Cut pts={pts} fill={look.skin} edge={0} seed={seed + 41} boil={0.6} />
-			{/* soft form shadow on the side away from the key light */}
-			<Cut pts={[[R * 0.55, -RV * 0.6], [R * 0.95, -RV * 0.1], [R * 0.8, RV * 0.55], [R * 0.45, RV * 0.9], [R * 0.7, RV * 0.2]]} fill={tone(look.skin, 0.86)} opacity={0.8} edge={0} seed={seed + 42} boil={0.4} />
-			{look.beard && psi < 2 && <Cut pts={[[-R * 0.75 + Math.sin(psi) * 20, 10], [R * 0.75 + Math.sin(psi) * 20, 10], [R * 0.6 + Math.sin(psi) * 24, RV * 0.85], [Math.sin(psi) * 26, RV * 1.08], [-R * 0.55 + Math.sin(psi) * 20, RV * 0.85]]} fill={look.beard} edge={0} seed={seed + 43} />}
+			{look.beard && psi < 2 && !look.bigBeard && <Cut pts={[[-R * 0.75 + Math.sin(psi) * 20, 10], [R * 0.75 + Math.sin(psi) * 20, 10], [R * 0.6 + Math.sin(psi) * 24, RV * 0.85], [Math.sin(psi) * 26, RV * 1.08], [-R * 0.55 + Math.sin(psi) * 20, RV * 0.85]]} fill={look.beard} edge={0} seed={seed + 43} />}
+			{look.beard && look.bigBeard && psi < 2.2 && (
+				<>
+					<Cut pts={[[-R * 1.0 + Math.sin(psi) * 14, -4], [R * 1.0 + Math.sin(psi) * 14, -4], [R * 0.95 + Math.sin(psi) * 24, RV * 0.9], [R * 0.6 + Math.sin(psi) * 30, RV * 1.45], [Math.sin(psi) * 32, RV * 1.75], [-R * 0.55 + Math.sin(psi) * 26, RV * 1.5], [-R * 0.95 + Math.sin(psi) * 18, RV * 0.9]]} fill={look.beard} edge={0} seed={seed + 43} boil={1.3} />
+					{[0, 1, 2, 3].map((i) => (
+						<Cut key={i} pts={strip([(-0.6 + i * 0.4) * R + Math.sin(psi) * 22, RV * 0.6], [(-0.5 + i * 0.33) * R + Math.sin(psi) * 30, RV * (1.25 + (i % 2) * 0.25)], 6, 3)} fill={tone(look.beard!, 1.18)} edge={0} seed={seed + 44 + i} boil={0.8} />
+					))}
+				</>
+			)}
 			<Face psi={psi} look={look} mood={p.mood} mouth={p.mouth} lid={p.lid} eye={p.eye} seed={seed} />
+			{look.mustache && psi < 2 && (
+				<Cut pts={[[R * 0.86 * Math.sin(psi) - 22, 27], [R * 0.86 * Math.sin(psi) - 8, 16], [R * 0.86 * Math.sin(psi), 19], [R * 0.86 * Math.sin(psi) + 8, 16], [R * 0.86 * Math.sin(psi) + 22, 27], [R * 0.86 * Math.sin(psi), 24]]} fill={look.mustache} edge={0} seed={seed + 48} boil={0.5} />
+			)}
 			<HairCap psi={psi} look={look} seed={seed} sway={p.sway} />
+				{look.helmet && (
+				<>
+					<Cut pts={ngon(0, 4, R * 1.62, RV * 1.5, 16, seed + 50, 0.02)} fill="#bfe6ff" opacity={0.3} edge={0} seed={seed + 50} boil={0.5} />
+					<Cut pts={[[-R * 1.1, -RV * 0.9], [-R * 0.55, -RV * 1.3], [-R * 0.4, -RV * 1.18], [-R * 0.95, -RV * 0.72]]} fill="#ffffff" opacity={0.6} edge={0} seed={seed + 51} boil={0.4} />
+					<Cut pts={[[-R * 1.15, RV * 1.15], [R * 1.15, RV * 1.15], [R * 1.05, RV * 1.42], [-R * 1.05, RV * 1.42]]} fill="#c8ccd8" edge={0} seed={seed + 52} />
+				</>
+			)}
 		</g>
 	);
 };
@@ -416,8 +435,6 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 	const torsoArt = (
 		<g>
 			<Cut pts={torso} fill={J} edge={0} seed={seed + 50} />
-			{/* side shading on the far side, lit edge on the key side */}
-			<Cut pts={[[SW * 0.55 + fb, -TORSO + 10], [SW + 3, -TORSO + 26], [SW * 0.9 + fb + flare, 14], [SW * 0.6 + fb, 14]]} fill={tone(J, 0.8)} edge={0} seed={seed + 51} />
 			<Cut pts={[[-SW + 8, -TORSO + 10], [-SW + 22, -TORSO + 14], [-SW * 0.78, 10], [-SW * 0.88, 10]]} fill={tone(J, 1.18)} edge={0} seed={seed + 52} />
 			{isBack ? (
 				<>
@@ -441,8 +458,6 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 					<Cut pts={ngon(x0 + 2, -44, 4, 4, 6, seed + 1)} fill={tone(J, 0.6)} edge={0} seed={seed + 63} />
 					{/* pocket */}
 					<Cut pts={strip([-SW * 0.75, -34], [-SW * 0.2, -32], 4, 4)} fill={tone(J, 0.7)} edge={0} seed={seed + 64} />
-					{/* fabric fold under the near arm */}
-					<Cut pts={[[-SW * 0.6, -120], [-SW * 0.45, -96], [-SW * 0.7, -60]]} fill={tone(J, 0.88)} edge={0} seed={seed + 65} />
 				</>
 			)}
 			{look.lanyard && !isBack && (

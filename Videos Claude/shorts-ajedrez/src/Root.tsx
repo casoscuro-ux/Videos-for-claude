@@ -5,6 +5,13 @@ import {AJEDREZ_SCENES, TLA} from './ajedrez/scenes';
 import subsA from './ajedrez/subs.json';
 import {MITTENS_SCENES, TLM} from './mittens/scenes';
 import subsM from './mittens/subs.json';
+import {KeySheet, Sheet} from './test/Sheet';
+import {JUPITER_SCENES, TLJ} from './jupiter/scenes';
+import subsJ from './jupiter/subs.json';
+import {FISCHER_SCENES, TLF} from './fischer/scenes';
+import subsF from './fischer/subs.json';
+import {CAPABLANCA_SCENES, TLC} from './capablanca/scenes';
+import subsC from './capablanca/subs.json';
 
 // Transition INTO each shot (default: alternating paper tear)
 const INTO_A: Record<string, T> = {
@@ -36,9 +43,43 @@ const INTO_M: Record<string, T> = {
 
 const Mittens: React.FC = () => <Short shots={TLM.shots} scenes={MITTENS_SCENES} into={INTO_M} subs={subsM} audio="mittens.mp3" />;
 
+const INTO_J: Record<string, T> = {
+	J02: {k: 'iris', x: 540, y: 900},
+	J03: {k: 'cut'},
+	J06: {k: 'cut'},
+	J07: {k: 'cut'},
+	J08: {k: 'cut'},
+	J11: {k: 'tear', dir: 1},
+	J13: {k: 'fade', n: 12},
+};
+const Jupiter: React.FC = () => <Short shots={TLJ.shots} scenes={JUPITER_SCENES} into={INTO_J} subs={subsJ} audio="jupiter.mp3" />;
+
+const INTO_F: Record<string, T> = {
+	F02: {k: 'cut'},
+	F03: {k: 'iris', x: 540, y: 900},
+	F11: {k: 'cut'},
+	F13: {k: 'cut'},
+	F16: {k: 'cut'},
+	F25: {k: 'fade', n: 12},
+};
+const Fischer: React.FC = () => <Short shots={TLF.shots} scenes={FISCHER_SCENES} into={INTO_F} subs={subsF} audio="fischer.mp3" />;
+
+const INTO_C: Record<string, T> = {
+	C04: {k: 'cut'},
+	C08: {k: 'cut'},
+	C13: {k: 'fade', n: 12},
+	C14: {k: 'fade', n: 10},
+};
+const Capablanca: React.FC = () => <Short shots={TLC.shots} scenes={CAPABLANCA_SCENES} into={INTO_C} subs={subsC} audio="capablanca.mp3" />;
+
 export const RemotionRoot: React.FC = () => (
 	<>
 		<Composition id="Ajedrez" component={Ajedrez} durationInFrames={TLA.total} fps={30} width={1080} height={1920} />
 		<Composition id="Mittens" component={Mittens} durationInFrames={TLM.total} fps={30} width={1080} height={1920} />
+		<Composition id="Jupiter" component={Jupiter} durationInFrames={TLJ.total} fps={30} width={1080} height={1920} />
+		<Composition id="Fischer" component={Fischer} durationInFrames={TLF.total} fps={30} width={1080} height={1920} />
+		<Composition id="Capablanca" component={Capablanca} durationInFrames={TLC.total} fps={30} width={1080} height={1920} />
+		<Composition id="Sheet" component={Sheet} durationInFrames={30} fps={30} width={1080} height={1920} />
+		<Composition id="KeySheet" component={KeySheet} durationInFrames={30} fps={30} width={1080} height={1920} />
 	</>
 );

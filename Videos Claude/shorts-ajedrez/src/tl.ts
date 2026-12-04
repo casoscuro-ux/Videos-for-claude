@@ -12,7 +12,7 @@ const norm = (s: string) =>
 		.replace(/[̀-ͯ]/g, '')
 		.replace(/[^a-z0-9]/g, '');
 
-export const makeTimeline = (tl: TL, words: Words) => {
+export const makeTimeline = (tl: TL, words: Words, tail = TAIL) => {
 	const W = words.words.filter((w) => norm(w.w));
 	const toks = W.map((w) => norm(w.w));
 	const start = (id: string) => {
@@ -31,7 +31,7 @@ export const makeTimeline = (tl: TL, words: Words) => {
 		throw new Error(`cue not found: ${id} "${phrase}"`);
 	};
 	const shots = tl.shots.map((s, i, a) => {
-		const end = i + 1 < a.length ? a[i + 1].start : tl.audioEnd + TAIL;
+		const end = i + 1 < a.length ? a[i + 1].start : tl.audioEnd + tail;
 		return {id: s.id, dur: Math.round(end * FPS) - Math.round(s.start * FPS)};
 	});
 	return {shots, cue, total: shots.reduce((n, s) => n + s.dur, 0)};
