@@ -125,7 +125,7 @@ export const J01: React.FC<S> = ({d}) => {
 			amb={0.5}
 			lights={[
 				{k: 'pt', x: 540 + shake, y: 900, r: 520, c: f > shout ? '#ff7a5a' : '#7af0a8', p: 1},
-				{k: 'pt', x: 900, y: 1400 - peek * 120, r: 260, c: '#ffd76a', p: peek},
+				{k: 'pt', x: 900, y: 1500 - peek * 200, r: 260, c: '#ffd76a', p: peek},
 			]}
 		>
 			<BlackBox x={540 + shake} y={920} s={1.15} active={f > shout ? 1 : 0.55} timer={timer} />
@@ -134,7 +134,7 @@ export const J01: React.FC<S> = ({d}) => {
 				<Label x={540} y={430} text="¡LLAVES!" size={120} font={SANS} weight={700} color={PAL.ink} />
 			</Bubble>
 			{/* something golden peeks in from below */}
-			<KeyBeast x={900} y={1640 - peek * 280} s={0.8} rot={-14} mouth={0.2} look={[-1, -0.5]} />
+			<KeyBeast x={900} y={2200 - peek * 840} s={0.8} rot={-14} mouth={0.2} look={[-1, -0.5]} />
 		</Space>
 	);
 };
