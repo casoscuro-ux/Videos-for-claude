@@ -119,15 +119,28 @@ export const J01: React.FC<S> = ({d}) => {
 	]);
 	const peek = prog(f, shout + 10, shout + 40);
 	return (
-		<Space
-			id="j01"
+		<World
 			cam={cam}
-			amb={0.5}
-			lights={[
-				{k: 'pt', x: 540 + shake, y: 900, r: 520, c: f > shout ? '#ff7a5a' : '#7af0a8', p: 1},
-				{k: 'pt', x: 900, y: 1500 - peek * 200, r: 260, c: '#ffd76a', p: peek},
-			]}
+			bg="#2c3a6e"
+			under={<RoomUnder alarm={f > shout ? 1 : 0} />}
+			light={
+				<Lighting
+					id="j01"
+					ambient={0.6}
+					lights={[
+						{k: 'pt', x: 540 + shake, y: 900, r: 560, c: f > shout ? '#ff7a5a' : '#7af0a8', p: 1},
+						{k: 'pt', x: 900, y: 1500 - peek * 200, r: 260, c: '#ffd76a', p: peek},
+					]}
+				/>
+			}
 		>
+			<Porthole x={150} y={470} r={105} />
+			<Console x={960} w={240} />
+			<Obj r={6}>
+				<Cut pts={rect(230, 1110, 620, 34, 61)} fill="#7a84b8" />
+				<Cut pts={rect(270, 1144, 30, RFLOOR - 1144, 62)} fill="#5a6290" />
+				<Cut pts={rect(780, 1144, 30, RFLOOR - 1144, 63)} fill="#5a6290" />
+			</Obj>
 			<BlackBox x={540 + shake} y={920} s={1.15} active={f > shout ? 1 : 0.55} timer={timer} />
 			<Card x={540} y={420} w={520} h={130} size={84} text={timer} p={pop(f, siete, 12) * (f < shout ? 1 : 0)} c={PAL.cream} rot={-3} />
 			<Bubble x={260} y={280} w={560} h={220} tx={480} ty={600} p={pop(f, shout, 10)} c={PAL.gold} seed={4}>
@@ -135,7 +148,7 @@ export const J01: React.FC<S> = ({d}) => {
 			</Bubble>
 			{/* something golden peeks in from below */}
 			<KeyBeast x={900} y={2200 - peek * 840} s={0.8} rot={-14} mouth={0.2} look={[-1, -0.5]} />
-		</Space>
+		</World>
 	);
 };
 
@@ -330,6 +343,9 @@ export const J08: React.FC<S> = ({d}) => {
 	const knock = Math.max(0, Math.sin(f / 4)) * prog(f, persona, persona + 6);
 	return (
 		<World cam={cam} bg="#2c3a6e" under={<RoomUnder alarm={0.5} />} light={<Lighting id="j08" ambient={0.4} lights={roomLights([{k: 'pt', x: 540, y: 900, r: 460, c: '#ffcf5a', p: 0.6 + br * 0.4}])} />}>
+			<Porthole x={540} y={430} r={140} />
+			<Console x={130} w={220} />
+			<Console x={950} w={220} />
 			{/* the shell: two golden halves flying apart */}
 			{br < 1 &&
 				[-1, 1].map((sd) => (
@@ -514,10 +530,10 @@ export const J11: React.FC<S> = ({d}) => {
 				<KeyBeast key={i} x={110 + i * 190 + nz(f / 12, i) * 14} y={820 + (i % 2) * 90 + Math.sin(f / 6 + i) * 18} s={0.95 - i * 0.08} rot={-18 + nz(f / 10, i) * 6} mouth={0.2} look={[1, 0]} seed={i * 5} />
 			))}
 			<Toon x={manX} ground={GY + walkBob(ph)} s={1.35} look={L.keyMan} view="q" facing={1} mood="shock" seed={6} pose={{...run, lean: 12, armN: [run.armN![0] * 1.6, 70], armF: [run.armF![0] * 1.6, 70], handN: 'fist', handF: 'open'}} />
-			<g transform={`translate(0 ${(1 - pop(f, ia, 12)) * 300})`}>
+			<g transform={`translate(0 ${(1 - pop(f, ia, 12)) * -300})`}>
 				<Obj r={5}>
-					<Cut pts={rect(60, 1500, 420, 76, 2)} fill="#1c1830" />
-					<Label x={270} y={1552} text="GENERADO CON IA" size={42} font={SANS} weight={700} color="#fff" />
+					<Cut pts={rect(60, 110, 420, 76, 2)} fill="#1c1830" />
+					<Label x={270} y={162} text="GENERADO CON IA" size={42} font={SANS} weight={700} color="#fff" />
 				</Obj>
 			</g>
 		</World>
