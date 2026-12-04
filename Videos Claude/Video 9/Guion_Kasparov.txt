@@ -1,0 +1,9 @@
+La máquina que venció al campeón del mundo pudo hacer su jugada más extraña por un error de programación.
+
+En 1997, Garry Kasparov llevaba doce años como campeón y le había ganado un match a Deep Blue, la computadora de IBM. En la revancha ganó la primera partida. En la jugada cuarenta y cuatro, la máquina hizo un movimiento que no tenía sentido.
+
+Años después, uno de sus programadores contó que un fallo la obligó a jugar al azar.
+
+En la segunda partida, Kasparov se rindió en una posición que, según análisis posteriores, aún era tablas. Después acusó a IBM de recibir ayuda humana.
+
+En la sexta se rindió tras diecinueve jugadas. Deep Blue ganó el match tres y medio a dos y medio. Kasparov pidió otra revancha, pero IBM se negó y retiró la máquina.
