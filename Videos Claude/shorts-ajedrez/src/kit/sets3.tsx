@@ -410,8 +410,10 @@ export const Passport: React.FC<{x: number; y: number; s?: number; rot?: number;
 // Rolled paper document unrolling (p 0..1), lines of text
 export const Doc: React.FC<{x: number; y: number; w: number; h: number; title: string; lines?: string[]; p?: number; rot?: number; c?: string; size?: number}> = ({x, y, w, h, title, lines = [], p = 1, rot = 0, c = '#fbf3e0', size = 44}) => {
 	const hh = h * p;
+	// before it starts unrolling there is nothing on screen (a lone roll read as a floating white plate)
+	if (p <= 0.01) return null;
 	return (
-		<g transform={`translate(${x} ${y}) rotate(${rot})`}>
+		<g transform={`translate(${x} ${y}) rotate(${rot}) scale(${Math.min(1, p * 6)})`}>
 			<Obj r={6}>
 				<Cut pts={rect(-w / 2, -h / 2, w, hh, 1)} fill={c} />
 				{p > 0.2 && <Label x={0} y={-h / 2 + 70} text={title} size={size} font={SANS} weight={700} color={PAL.ink} />}
@@ -502,6 +504,7 @@ export const DeepBlue: React.FC<{x: number; floor: number; s?: number; err?: num
 						))}
 					</g>
 				))}
+				{label && <Cut pts={rect(-200, -572, 400, 76, 9)} fill={err > 0.5 && Math.floor(f / 3) % 2 ? PAL.red : '#2f5fd0'} />}
 				{label && <Label x={0} y={-520} text="DEEP BLUE" size={48} font={SANS} weight={700} color="#fff" spacing={4} />}
 			</g>
 		</Obj>
@@ -519,3 +522,74 @@ export const Crt: React.FC<{x: number; y: number; s?: number; text?: string; c?:
 		</g>
 	</Obj>
 );
+
+// ======================= foreground audience, seen from behind (fills the floor in front of the action) =======================
+const SP_JK = ['#3a3a4a', '#4a3a30', '#2a3a52', '#5a4a3a', '#3a4a3a', '#4a2e3a', '#6a5a48'];
+const SP_HR = ['#1c1830', '#3b2a24', '#6a3d22', '#8a8090', '#2a1b18', '#5a4a3a'];
+const SP_SK = ['#f3c9a0', '#d9a47c', '#e8b892', '#b9784e'];
+const pick = <T,>(a: T[], id: number, k: number) => a[Math.abs(Math.floor(rnd(id, k) * 97)) % a.length];
+export const Spectators: React.FC<{y?: number; s?: number; hats?: boolean; seed?: number; x0?: number; x1?: number; turn?: number}> = ({y = 1990, s = 1, hats, seed = 0, x0 = -80, x1 = 1160, turn = 0}) => {
+	const f = useCurrentFrame();
+	return (
+		<>
+			{[1, 0].map((row) => {
+				const sc = s * (row ? 0.84 : 1);
+				const base = y - row * 125 * s;
+				const step = 215 * sc;
+				const n = Math.ceil((x1 - x0) / step) + 1;
+				return Array.from({length: n}, (_, i) => {
+					const id = seed * 50 + row * 17 + i;
+					const x = x0 + (i + (row ? 0.5 : 0) + rnd(id, 1) * 0.18) * step + nz(f / 60, id) * 4;
+					const by = base + rnd(id, 2) * 14 * sc;
+					const jk = pick(SP_JK, id, 3);
+					const hr = pick(SP_HR, id, 4);
+					const sk = pick(SP_SK, id, 5);
+					const bald = rnd(id, 6) > 0.6;
+					const hat = hats && rnd(id, 7) > -0.35;
+					const lean = nz(f / 45, id + 3) * 3 + turn * (x < 540 ? 4 : -4);
+					const P = (px: number, py: number): Pt => [x + px * sc, by + py * sc];
+					return (
+						<Obj key={id} r={6}>
+							<g transform={`rotate(${lean} ${x} ${by})`}>
+								<Cut pts={[P(-120, 40), P(-114, -110), P(-74, -160), P(74, -160), P(114, -110), P(120, 40)]} fill={jk} seed={id} />
+								<Cut pts={[P(-26, -205), P(26, -205), P(30, -150), P(-30, -150)]} fill={sk} seed={id + 1} />
+								<Cut pts={[P(-34, -162), P(0, -138), P(34, -162)]} fill="#f2efe8" seed={id + 2} edge={0} />
+								<Cut pts={ngon(x - 58 * sc, by - 250 * sc, 12 * sc, 18 * sc, 9, id)} fill={sk} />
+								<Cut pts={ngon(x + 58 * sc, by - 250 * sc, 12 * sc, 18 * sc, 9, id + 1)} fill={sk} />
+								<Cut pts={ngon(x, by - 262 * sc, 60 * sc, 68 * sc, 15, id + 2)} fill={bald ? sk : hr} />
+								{bald && <Cut pts={[P(-60, -262), P(-56, -228), P(-30, -200), P(30, -200), P(56, -228), P(60, -262), P(40, -246), P(-40, -246)]} fill={hr} seed={id + 3} />}
+								{hat && (
+									<>
+										<Cut pts={ngon(x, by - 300 * sc, 92 * sc, 16 * sc, 14, id + 4)} fill="#2a2632" />
+										<Cut pts={[P(-56, -300), P(-50, -366), P(50, -366), P(56, -300)]} fill={rnd(id, 8) > 0 ? '#3a3444' : '#5a4a3a'} seed={id + 5} />
+										<Cut pts={rect(x - 56 * sc, by - 318 * sc, 112 * sc, 16 * sc, id + 6)} fill="#6a2a3a" edge={0} />
+									</>
+								)}
+							</g>
+						</Obj>
+					);
+				});
+			})}
+		</>
+	);
+};
+
+// potted palm / plant (floor decoration)
+export const Plant: React.FC<{x: number; floor: number; s?: number; seed?: number; pot?: string}> = ({x, floor, s = 1, seed = 0, pot = '#b8603a'}) => {
+	const f = useCurrentFrame();
+	return (
+		<Obj r={6}>
+			<g transform={`translate(${x} ${floor}) scale(${s})`}>
+				{Array.from({length: 7}, (_, i) => {
+					const a = -Math.PI / 2 + (i - 3) * 0.42 + nz(f / 40, seed + i) * 0.05;
+					const L2 = 260 + (i % 2) * 60;
+					const ex = Math.cos(a) * L2;
+					const ey = -170 + Math.sin(a) * L2;
+					return <Cut key={i} pts={[[0, -170], [ex * 0.5 - 30, ey * 0.5 - 100], [ex, ey], [ex * 0.5 + 30, ey * 0.5 - 70]]} fill={i % 2 ? '#3f9a4a' : '#2f8a3a'} seed={seed + i} />;
+				})}
+				<Cut pts={[[-90, -180], [90, -180], [70, 0], [-70, 0]]} fill={pot} seed={seed + 9} />
+				<Cut pts={rect(-100, -196, 200, 28, seed + 10)} fill={tone(pot, 1.15)} />
+			</g>
+		</Obj>
+	);
+};

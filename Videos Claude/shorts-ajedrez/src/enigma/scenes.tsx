@@ -9,7 +9,7 @@ import {SANS} from '../kit/fonts';
 import {Card, Phone} from '../kit/sets';
 import {LOCKED, Pendant, TableBoard} from '../kit/sets2';
 import {BoardBase, BP, mkBoard, Pieces} from '../kit/boardkit';
-import {ChkDefs, L, Match, MFLOOR, Score, Stamp, Wave} from '../kit/sets3';
+import {ChkDefs, L, Match, MFLOOR, Score, Spectators, Stamp, Wave} from '../kit/sets3';
 import {S, World, lerp, pop, prog} from '../scenes/common';
 import {makeTimeline} from '../tl';
 import tl from './timeline.json';
@@ -31,9 +31,10 @@ const WALKER: Look[] = [
 
 // ---------- Madrid street: balconied buildings, pavement at y=1500 ----------
 const SFL = 1500;
-const Street: React.FC<{id: string; cam: Cam; children?: React.ReactNode}> = ({id, cam, children}) => (
+const Street: React.FC<{id: string; cam: Cam; crowd?: boolean; children?: React.ReactNode}> = ({id, cam, crowd, children}) => (
 	<World
 		cam={cam}
+		fg={crowd ? <Spectators seed={id.charCodeAt(2) * 7} /> : undefined}
 		bg="#8ad0ff"
 		sky={
 			<>
@@ -88,6 +89,7 @@ const StreetTable: React.FC<{x: number; floor: number}> = ({x, floor}) => (
 const Hall: React.FC<{id: string; cam: Cam; bg?: string; lights?: Light[]; children?: React.ReactNode; win?: boolean}> = ({id, cam, bg = '#3a2a6a', lights, children, win}) => (
 	<World
 		cam={cam}
+		fg={<Spectators seed={id.charCodeAt(2) * 3} />}
 		bg={bg}
 		under={
 			<>
@@ -125,6 +127,7 @@ const TvStage: React.FC<{id: string; cam: Cam; children?: React.ReactNode}> = ({
 	return (
 		<World
 			cam={cam}
+			fg={<Spectators seed={id.charCodeAt(2) * 11} />}
 			bg="#1a0f3a"
 			under={
 				<>
@@ -174,7 +177,19 @@ export const R01: React.FC<S> = ({d}) => {
 						<Cut key={i} pts={rect(-300 + i * 180, -400, 90, FL + 400, i)} fill="#eeb294" edge={0} />
 					))}
 					<Cut pts={rect(-400, FL, 1880, 700, 2)} fill="#8a5a3a" edge={0} />
+					<Cut pts={[[60, FL + 40], [1020, FL + 40], [1140, FL + 330], [-60, FL + 330]]} fill="#c8604a" />
+					<Cut pts={[[100, FL + 60], [980, FL + 60], [1090, FL + 306], [-10, FL + 306]]} fill="#d8785a" edge={0} />
 				</>
+			}
+			fg={
+				<Obj r={6}>
+					<Cut pts={rect(180, 1720, 720, 40, 1)} fill={PAL.wood} />
+					<Cut pts={rect(220, 1760, 30, 240, 2)} fill={tone(PAL.wood, 0.85)} />
+					<Cut pts={rect(830, 1760, 30, 240, 3)} fill={tone(PAL.wood, 0.85)} />
+					<Cut pts={rect(330, 1660, 60, 60, 4)} fill="#f2efe8" />
+					<Cut pts={rect(680, 1666, 54, 54, 5)} fill="#d8413a" />
+					<Cut pts={rect(470, 1690, 160, 30, 6)} fill="#3a3a52" />
+				</Obj>
 			}
 			light={<Lighting id="r01" ambient={0.2} lights={[{k: 'cone', x: 540, y: 120, spread: 70, len: 1500, c: '#fff1c8'}, {k: 'pt', x: 360, y: 1050, r: 260, c: '#a8d0ff', p: 0.8}]} />}
 		>
@@ -269,17 +284,18 @@ export const R04: React.FC<S> = ({d}) => {
 	]);
 	const tip = prog(f, d - 30, d - 16);
 	return (
-		<Street id="r04" cam={cam}>
+		<Street id="r04" cam={cam} crowd>
 			<Obj r={6}>
+				<g transform={`translate(550 1100) scale(${pop(f, cien, 12)}) translate(-550 -1100)`}>
 				<Cut pts={rect(380, 820, 340, 300, 1)} fill={PAL.cream} />
 				<Label x={550} y={930} text="100 €" size={110} font={SANS} weight={700} color={PAL.red} />
 				<Label x={550} y={1010} text="SI ME GANAS" size={46} font={SANS} weight={700} color={PAL.ink} />
+				</g>
 				<Cut pts={strip([550, 1120], [550, SFL - 300], 12, 12)} fill="#6a6a7a" />
 			</Obj>
 			<StreetTable x={540} floor={SFL} />
 			<Toon x={800} ground={SFL} s={1.1} look={E} view="q" facing={-1} mood="calm" seed={5} pose={{armN: [70, 30], armF: [20, 30]}} />
 			<Toon x={280} ground={SFL + 20} s={1.1} look={WALKER[2]} view="q" facing={1} mood={tip > 0.5 ? 'sad' : 'focus'} seed={12} pose={{armN: [60, 50], armF: [10, 30], lean: 10}} />
-			<Card x={540} y={560} w={300} h={130} size={84} text="100 €" p={pop(f, cien, 12)} c={PAL.gold} rot={-4} />
 		</Street>
 	);
 };
@@ -480,7 +496,7 @@ export const R13: React.FC<S> = ({d}) => {
 	// head centre of a front Toon at ground 1500, s=1.3: hip 1500-236*1.3, head = hip - 252*1.3
 	const hy = 1500 - 236 * 1.3 - 252 * 1.3;
 	return (
-		<Street id="r13" cam={cam}>
+		<Street id="r13" cam={cam} crowd>
 			<Toon x={540} ground={1500} s={1.3} look={E} view="front" mood="calm" seed={5} breathe={false} pose={{armN: [20, 30], armF: [-20, -30]}} />
 			{closed > 0 &&
 				[-1, 1].map((sd) => (

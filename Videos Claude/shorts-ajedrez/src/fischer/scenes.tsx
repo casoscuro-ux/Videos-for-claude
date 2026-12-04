@@ -9,7 +9,7 @@ import {SANS} from '../kit/fonts';
 import {Card} from '../kit/sets';
 import {Cup, HallBack, HallFloor, Pendant, START, LOCKED} from '../kit/sets2';
 import {BoardBase, mkBoard, Sq} from '../kit/boardkit';
-import {Crown, Doc, FilmCam, Flag, L, Match, MFLOOR, Passport, PoleFlag, Score, Stamp} from '../kit/sets3';
+import {Crown, Doc, FilmCam, Flag, L, Match, MFLOOR, Passport, PoleFlag, Score, Spectators, Stamp} from '../kit/sets3';
 import {S, World, clamp01, lerp, pop, prog} from '../scenes/common';
 import {makeTimeline} from '../tl';
 import tl from './timeline.json';
@@ -31,10 +31,11 @@ const hallLights = (f: number, extra: Light[] = []): Light[] => [
 	{k: 'cone', x: 920, y: 500, dir: -8, spread: 40, len: 1000, c: '#a8d0ff', p: 0.5},
 	...extra,
 ];
-const Hall: React.FC<{id: string; cam: Cam; children?: React.ReactNode; lights?: Light[]; amb?: number; title?: string; sub?: string; fg?: React.ReactNode}> = ({id, cam, children, lights = [], amb = 0.4, title = 'REIKIAVIK', sub = '1972', fg}) => {
+// wall sign text only when no card sits over it; an audience row in front fills the floor
+const Hall: React.FC<{id: string; cam: Cam; children?: React.ReactNode; lights?: Light[]; amb?: number; title?: string; sub?: string; fg?: React.ReactNode; crowd?: boolean}> = ({id, cam, children, lights = [], amb = 0.4, title = '', sub = '', fg, crowd = true}) => {
 	const f = useCurrentFrame();
 	return (
-		<World cam={cam} bg="#17507a" under={<><HallBack floor={MFLOOR} title={title} sub={sub} /><HallFloor floor={MFLOOR} /></>} fg={fg} light={<Lighting id={id} ambient={amb} lights={hallLights(f, lights)} />}>
+		<World cam={cam} bg="#17507a" under={<><HallBack floor={MFLOOR} title={title} sub={sub} /><HallFloor floor={MFLOOR} /></>} fg={<>{crowd && <Spectators seed={id.length * 7 + id.charCodeAt(2)} />}{fg}</>} light={<Lighting id={id} ambient={amb} lights={hallLights(f, lights)} />}>
 			<Pendant x={540} y={280} seed={1} />
 			<PoleFlag x={70} floor={MFLOOR - 40} kind="usa" seed={1} />
 			<PoleFlag x={1000} floor={MFLOOR - 40} kind="urss" seed={2} w={150} />
@@ -42,6 +43,9 @@ const Hall: React.FC<{id: string; cam: Cam; children?: React.ReactNode; lights?:
 		</World>
 	);
 };
+const Arb: React.FC<{x?: number; look?: Look; eye?: [number, number]}> = ({x = 640, look = L.arbiter, eye = [0, 0.8]}) => (
+	<Toon x={x} ground={MFLOOR - 60} s={1.0} look={look} view="front" mood="calm" seed={21} talking={false} pose={{armN: [12, 20], armF: [-12, -20], eye}} />
+);
 const sit = (p: Pose = {}) => seated({armN: [40, 50], armF: [34, 54], ...p});
 const think = (f: number, seed = 0) => sit({lean: 12, armN: [150, -130], armF: [36, 60], handN: 'fist', eye: [0.5, 0.7 + nz(f / 30, seed) * 0.1]});
 
@@ -52,14 +56,14 @@ export const F01: React.FC<S> = ({d}) => {
 	const seg = cue('F01', 'segunda');
 	const cam = useCam([
 		[0, 0, 0, 1.0],
-		[seg, -120, 140, 1.3],
-		[d, -160, 160, 1.36],
+		[seg, 0, 60, 1.1],
+		[d, 0, 70, 1.14],
 	]);
 	return (
 		<Hall id="f01" cam={cam}>
-			<Match a={{look: L.fischer, absent: true}} b={{look: L.spassky, pose: sit({armN: [60, 90], eye: [-0.6, 0.2]}), mood: 'calm'}} pos={START} clock={{tl: f / 60, tr: 0.4}} />
-			<Card x={400} y={700} w={360} h={140} size={96} text="1972" p={pop(f, 4, 12)} c={PAL.gold} rot={-3} />
-			<Card x={260} y={760} w={360} h={110} size={56} text="PARTIDA 2" p={pop(f, seg, 12)} c={PAL.cream} rot={4} />
+			<Match a={{look: L.fischer, absent: true}} b={{look: L.spassky, pose: sit({armN: [60, 90], eye: [-0.6, 0.2]}), mood: 'calm'}} pos={START} clock={{tl: f / 60, tr: 0.4}} behind={<Arb eye={[-0.8, 0.2]} />} />
+			<Card x={540} y={470} w={360} h={140} size={96} text="1972" p={pop(f, 4, 12)} c={PAL.gold} rot={-3} />
+			<Card x={540} y={640} w={360} h={110} size={56} text="PARTIDA 2" p={pop(f, seg, 12)} c={PAL.cream} rot={4} />
 		</Hall>
 	);
 };
@@ -77,7 +81,7 @@ export const F02: React.FC<S> = ({d}) => {
 	return (
 		<Hall id="f02" cam={cam}>
 			<Match a={{look: L.fischer, absent: true}} b={{look: L.spassky, pose: sit({eye: [-0.6, 0.4]}), mood: f > pie ? 'sad' : 'calm'}} pos={START} clock={{tl: Math.min(1, 0.85 + f / 60), tr: 0.4}} />
-			<Stamp x={300} y={1020} text="PERDIDA" p={prog(f, per, per + 8)} size={70} rot={-12} />
+			<Stamp x={330} y={1090} text="PERDIDA" p={prog(f, per, per + 8)} size={70} rot={-12} />
 		</Hall>
 	);
 };
@@ -95,7 +99,9 @@ export const F03: React.FC<S> = ({d}) => {
 	const top = headTop(G, 1.3);
 	const drop = prog(f, cam - 14, cam + 2);
 	return (
-		<Hall id="f03" cam={c}>
+		<Hall id="f03" cam={c} title="REIKIAVIK" sub="1972">
+			<Toon x={190} ground={G - 40} s={1.0} look={L.arbiter} view="q" facing={1} mood="smile" seed={22} pose={{armN: [70 + Math.abs(Math.sin(f / 4)) * 20, 40], armF: [60, 50]}} />
+			<Toon x={890} ground={G - 40} s={1.0} look={L.official} view="q" facing={-1} mood="smile" seed={23} pose={{armN: [70 + Math.abs(Math.cos(f / 4)) * 20, 40], armF: [60, 50]}} />
 			<Confetti n={60} from={cam} seed={3} />
 			<Toon x={540} ground={G} s={1.3} look={L.fischer} view="front" mood={f > cam ? 'grin' : 'smile'} seed={4} pose={{armN: [f > cam ? 100 : 10, 30], armF: [f > cam ? -100 : -10, -30], handN: 'fist', handF: 'fist'}} />
 			<Crown x={540} y={lerp(top - 500, top - 18, drop)} s={0.7} rot={(1 - drop) * 20} />
@@ -109,8 +115,8 @@ export const F04: React.FC<S> = ({d}) => {
 	const f = useCurrentFrame();
 	const n = cue('F04', 'bobby');
 	const cam = useCam([
-		[0, 0, 60, 1.5],
-		[d, 0, 40, 1.58],
+		[0, 0, 0, 1.0],
+		[d, 0, -10, 1.04],
 	]);
 	return (
 		<World
@@ -126,8 +132,8 @@ export const F04: React.FC<S> = ({d}) => {
 			}
 			light={<Lighting id="f04" ambient={0.25} lights={[{k: 'cone', x: 300, y: 0, dir: 14, spread: 50, len: 1600, c: '#fff1c8'}]} />}
 		>
-			<Toon x={540} ground={1700} s={1.4} look={L.fischer} view="q" facing={1} mood="smile" seed={5} talking={false} pose={{armN: [6, 10], armF: [-6, 10]}} />
-			<Card x={540} y={640} w={600} h={130} size={84} text="BOBBY FISCHER" p={pop(f, n, 12)} c={PAL.gold} rot={-2} />
+			<Toon x={540} ground={2120} s={3.0} r={3} look={L.fischer} view="q" facing={1} mood="smile" seed={5} talking={false} pose={{armN: [6, 10], armF: [-6, 10]}} />
+			<Card x={540} y={300} w={640} h={140} size={88} text="BOBBY FISCHER" p={pop(f, n, 12)} c={PAL.gold} rot={-2} />
 		</World>
 	);
 };
@@ -180,9 +186,9 @@ export const F05: React.FC<S> = ({d}) => {
 	const gol = cue('F05', 'golosinas');
 	const FL = 1500;
 	const cam = useCam([
-		[0, 0, 60, 1.0],
-		[gol, 0, 20, 1.06],
-		[d, 0, -60, 1.12],
+		[0, 0, -40, 1.1],
+		[gol, 0, -50, 1.14],
+		[d, 0, -60, 1.18],
 	]);
 	const buy = prog(f, her, her + 20); // the box moves from the counter to her hands
 	return (
@@ -228,8 +234,8 @@ export const F06: React.FC<S> = ({d}) => {
 	const ins = cue('F06', 'instrucciones');
 	const FL = 1500;
 	const cam = useCam([
-		[0, 0, 100, 1.05],
-		[d, 0, 60, 1.12],
+		[0, 90, 80, 1.3],
+		[d, 90, 90, 1.36],
 	]);
 	return (
 		<World
@@ -273,7 +279,7 @@ export const F07: React.FC<S> = ({d}) => {
 	]);
 	const lift = prog(f, gan, gan + 14);
 	return (
-		<World cam={cam} bg="#2a3a7a" under={<><rect x={-400} y={-400} width={1880} height={FL + 400} fill="#2a3a7a" /><Cut pts={rect(-400, FL, 1880, 700, 2)} fill="#7a3a26" edge={0} /></>} light={<Lighting id="f07" ambient={0.35} lights={[{k: 'cone', x: 540, y: 100, spread: 50, len: 1600, c: '#fff1c8', dust: true}]} />}>
+		<World cam={cam} bg="#2a3a7a" fg={<Spectators seed={7} />} under={<><rect x={-400} y={-400} width={1880} height={FL + 400} fill="#2a3a7a" /><Cut pts={rect(-400, FL, 1880, 700, 2)} fill="#7a3a26" edge={0} /></>} light={<Lighting id="f07" ambient={0.35} lights={[{k: 'cone', x: 540, y: 100, spread: 50, len: 1600, c: '#fff1c8', dust: true}]} />}>
 			<g transform={`translate(0 ${(1 - pop(f, eu - 4, 16)) * -900})`}>
 				<Obj r={6}>
 					<Flag x={190} y={260} w={700} kind="usa" />
@@ -300,7 +306,7 @@ export const F08: React.FC<S> = ({d}) => {
 		[d, 0, 40, 1.0],
 	]);
 	return (
-		<Hall id="f08" cam={cam} title="TORNEO" sub="1958">
+		<Hall id="f08" cam={cam}>
 			<Match a={{look: L.fTeen, pose: think(f), mood: 'focus'}} b={{look: OPP, pose: sit({eye: [-0.4, 0.6]}), mood: 'tense'}} pos={LOCKED} front={<Flag x={360} y={1120} w={60} kind="usa" />} />
 			<Card x={540} y={420} w={300} h={130} size={72} text="15 AÑOS" p={pop(f, 2, 12)} c={PAL.cream} rot={4} />
 			<Card x={540} y={600} w={520} h={140} size={76} text="GRAN MAESTRO" p={pop(f, gm, 12)} c={PAL.gold} rot={-3} />
@@ -310,6 +316,33 @@ export const F08: React.FC<S> = ({d}) => {
 };
 
 // ======================= F09 =======================
+const HOUSES = ['#d8413a', '#f6b72e', '#2f9bd0', '#4c9a3c', '#f2e6c8', '#d84b8a', '#ee7a22'];
+const Town: React.FC<{gy: number; k?: number}> = ({gy, k = 1}) => (
+	<>
+		{Array.from({length: 7}, (_, i) => {
+			const x = -20 + i * 160;
+			const h = (220 + (i % 3) * 50) * k;
+			return (
+				<Obj key={i} r={5}>
+					<Cut pts={rect(x, gy - h, 140, h, i)} fill={HOUSES[i]} />
+					<Cut pts={[[x - 14, gy - h], [x + 70, gy - h - 80 * k], [x + 154, gy - h]]} fill={i % 2 ? '#3a3a52' : '#7a2a2a'} seed={i + 9} />
+					<Cut pts={rect(x + 30, gy - h + 50 * k, 34, 44, i + 20)} fill="#fff1a8" />
+					<Cut pts={rect(x + 80, gy - h + 50 * k, 34, 44, i + 30)} fill="#fff1a8" />
+				</Obj>
+			);
+		})}
+	</>
+);
+// snowy pines and a snowbank framing the bottom of the shot
+const SnowBank: React.FC = () => (
+	<>
+		<Pine x={-20} y={2000} s={2.0} seed={5} snow />
+		<Pine x={1110} y={2010} s={1.8} seed={6} snow />
+		<Obj r={6}>
+			<Cut pts={[[-200, 2100], [-200, 1880], [100, 1830], [380, 1870], [640, 1850], [900, 1880], [1280, 1840], [1280, 2100]]} fill="#f4f6ff" seed={3} />
+		</Obj>
+	</>
+);
 // "En Reikiavik, en plena Guerra Fría,"
 export const F09: React.FC<S> = ({d}) => {
 	const f = useCurrentFrame();
@@ -320,10 +353,10 @@ export const F09: React.FC<S> = ({d}) => {
 		[d, 0, 0, 1.06],
 	]);
 	const meet = pop(f, gf, 16);
-	const houses = ['#d8413a', '#f6b72e', '#2f9bd0', '#4c9a3c', '#f2e6c8', '#d84b8a', '#ee7a22'];
 	return (
 		<World
 			cam={cam}
+			fg={<SnowBank />}
 			bg="#a8c8f0"
 			sky={<rect x={-600} y={-600} width={2280} height={3200} fill="#a8c8f0" />}
 			far={
@@ -337,20 +370,14 @@ export const F09: React.FC<S> = ({d}) => {
 			light={<Lighting id="f09" ambient={0.15} lights={[{k: 'pt', x: 300, y: 300, r: 1500, c: '#fff6e0'}]} />}
 			vig={0.35}
 		>
-			{Array.from({length: 7}, (_, i) => {
-				const x = -20 + i * 160;
-				const h = 220 + (i % 3) * 50;
-				return (
-					<Obj key={i} r={5}>
-						<Cut pts={rect(x, GY - h, 140, h, i)} fill={houses[i]} />
-						<Cut pts={[[x - 14, GY - h], [x + 70, GY - h - 80], [x + 154, GY - h]]} fill={i % 2 ? '#3a3a52' : '#7a2a2a'} seed={i + 9} />
-						<Cut pts={rect(x + 30, GY - h + 50, 34, 44, i + 20)} fill="#fff1a8" />
-						<Cut pts={rect(x + 80, GY - h + 50, 34, 44, i + 30)} fill="#fff1a8" />
-					</Obj>
-				);
-			})}
+			<Town gy={GY} />
 			<Pine x={60} y={GY + 40} s={0.9} seed={1} snow />
 			<Pine x={1010} y={GY + 40} s={1} seed={2} snow />
+			{[0, 1].map((i) => {
+				const x = ((i ? 900 : 120) + (i ? -1 : 1) * f * 2.2) % 1200;
+				const st = Math.sin(f / 5 + i * 2) * 22;
+				return <Toon key={i} x={x} ground={GY + 230 + i * 50} s={0.85 + i * 0.1} look={i ? L.official : L.arbiter} view="q" facing={i ? -1 : 1} mood="calm" seed={30 + i} talking={false} pose={{armN: [st * 0.8, 10], armF: [-st * 0.8, 10], legN: [st, 0], legF: [-st, 0]}} />;
+			})}
 			<Card x={540} y={420} w={460} h={130} size={80} text="REIKIAVIK" p={pop(f, 2, 12)} c={PAL.cream} rot={-2} />
 			<g transform={`translate(${lerp(-700, 0, meet)} 0)`}>
 				<Obj r={6}>
@@ -382,8 +409,8 @@ export const F10: React.FC<S> = ({d}) => {
 	const watch = Math.floor(f / 40) % 2 === 0;
 	return (
 		<Hall id="f10" cam={cam}>
-			<Match a={{look: L.fischer, absent: true}} b={{look: L.spassky, pose: sit(watch ? {armN: [70, 100], eye: [-0.2, 0.9]} : {eye: [-0.9, 0]}), mood: 'calm'}} pos={START} />
-			<Card x={720} y={700} w={480} h={120} size={64} text="BORIS SPASSKY" p={pop(f, n, 12)} c={PAL.red} ink={PAL.cream} rot={3} />
+			<Match a={{look: L.fischer, absent: true}} b={{look: L.spassky, pose: sit(watch ? {armN: [70, 100], eye: [-0.2, 0.9]} : {eye: [-0.9, 0]}), mood: 'calm'}} pos={START} behind={<Arb x={700} eye={[0.8, 0.3]} />} />
+			<Card x={720} y={560} w={480} h={120} size={64} text="BORIS SPASSKY" p={pop(f, n, 12)} c={PAL.red} ink={PAL.cream} rot={3} />
 		</Hall>
 	);
 };
@@ -398,7 +425,7 @@ export const F11: React.FC<S> = ({d}) => {
 	]);
 	return (
 		<Hall id="f11" cam={cam}>
-			<Match a={{look: L.fischer, pose: sit({lean: 8, eye: [0.3, 0.8]}), mood: 'sad'}} b={{look: L.spassky, pose: sit({eye: [-0.5, 0.2]}), mood: 'smile'}} pos={LOCKED} />
+			<Match a={{look: L.fischer, pose: sit({lean: 8, eye: [0.3, 0.8]}), mood: 'sad'}} b={{look: L.spassky, pose: sit({eye: [-0.5, 0.2]}), mood: 'smile'}} pos={LOCKED} behind={<Arb />} />
 			<Score x={540} y={520} a="FISCHER" b="SPASSKY" sa="0" sb="1" hi="b" fa="usa" fb="urss" s={0.9 * pop(f, 6, 12)} />
 		</Hall>
 	);
@@ -443,7 +470,7 @@ export const F13: React.FC<S> = ({d}) => {
 	const sh = f > two && f < two + 12 ? Math.sin(f * 2.4) * 10 : 0;
 	return (
 		<Hall id="f13" cam={cam} amb={0.5}>
-			<Match a={{look: L.fischer, absent: true}} b={{look: L.spassky, pose: sit(), mood: 'calm'}} pos={START} />
+			<Match a={{look: L.fischer, absent: true}} b={{look: L.spassky, pose: sit(), mood: 'calm'}} pos={START} behind={<Arb eye={[-0.8, 0.3]} />} />
 			<g transform={`translate(${sh} 0)`}>
 				<Score x={540} y={620} a="FISCHER" b="SPASSKY" sa="0" sb={f > two ? '2' : '1'} hi="b" fa="usa" fb="urss" s={1.25 * pop(f, 0, 10)} />
 			</g>
@@ -490,8 +517,8 @@ export const F15: React.FC<S> = ({d}) => {
 	const sala = cue('F15', 'sala trasera');
 	const ter = cue('F15', 'tercera');
 	const cam = useCam([
-		[0, 0, 40, 1.0],
-		[d, 0, 60, 1.1],
+		[0, 0, 100, 1.2],
+		[d, 0, 110, 1.26],
 	]);
 	return (
 		<World
@@ -504,6 +531,8 @@ export const F15: React.FC<S> = ({d}) => {
 						<Cut key={i} pts={rect(-300 + i * 200, -400, 100, MFLOOR + 400, i)} fill="#847458" edge={0} />
 					))}
 					<Cut pts={rect(-400, MFLOOR, 1880, 700, 2)} fill="#5a4030" edge={0} />
+					<Cut pts={[[140, MFLOOR + 30], [940, MFLOOR + 30], [1060, MFLOOR + 300], [20, MFLOOR + 300]]} fill="#8a3a3a" />
+					<Cut pts={[[180, MFLOOR + 50], [900, MFLOOR + 50], [1000, MFLOOR + 276], [80, MFLOOR + 276]]} fill="#a04a44" edge={0} />
 				</>
 			}
 			light={<Lighting id="f15" ambient={0.45} lights={[{k: 'cone', x: 540, y: 420, spread: 60, len: 1100, c: '#ffe6a8', dust: true}]} />}
@@ -522,7 +551,7 @@ export const F15: React.FC<S> = ({d}) => {
 			</Obj>
 			<Pendant x={540} y={420} seed={4} />
 			<Match a={{look: L.fischer, pose: think(f), mood: 'focus'}} b={{look: L.spassky, pose: sit({eye: [-0.4, 0.6]}), mood: 'focus'}} pos={LOCKED} chair="#5a3a2a" />
-			<Card x={540} y={300} w={380} h={120} size={64} text="PARTIDA 3" p={pop(f, ter, 12)} c={PAL.gold} rot={-3} />
+			<Card x={540} y={400} w={380} h={120} size={64} text="PARTIDA 3" p={pop(f, ter, 12)} c={PAL.gold} rot={-3} />
 			<Card x={760} y={660} w={380} h={100} size={50} text="SALA TRASERA" p={pop(f, sala, 12)} c={PAL.cream} rot={4} />
 		</World>
 	);
@@ -544,7 +573,7 @@ export const F16: React.FC<S> = ({d}) => {
 	return (
 		<Hall id="f16" cam={cam}>
 			<Confetti n={50} from={m} seed={5} />
-			<Match a={{look: L.fischer, pose: f > m ? sit({armN: [150, -10], handN: 'fist'}) : sit(), mood: f > g1 ? 'grin' : 'focus'}} b={{look: L.spassky, pose: sit({armN: [70, 40]}), mood: 'sad'}} pos={LOCKED} lift={{i: ki, dx: tip * 12, dy: tip * 10}} />
+			<Match a={{look: L.fischer, pose: f > m ? sit({armN: [150, -10], handN: 'fist'}) : sit(), mood: f > g1 ? 'grin' : 'focus'}} b={{look: L.spassky, pose: sit({armN: [70, 40]}), mood: 'sad'}} pos={LOCKED} lift={{i: ki, dx: tip * 12, dy: tip * 10}} behind={<Arb />} />
 			<Score x={540} y={520} a="FISCHER" b="SPASSKY" sa="12½" sb="8½" hi="a" fa="usa" fb="urss" s={0.95 * pop(f, m, 12)} />
 		</Hall>
 	);
@@ -592,9 +621,11 @@ const FideDesk: React.FC<{x: number}> = ({x}) => (
 		<Label x={x} y={MFLOOR - 180} text="FEDERACIÓN" size={44} font={SANS} weight={700} color={PAL.cream} />
 	</Obj>
 );
+const BUNT = ['#d8413a', '#f6b72e', '#2f9bd0', '#4c9a3c', '#f2efe8', '#7c5ad0'];
 const FedRoom: React.FC<{id: string; cam: Cam; children: React.ReactNode}> = ({id, cam, children}) => (
 	<World
 		cam={cam}
+		fg={<Spectators seed={11} />}
 		bg="#2a3a5a"
 		under={
 			<>
@@ -603,6 +634,22 @@ const FedRoom: React.FC<{id: string; cam: Cam; children: React.ReactNode}> = ({i
 					<Cut key={i} pts={rect(-300 + i * 200, -400, 100, MFLOOR + 400, i)} fill="#d2c49e" edge={0} />
 				))}
 				<Cut pts={rect(-400, MFLOOR, 1880, 700, 2)} fill="#6a4a3a" edge={0} />
+				{/* two framed boards on the wall and a string of little flags */}
+				{[150, 930].map((x, i) => (
+					<g key={i}>
+						<Cut pts={rect(x - 90, 520, 180, 180, i + 60)} fill="#6a4a2a" />
+						{Array.from({length: 16}, (_, j) => (
+							<rect key={j} x={x - 72 + (j % 4) * 36} y={538 + Math.floor(j / 4) * 36} width={36} height={36} fill={(j + Math.floor(j / 4)) % 2 ? '#3a2a20' : '#f0dcb4'} />
+						))}
+					</g>
+				))}
+				<path d="M -100 150 Q 540 260 1180 150" stroke="#3a2a2a" strokeWidth={5} fill="none" />
+				{Array.from({length: 16}, (_, i) => {
+					const t = i / 15;
+					const x = -60 + t * 1200;
+					const y = 150 + 4 * t * (1 - t) * 55;
+					return <Cut key={i} pts={[[x - 30, y], [x + 30, y], [x, y + 64]]} fill={BUNT[i % BUNT.length]} seed={i} />;
+				})}
 			</>
 		}
 		light={<Lighting id={id} ambient={0.3} lights={[{k: 'cone', x: 540, y: 200, spread: 64, len: 1500, c: '#fff1c8', dust: true}]} />}
@@ -614,8 +661,8 @@ export const F18: React.FC<S> = ({d}) => {
 	const f = useCurrentFrame();
 	const reg = cue('F18', 'reglas');
 	const cam = useCam([
-		[0, 0, 40, 1.0],
-		[d, 0, 20, 1.06],
+		[0, 30, -20, 1.15],
+		[d, 30, -10, 1.2],
 	]);
 	return (
 		<FedRoom id="f18" cam={cam}>
@@ -654,7 +701,7 @@ export const F19: React.FC<S> = ({d}) => {
 			<Doc x={260} y={560} w={300} h={320} title="CONDICIONES" size={34} lines={['1. …', '2. …', '3. …']} rot={-4} />
 			<Stamp x={260} y={600} text="NO" p={prog(f, no, no + 8)} size={110} rot={-14} />
 			<Card x={780} y={360} w={420} h={120} size={64} text="KÁRPOV · 1975" p={pop(f, kar, 12)} c={PAL.red} ink={PAL.cream} rot={3} />
-			<Card x={540} y={1560} w={560} h={100} size={46} text="0 PIEZAS MOVIDAS" p={pop(f, nad, 12)} c={PAL.cream} rot={-2} />
+			<Card x={520} y={880} w={540} h={100} size={46} text="0 PIEZAS MOVIDAS" p={pop(f, nad, 12)} c={PAL.cream} rot={-2} />
 		</FedRoom>
 	);
 };
@@ -695,6 +742,7 @@ export const F20: React.FC<S> = ({d}) => {
 					<Cut pts={rect(-400, MFLOOR, 1880, 700, 2)} fill="#b8864a" edge={0} />
 				</>
 			}
+			fg={<Spectators seed={20} />}
 			light={<Lighting id="f20" ambient={0.15} lights={[{k: 'quad', pts: [[90, 290], [990, 290], [1200, MFLOOR], [-100, MFLOOR]], c: '#fff6d0'}]} />}
 		>
 			<g opacity={appear} transform={`translate(0 ${(1 - appear) * 40})`}>
@@ -722,7 +770,30 @@ export const F21: React.FC<S> = ({d}) => {
 		[d, 0, -20, 1.08],
 	]);
 	return (
-		<World cam={cam} bg="#1e2a5a" under={<rect x={-400} y={-400} width={1880} height={2720} fill="#24306a" />} light={<Lighting id="f21" ambient={0.3} lights={[{k: 'pt', x: 540, y: 800, r: 900, c: '#fff1c8'}]} />}>
+		<World
+			cam={cam}
+			bg="#1e2a5a"
+			under={
+				<>
+					<rect x={-400} y={-400} width={1880} height={2720} fill="#2a3660" />
+					{Array.from({length: 15}, (_, i) => {
+						const x = -40 + (i % 5) * 240 + (Math.floor(i / 5) % 2) * 60;
+						const y = 160 + Math.floor(i / 5) * 420;
+						return (
+							<g key={i} transform={`rotate(${rnd(i, 1) * 6} ${x + 100} ${y + 150})`}>
+								<Cut pts={rect(x, y, 210, 300, i)} fill="#ece6d6" />
+								<rect x={x + 16} y={y + 18} width={178} height={30} fill="#2a2630" />
+								{Array.from({length: 7}, (_, j) => (
+									<rect key={j} x={x + 16 + (j % 2) * 92} y={y + 66 + Math.floor(j / 2) * 52} width={84} height={j % 3 ? 10 : 34} fill="#b8b0a0" />
+								))}
+							</g>
+						);
+					})}
+					<Cut pts={rect(-400, 1640, 1880, 700, 2)} fill="#3a2e3a" edge={0} />
+				</>
+			}
+			light={<Lighting id="f21" ambient={0.35} lights={[{k: 'pt', x: 540, y: 900, r: 1000, c: '#fff1c8'}]} />}
+		>
 			<g transform={`translate(780 520) scale(${pop(f, onu - 4, 12)}) rotate(6)`}>
 				<Obj r={6}>
 					<Cut pts={rect(-150, -100, 300, 200, 1)} fill="#4a9ad8" />
@@ -734,7 +805,7 @@ export const F21: React.FC<S> = ({d}) => {
 			</g>
 			<Doc x={360} y={960} w={480} h={620} title="ORDEN DE ARRESTO" size={40} lines={['Robert J. Fischer', 'EE. UU., 1992']} p={prog(f, arr - 24, arr + 4)} rot={-4} />
 			<Stamp x={360} y={1060} text="BUSCADO" p={prog(f, arr, arr + 8)} size={80} rot={-14} />
-			<Toon x={860} ground={1700} s={1.1} look={L.f92} view="q" facing={-1} mood={f > arr ? 'shock' : 'calm'} seed={4} pose={{armN: [20, 30], armF: [-10, 30]}} />
+			<Toon x={840} ground={1760} s={1.45} look={L.f92} view="q" facing={-1} mood={f > arr ? 'shock' : 'calm'} seed={4} pose={{armN: [20, 30], armF: [-10, 30]}} />
 		</World>
 	);
 };
@@ -747,8 +818,8 @@ export const F22: React.FC<S> = ({d}) => {
 	const an = cue('F22', 'anulado');
 	const FL = 1500;
 	const cam = useCam([
-		[0, 0, 40, 1.0],
-		[an - 10, 0, 40, 1.0],
+		[0, 0, -20, 1.12],
+		[an - 10, 0, -10, 1.14],
 		[an + 4, -120, 100, 1.3],
 		[d, -120, 100, 1.32],
 	]);
@@ -787,6 +858,12 @@ export const F22: React.FC<S> = ({d}) => {
 				<Cut pts={rect(540, FL - 400, 460, 30, 2)} fill="#c8d0e0" />
 			</Obj>
 			<Toon x={340} ground={FL + 20} s={1.2} look={L.fOld} view="q" facing={1} mood={f > an ? 'tense' : 'calm'} seed={5} pose={{armN: [50, 40], armF: [10, 30]}} />
+			<Obj r={6}>
+				<Cut pts={rect(130, FL - 190, 150, 190, 41)} fill="#8a3a2a" />
+				<Cut pts={rect(180, FL - 220, 50, 34, 42)} fill="#3a2a20" />
+				<Cut pts={rect(420, FL - 120, 110, 120, 43)} fill="#2a5a7a" />
+				<Cut pts={rect(455, FL - 140, 40, 24, 44)} fill="#1a2a3a" />
+			</Obj>
 			<Passport x={720} y={FL - 470} s={0.5} rot={-80} title="EE. UU." stamp="ANULADO" sp={prog(f, an, an + 8)} />
 			<Card x={260} y={460} w={340} h={140} size={92} text="2004" p={pop(f, 2, 12)} c={PAL.gold} rot={-3} />
 		</World>
@@ -801,16 +878,17 @@ export const F23: React.FC<S> = ({d}) => {
 	const G = 1560;
 	const give = prog(f, ciu - 16, ciu + 6);
 	const cam = useCam([
-		[0, 0, 40, 1.0],
-		[d, 0, 20, 1.06],
+		[0, 0, 20, 1.1],
+		[d, 0, 10, 1.16],
 	]);
 	return (
-		<World cam={cam} bg="#2a5ab8" under={<><rect x={-400} y={-400} width={1880} height={2720} fill="#7ab0e8" /><Cut pts={rect(-400, G, 1880, 700, 2)} fill="#f4f6ff" edge={0} /></>} light={<Lighting id="f23" ambient={0.12} lights={[{k: 'pt', x: 540, y: 300, r: 1400, c: '#fff6e0'}]} />}>
+		<World cam={cam} bg="#2a5ab8" fg={<SnowBank />} under={<><rect x={-400} y={-400} width={1880} height={2720} fill="#7ab0e8" /><Cut pts={rect(-400, G, 1880, 700, 2)} fill="#f4f6ff" edge={0} /></>} light={<Lighting id="f23" ambient={0.12} lights={[{k: 'pt', x: 540, y: 300, r: 1400, c: '#fff6e0'}]} />}>
 			<g transform={`translate(0 ${(1 - pop(f, 0, 16)) * -900})`}>
 				<Obj r={6}>
-					<Flag x={190} y={220} w={700} kind="isl" />
+					<Flag x={260} y={200} w={560} kind="isl" />
 				</Obj>
 			</g>
+			<Town gy={G - 200} k={1.25} />
 			<Toon x={300} ground={G} s={1.25} look={L.fOld} view="q" facing={1} mood={give > 0.8 ? 'grin' : 'smile'} seed={5} pose={{armN: [lerp(20, 70, give), 30], armF: [-10, 30]}} />
 			<Toon x={820} ground={G} s={1.2} look={L.official} view="q" facing={-1} mood="smile" seed={6} pose={{armN: [lerp(70, 40, give), 30], armF: [-10, 30]}} />
 			<Passport x={lerp(700, 470, give)} y={1150} s={0.55} rot={lerp(8, -6, give)} c="#2a3a8a" title="ÍSLAND" sub="VEGABRÉF" />
@@ -826,8 +904,8 @@ export const F24: React.FC<S> = ({d}) => {
 	const y8 = cue('F24', '2008');
 	const FL = 1500;
 	const cam = useCam([
-		[0, 0, 40, 1.0],
-		[d, 0, 80, 1.1],
+		[0, 0, 60, 1.14],
+		[d, 0, 90, 1.2],
 	]);
 	const dim = prog(f, y8 + 20, d);
 	const b = mkBoard(760, 1110, 300, 140, 0.8);
@@ -845,10 +923,24 @@ export const F24: React.FC<S> = ({d}) => {
 						<circle key={i} cx={200 + (rnd(i, 1) * 0.5 + 0.5) * 680 + Math.sin(f / 20 + i) * 10} cy={290 + (((rnd(i, 2) * 0.5 + 0.5) * 540 + f * (1.5 + (i % 3))) % 540)} r={4 + (i % 3) * 2} fill="#fff" opacity={0.85} />
 					))}
 					<Cut pts={rect(-400, FL, 1880, 700, 2)} fill="#5a3a3a" edge={0} />
+					<Cut pts={[[80, FL + 30], [1000, FL + 30], [1100, FL + 280], [-20, FL + 280]]} fill="#2a4a6a" />
+					<Cut pts={[[120, FL + 50], [960, FL + 50], [1050, FL + 258], [20, FL + 258]]} fill="#3a5a7a" edge={0} />
 				</>
 			}
 			light={<Lighting id="f24" ambient={0.35 + dim * 0.3} lights={[{k: 'pt', x: 540, y: 560, r: 700, c: '#cfe0ff', p: 1 - dim * 0.5}]} />}
 		>
+			{/* bookshelf */}
+			<Obj r={6}>
+				<Cut pts={rect(940, FL - 760, 220, 760, 50)} fill="#6a3a2a" />
+				{[0, 1, 2, 3].map((r) => (
+					<g key={r}>
+						<Cut pts={rect(956, FL - 740 + r * 180, 188, 14, 51 + r)} fill="#4a2a1e" edge={0} />
+						{Array.from({length: 6}, (_, i) => (
+							<Cut key={i} pts={rect(962 + i * 30, FL - 726 + r * 180 + (i % 3) * 8, 24, 150 - (i % 3) * 8, r * 9 + i)} fill={['#c33a52', '#2f6a9a', '#e8b82e', '#3a7a4a', '#7c5ad0', '#d8603a'][(i + r) % 6]} edge={0} />
+						))}
+					</g>
+				))}
+			</Obj>
 			{/* armchair */}
 			<Obj r={6}>
 				<Cut pts={rect(150, FL - 560, 90, 560, 1)} fill="#8a3a4a" />

@@ -9,7 +9,7 @@ import {SANS} from '../kit/fonts';
 import {Card} from '../kit/sets';
 import {Pendant, START, LOCKED, BoardPos} from '../kit/sets2';
 import {BArrow, BoardBase, BP, mkBoard, Pieces, START as BSTART} from '../kit/boardkit';
-import {Crown, Doc, FlagKind, L, Match, MFLOOR, PoleFlag, Score, Stamp} from '../kit/sets3';
+import {Crown, Doc, FlagKind, L, Match, MFLOOR, Plant, PoleFlag, Score, Spectators, Stamp} from '../kit/sets3';
 import {S, World, clamp01, lerp, pop, prog} from '../scenes/common';
 import {makeTimeline} from '../tl';
 import tl from './timeline.json';
@@ -28,11 +28,13 @@ const kingI = (pos: BoardPos, white: boolean) => pos.findIndex((p) => p.k === 'K
 
 // ---------- rooms ----------
 // generic panelled room; wall colour, wainscot, optional window art
-const Room: React.FC<{id: string; cam: Cam; wall: string; floor?: string; win?: React.ReactNode; lights?: Light[]; amb?: number; filter?: string; children?: React.ReactNode}> = ({id, cam, wall, floor = '#7a4a2e', win, lights, amb = 0.35, filter, children}) => (
+// crowd: 1920s spectators (hats) seen from behind fill the floor in front of the table
+const Room: React.FC<{id: string; cam: Cam; wall: string; floor?: string; win?: React.ReactNode; lights?: Light[]; amb?: number; filter?: string; crowd?: boolean; fg?: React.ReactNode; children?: React.ReactNode}> = ({id, cam, wall, floor = '#7a4a2e', win, lights, amb = 0.35, filter, crowd, fg, children}) => (
 	<AbsoluteFill style={filter ? {filter} : undefined}>
 		<World
 			cam={cam}
 			bg={wall}
+			fg={<>{crowd && <Spectators hats seed={id.charCodeAt(2) * 3} />}{fg}</>}
 			under={
 				<>
 					<rect x={-400} y={-400} width={1880} height={MFLOOR + 400} fill={wall} />
@@ -79,10 +81,20 @@ const HavanaWin: React.FC = () => {
 		</>
 	);
 };
-const Havana: React.FC<{id: string; cam: Cam; filter?: string; children?: React.ReactNode}> = ({id, cam, filter, children}) => (
-	<Room id={id} cam={cam} wall="#e6c890" floor="#b8603a" win={<HavanaWin />} filter={filter} lights={[{k: 'quad', pts: [[330, 330], [750, 330], [1100, MFLOOR + 200], [0, MFLOOR + 200]], c: '#fff1c8'}]} amb={0.3}>
+// home (plants in the corners) or the 1921 match hall (crowd)
+const HavanaFg: React.FC = () => (
+	<>
+		<Plant x={60} floor={1990} s={1.5} seed={1} />
+		<Plant x={1030} floor={2000} s={1.4} seed={2} pot="#c8743a" />
+	</>
+);
+const Havana: React.FC<{id: string; cam: Cam; filter?: string; crowd?: boolean; children?: React.ReactNode}> = ({id, cam, filter, crowd, children}) => (
+	<Room id={id} cam={cam} wall="#e6c890" floor="#b8603a" win={<HavanaWin />} filter={filter} crowd={crowd} fg={crowd ? null : <HavanaFg />} lights={[{k: 'quad', pts: [[330, 330], [750, 330], [1100, MFLOOR + 200], [0, MFLOOR + 200]], c: '#fff1c8'}]} amb={0.3}>
 		{children}
 	</Room>
+);
+const Arb: React.FC<{x?: number; eye?: [number, number]}> = ({x = 640, eye = [0, 0.8]}) => (
+	<Toon x={x} ground={MFLOOR - 60} s={1.0} look={L.arbiter} view="front" mood="calm" seed={21} talking={false} pose={{armN: [12, 20], armF: [-12, -20], eye}} />
 );
 // the boy watching from in front of the table, head at board height
 const Kid: React.FC<{pose?: Pose; mood?: 'calm' | 'smile' | 'grin' | 'shock' | 'focus' | 'tense'; talking?: boolean; x?: number}> = ({pose, mood = 'focus', talking, x = 420}) => (
@@ -122,7 +134,7 @@ export const C01: React.FC<S> = ({d}) => {
 		[d, 0, 60, 1.05],
 	]);
 	return (
-		<Room id="c01" cam={cam} wall="#3a5a8a" floor="#6a3a2a">
+		<Room id="c01" cam={cam} wall="#3a5a8a" floor="#6a3a2a" crowd>
 			<Pendant x={540} y={300} seed={1} />
 			<Match a={{look: L.capa, pose: sit({lean: -4, eye: [0.3, 0.5]}), mood: 'calm'}} b={{look: OPP, pose: think(), mood: tip > 0.5 ? 'sad' : 'tense'}} pos={LOCKED} lift={{i: kingI(LOCKED, false), dx: tip * 12, dy: tip * 10}} />
 			<Card x={540} y={560} w={440} h={200} size={92} text="8 AÑOS" sub="SIN PERDER" p={pop(f, ocho, 12)} c={PAL.gold} rot={-3} />
@@ -214,8 +226,8 @@ export const C05: React.FC<S> = ({d}) => {
 	const f = useCurrentFrame();
 	const n = cue('C05', 'josé');
 	const cam = useCam([
-		[0, 0, 60, 1.5],
-		[d, 0, 40, 1.58],
+		[0, 0, 0, 1.0],
+		[d, 0, -10, 1.04],
 	]);
 	return (
 		<World
@@ -231,8 +243,8 @@ export const C05: React.FC<S> = ({d}) => {
 			}
 			light={<Lighting id="c05" ambient={0.2} lights={[{k: 'cone', x: 300, y: 0, dir: 14, spread: 50, len: 1600, c: '#fff1c8'}]} />}
 		>
-			<Toon x={540} ground={1700} s={1.4} look={L.capa} view="q" facing={1} mood="calm" seed={5} pose={{armN: [6, 10], armF: [-6, 10]}} />
-			<Card x={540} y={540} w={720} h={130} size={66} text="JOSÉ RAÚL CAPABLANCA" p={pop(f, n, 12)} c={PAL.gold} rot={-2} />
+			<Toon x={540} ground={2120} s={3.0} r={3} look={L.capa} view="q" facing={1} mood="calm" seed={5} pose={{armN: [6, 10], armF: [-6, 10]}} />
+			<Card x={540} y={300} w={760} h={140} size={68} text="JOSÉ RAÚL CAPABLANCA" p={pop(f, n, 12)} c={PAL.gold} rot={-2} />
 		</World>
 	);
 };
@@ -285,9 +297,9 @@ export const C07: React.FC<S> = ({d}) => {
 	]);
 	// crown from Lasker's head (right, ~960) to Capablanca's (left)
 	return (
-		<Havana id="c07" cam={cam}>
+		<Havana id="c07" cam={cam} crowd>
 			<PoleFlag x={1000} floor={MFLOOR - 40} kind="cuba" seed={2} w={150} />
-			<Match a={{look: L.capa, pose: think(), mood: fly > 0.9 ? 'smile' : 'focus'}} b={{look: L.lasker, pose: sit({armN: [60, 80], eye: [-0.4, 0.7]}), mood: fly > 0.5 ? 'sad' : 'focus'}} pos={LOCKED} cloth="#2a6a4a" chair="#6a3a22" />
+			<Match a={{look: L.capa, pose: think(), mood: fly > 0.9 ? 'smile' : 'focus'}} b={{look: L.lasker, pose: sit({armN: [60, 80], eye: [-0.4, 0.7]}), mood: fly > 0.5 ? 'sad' : 'focus'}} pos={LOCKED} cloth="#2a6a4a" chair="#6a3a22" behind={<Arb x={660} eye={[0.6, 0.6]} />} />
 			<Crown x={lerp(875, 205, fly)} y={lerp(950, 950, fly) - Math.sin(fly * Math.PI) * 260} s={0.5} rot={(fly - 0.5) * -40} />
 			<Card x={540} y={240} w={500} h={170} size={78} text="LA HABANA" sub="1921" p={pop(f, 2, 12)} c={PAL.cream} rot={-3} />
 			<Card x={800} y={700} w={380} h={110} size={60} text="E. LASKER" p={pop(f, las, 12)} c={PAL.red} ink={PAL.cream} rot={3} />
@@ -305,8 +317,8 @@ export const C08: React.FC<S> = ({d}) => {
 		[d, 0, 40, 1.06],
 	]);
 	return (
-		<Havana id="c08" cam={cam}>
-			<Match a={{look: L.capa, pose: sit({armN: [60, 60]}), mood: 'smile'}} b={{look: L.lasker, pose: sit({lean: 10, eye: [-0.3, 0.8]}), mood: 'sad'}} pos={LOCKED} cloth="#2a6a4a" chair="#6a3a22" />
+		<Havana id="c08" cam={cam} crowd>
+			<Match a={{look: L.capa, pose: sit({armN: [60, 60]}), mood: 'smile'}} b={{look: L.lasker, pose: sit({lean: 10, eye: [-0.3, 0.8]}), mood: 'sad'}} pos={LOCKED} cloth="#2a6a4a" chair="#6a3a22" behind={<Arb />} />
 			<Score x={540} y={520} a="CAPABLANCA" b="LASKER" sa="9" sb="5" hi="a" fa="cuba" s={0.9 * pop(f, 2, 12)} />
 			<Card x={540} y={820} w={480} h={120} size={64} text="0 DERROTAS" p={pop(f, una, 12)} c={PAL.gold} rot={-3} />
 		</Havana>
@@ -325,7 +337,7 @@ export const C09: React.FC<S> = ({d}) => {
 		[d, 0, 80, 1.1],
 	]);
 	return (
-		<Room id="c09" cam={cam} wall="#5a4a6a" win={<CityWin seed={3} />}>
+		<Room id="c09" cam={cam} wall="#5a4a6a" win={<CityWin seed={3} />} crowd>
 			<Match a={{look: L.capa, pose: sit({lean: 8, eye: [0.3, 0.9]}), mood: tip > 0.5 ? 'sad' : 'tense'}} b={{look: L.reti, pose: think(), mood: tip > 0.5 ? 'smile' : 'focus'}} pos={LOCKED} lift={{i: kingI(LOCKED, true), dx: -tip * 12, dy: tip * 10}} />
 			<Card x={540} y={240} w={500} h={170} size={74} text="NUEVA YORK" sub="1924" p={pop(f, ny, 12)} c={PAL.cream} rot={-3} />
 			<g transform="translate(300 780)">
@@ -348,10 +360,10 @@ export const C10: React.FC<S> = ({d}) => {
 		[d, 0, 80, 1.08],
 	]);
 	return (
-		<Room id="c10" cam={cam} wall="#3a6a8a">
+		<Room id="c10" cam={cam} wall="#3a6a8a" crowd>
 			<Pendant x={540} y={300} seed={3} />
 			<PoleFlag x={70} floor={MFLOOR - 40} kind={'arg' as FlagKind} seed={1} />
-			<Match a={{look: L.capa, pose: sit({lean: 8}), mood: fly > 0.5 ? 'sad' : 'focus'}} b={{look: L.alekhine, pose: think(), mood: fly > 0.9 ? 'smile' : 'focus'}} pos={LOCKED} />
+			<Match a={{look: L.capa, pose: sit({lean: 8}), mood: fly > 0.5 ? 'sad' : 'focus'}} b={{look: L.alekhine, pose: think(), mood: fly > 0.9 ? 'smile' : 'focus'}} pos={LOCKED} behind={<Arb />} />
 			<Crown x={lerp(205, 875, fly)} y={950 - Math.sin(fly * Math.PI) * 260} s={0.5} rot={(fly - 0.5) * 40} />
 			<Card x={540} y={240} w={500} h={170} size={76} text="1927" sub="BUENOS AIRES" p={pop(f, 2, 12)} c={PAL.cream} rot={-3} />
 			<Card x={800} y={700} w={380} h={110} size={60} text="A. ALEKHINE" p={pop(f, cor + 10, 12)} c={PAL.red} ink={PAL.cream} rot={3} />
@@ -366,8 +378,8 @@ export const C11: React.FC<S> = ({d}) => {
 	const year = Math.round(lerp(1928, 1941, clamp01(f / (d - 10))));
 	const knock = Math.max(0, Math.sin(f / 5)) * (f % 60 < 30 ? 1 : 0);
 	const cam = useCam([
-		[0, 0, 60, 1.05],
-		[d, 0, 40, 1.1],
+		[0, 20, 0, 1.3],
+		[d, 20, -10, 1.36],
 	]);
 	return (
 		<Room id="c11" cam={cam} wall="#6a5a7a" floor="#5a3a2a">
@@ -380,7 +392,7 @@ export const C11: React.FC<S> = ({d}) => {
 				<Label x={765} y={MFLOOR - 578} text="ALEKHINE" size={30} font={SANS} weight={700} color={PAL.ink} />
 			</Obj>
 			<Toon x={420} ground={MFLOOR + 40} s={1.15} look={L.capa} view="q" facing={1} mood="sad" seed={5} pose={{armN: [80 + knock * 20, 40], handN: 'fist', armF: [40, 60]}} />
-			<Doc x={250} y={1000} w={240} h={200} title="REVANCHA" size={34} rot={-8} />
+			<Doc x={300} y={1000} w={240} h={200} title="REVANCHA" size={34} rot={-8} />
 			<Card x={540} y={360} w={340} h={140} size={92} text={String(year)} p={1} c={PAL.cream} rot={-2} />
 			<Stamp x={765} y={800} text="NUNCA" p={prog(f, d - 40, d - 30)} size={70} rot={-10} />
 		</Room>
@@ -401,7 +413,7 @@ export const C12: React.FC<S> = ({d}) => {
 	]);
 	const G = MFLOOR - 60;
 	return (
-		<Room id="c12" cam={cam} wall="#4a3a5a" win={<CityWin night seed={5} />} lights={[{k: 'cone', x: 540, y: 320, spread: 70, len: 1300, c: '#ffe6a8', dust: true}]} amb={0.45}>
+		<Room id="c12" cam={cam} wall="#4a3a5a" win={<CityWin night seed={5} />} crowd lights={[{k: 'cone', x: 540, y: 320, spread: 70, len: 1300, c: '#ffe6a8', dust: true}]} amb={0.45}>
 			<Pendant x={540} y={320} seed={5} />
 			{/* he stands behind the table watching the game */}
 			<Toon x={540} ground={G} s={1.0} look={L.capaOld} view="front" mood={sway > 0.3 ? 'tense' : 'focus'} seed={6} pose={{armN: [lerp(10, 150, sway), lerp(10, -140, sway)], armF: [-10, 10], lean: sway * 6, tilt: sway * 10, eye: [0, 0.7]}} />
@@ -444,7 +456,7 @@ export const C14: React.FC<S> = ({d}) => {
 		[d, 0, 80, 1.12],
 	]);
 	return (
-		<Room id="c14" cam={cam} wall="#4a3a5a" win={<CityWin night seed={5} />} lights={[{k: 'cone', x: 540, y: 320, spread: 60, len: 1300, c: '#ffe6a8', p: 1 - dim * 0.6}]} amb={0.45 + dim * 0.2}>
+		<Room id="c14" cam={cam} wall="#4a3a5a" win={<CityWin night seed={5} />} crowd lights={[{k: 'cone', x: 540, y: 320, spread: 60, len: 1300, c: '#ffe6a8', p: 1 - dim * 0.6}]} amb={0.45 + dim * 0.2}>
 			<Pendant x={540} y={320} seed={5} />
 			<Match a={{look: OPP, absent: true}} b={{look: OPP2, absent: true}} pos={START} clock={{tl: 0, tr: 0}} />
 			<g transform={`translate(420 1150)`}>

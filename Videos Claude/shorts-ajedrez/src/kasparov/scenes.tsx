@@ -9,7 +9,7 @@ import {SANS} from '../kit/fonts';
 import {Card} from '../kit/sets';
 import {HallBack, HallFloor, Pendant, LOCKED, BoardPos} from '../kit/sets2';
 import {BArrow, BoardBase, BP, mkBoard, Pieces, HeroPiece} from '../kit/boardkit';
-import {Crt, DeepBlue, Doc, L, Match, MFLOOR, PoleFlag, Score, Stamp} from '../kit/sets3';
+import {Crt, DeepBlue, Doc, L, Match, MFLOOR, PoleFlag, Score, Spectators, Stamp} from '../kit/sets3';
 import {S, World, lerp, pop, prog} from '../scenes/common';
 import {makeTimeline} from '../tl';
 import tl from './timeline.json';
@@ -28,7 +28,8 @@ const Hall: React.FC<{id: string; cam: Cam; children?: React.ReactNode; lights?:
 	<World
 		cam={cam}
 		bg="#17507a"
-		under={<><HallBack floor={MFLOOR} title="KASPAROV vs DEEP BLUE" sub="NUEVA YORK 1997" /><HallFloor floor={MFLOOR} /></>}
+		fg={<Spectators seed={id.charCodeAt(2) * 5} />}
+		under={<><HallBack floor={MFLOOR} title="" sub="" /><HallFloor floor={MFLOOR} /></>}
 		light={<Lighting id={id} ambient={amb} lights={[{k: 'cone', x: 540, y: 340, spread: 50, len: 1100, c: '#ffe6a8', dust: true}, ...lights]} />}
 	>
 		<Pendant x={540} y={280} seed={1} />
@@ -54,6 +55,7 @@ const Machine: React.FC<{id: string; cam: Cam; err?: number; children?: React.Re
 	<World
 		cam={cam}
 		bg="#141a3a"
+		fg={<Spectators seed={id.charCodeAt(2) * 3 + 1} />}
 		under={
 			<>
 				<rect x={-400} y={-400} width={1880} height={MFLOOR + 400} fill="#1c2450" />
@@ -154,7 +156,7 @@ export const K03: React.FC<S> = ({d}) => {
 			<Toon x={280} ground={MFLOOR + 40} s={1.2} look={L.kasparov} view="q" facing={1} mood={f > m ? 'smile' : 'calm'} seed={3} pose={{armN: [f > m ? 140 : 10, 10], handN: 'fist', armF: [-10, 20]}} />
 			<Score x={540} y={440} a="KASPAROV" b="DEEP BLUE" sa="4" sb="2" hi="a" fa="urss" s={0.9 * pop(f, m, 12)} />
 			<Card x={540} y={180} w={300} h={110} size={74} text="1996" p={pop(f, m, 12)} c={PAL.cream} rot={-3} />
-			<Card x={760} y={1500} w={240} h={110} size={74} text="IBM" p={pop(f, ibm, 12)} c={PAL.blue} ink={PAL.cream} rot={3} />
+			<Card x={760} y={1260} w={240} h={110} size={74} text="IBM" p={pop(f, ibm, 12)} c={PAL.blue} ink={PAL.cream} rot={3} />
 		</Machine>
 	);
 };
