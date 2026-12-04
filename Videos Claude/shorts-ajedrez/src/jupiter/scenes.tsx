@@ -56,6 +56,24 @@ const RoomUnder: React.FC<{alarm?: number}> = ({alarm = 0}) => {
 			{Array.from({length: 9}, (_, i) => (
 				<Cut key={i} pts={strip([-300 + i * 220, RFLOOR], [-500 + i * 280, RFLOOR + 600], 6, 10)} fill="#3a3a58" edge={0} seed={i + 30} />
 			))}
+			{/* pipes along the top of the wall, placards, floor hatch and hazard strip */}
+			{[150, 196].map((y, i) => (
+				<Cut key={i} pts={rect(-400, y, 1880, 26, 40 + i)} fill={i ? '#6a7ab8' : '#8a96c8'} edge={0} />
+			))}
+			{Array.from({length: 8}, (_, i) => (
+				<Cut key={i} pts={rect(-300 + i * 240, 140, 30, 92, 50 + i)} fill="#4a5590" edge={0} />
+			))}
+			{[120, 960].map((x, i) => (
+				<g key={i}>
+					<Cut pts={rect(x - 70, 300, 140, 90, 60 + i)} fill={PAL.gold} edge={0} />
+					<Label x={x} y={360} text={i ? 'O-9' : 'NIVEL 2'} size={36} font={SANS} weight={700} color={PAL.ink} />
+				</g>
+			))}
+			{Array.from({length: 24}, (_, i) => (
+				<Cut key={i} pts={[[-400 + i * 80, RFLOOR], [-360 + i * 80, RFLOOR], [-380 + i * 80, RFLOOR + 26], [-420 + i * 80, RFLOOR + 26]]} fill={i % 2 ? '#f2c230' : '#2a2a3a'} edge={0} />
+			))}
+			<Cut pts={[[300, RFLOOR + 120], [780, RFLOOR + 120], [840, RFLOOR + 300], [240, RFLOOR + 300]]} fill="#3e3e5e" edge={0} />
+			<Cut pts={[[330, RFLOOR + 140], [750, RFLOOR + 140], [800, RFLOOR + 280], [280, RFLOOR + 280]]} fill="#55557a" edge={0} />
 			<rect x={-400} y={-400} width={1880} height={2600} fill="#ff2a3a" opacity={red * 0.22} />
 		</>
 	);
@@ -97,6 +115,22 @@ const Console: React.FC<{x: number; w?: number}> = ({x, w = 420}) => {
 		</Obj>
 	);
 };
+const CabinFg: React.FC = () => (
+	<>
+		<Obj r={6}>
+			<Cut pts={rect(-120, 1650, 330, 330, 1)} fill="#8a6a3a" />
+			<Cut pts={rect(-100, 1670, 290, 290, 2)} fill="#9a7a44" />
+			<Cut pts={strip([-100, 1670], [190, 1960], 10, 10)} fill="#7a5a30" />
+			<Cut pts={rect(-60, 1520, 220, 140, 3)} fill="#6a7ab8" />
+			<Label x={50} y={1606} text="O-9" size={44} font={SANS} weight={700} color={PAL.cream} />
+		</Obj>
+		<Obj r={6}>
+			<Cut pts={rect(880, 1700, 320, 300, 4)} fill="#5a6290" />
+			<Cut pts={rect(900, 1720, 280, 30, 5)} fill="#f2c230" />
+			<Cut pts={rect(900, 1760, 280, 30, 6)} fill="#2a2a3a" />
+		</Obj>
+	</>
+);
 const roomLights = (extra: Light[] = []): Light[] => [{k: 'cone', x: 540, y: 60, spread: 70, len: 1500, c: '#cfe0ff', dust: true}, ...extra];
 
 // gold tint for the copies
@@ -122,7 +156,7 @@ export const J01: React.FC<S> = ({d}) => {
 		<World
 			cam={cam}
 			bg="#2c3a6e"
-			under={<RoomUnder alarm={f > shout ? 1 : 0} />}
+			under={<RoomUnder alarm={f > shout ? 1 : 0} />} fg={<CabinFg />}
 			light={
 				<Lighting
 					id="j01"
@@ -164,6 +198,15 @@ export const J02: React.FC<S> = ({d}) => {
 	]);
 	return (
 		<Space id="j02" cam={cam} amb={0.2} seed={2} far={<Jupiter x={760} y={1480} r={620} spin={f / 600} />} lights={[{k: 'pt', x: -200, y: 300, r: 1300, c: '#fff1c8'}]}>
+			<path d="M -300 1200 Q 200 900 760 840" stroke="#cfd6ff" strokeWidth={6} strokeDasharray="22 18" fill="none" opacity={0.6} />
+			<Obj r={5}>
+				<Cut pts={ngon(170, 340, 70, 70, 16, 1)} fill="#e8d07a" />
+				<Cut pts={ngon(150, 320, 20, 14, 9, 2)} fill="#c8a04a" edge={0} />
+				<Cut pts={ngon(920, 300, 46, 46, 14, 3)} fill="#d8c8b0" />
+				<Cut pts={ngon(380, 600, 28, 28, 12, 4)} fill="#a8a0a8" />
+			</Obj>
+			<Label x={170} y={450} text="ÍO" size={34} font={SANS} weight={700} color="#cfd6ff" />
+			<Label x={920} y={390} text="EUROPA" size={30} font={SANS} weight={700} color="#cfd6ff" />
 			<Ship x={lerp(-260, 760, t)} y={lerp(980, 820, t) + nz(f / 20) * 6} s={0.95} rot={-8} />
 			<Card x={540} y={420} w={360} h={140} size={96} text="2011" p={pop(f, y11, 12)} c={PAL.gold} rot={3} />
 		</Space>
@@ -233,7 +276,7 @@ export const J04: React.FC<S> = ({d}) => {
 		{x: 80, y: 860, t: mas + 16, s: 0.5},
 	];
 	return (
-		<World cam={cam} bg={SPACE} sky={<><rect x={-600} y={-600} width={2280} height={3120} fill={SPACE} /><Stars seed={5} /></>} far={<Jupiter x={540} y={520} r={520} spin={f / 600} />} farDepth={0.3} under={<Ground y={GY} />} light={<Lighting id="j04" ambient={0.35} lights={[{k: 'pt', x: 540, y: 520, r: 1100, c: '#ffcf8a'}]} />} vig={0.6}>
+		<World cam={cam} bg={SPACE} fg={<Obj r={6}><Cut pts={ngon(40, 1900, 260, 150, 14, 1)} fill="#7a6a6a" /><Cut pts={ngon(1060, 1880, 230, 170, 14, 2)} fill="#6a5a5a" /><Cut pts={ngon(560, 2010, 200, 90, 12, 3)} fill="#5a4a52" /></Obj>} sky={<><rect x={-600} y={-600} width={2280} height={3120} fill={SPACE} /><Stars seed={5} /></>} far={<Jupiter x={540} y={520} r={520} spin={f / 600} />} farDepth={0.3} under={<Ground y={GY} />} light={<Lighting id="j04" ambient={0.35} lights={[{k: 'pt', x: 540, y: 520, r: 1100, c: '#ffcf8a'}]} />} vig={0.6}>
 			{keys.map((kk, i) => {
 				const rise = pop(f, kk.t, 16);
 				const bob = Math.sin(f / 14 + i * 1.7) * 14;
@@ -253,7 +296,7 @@ export const J05: React.FC<S> = ({d}) => {
 		[d, 40, 0, 1.06],
 	]);
 	return (
-		<World cam={cam} bg="#2c3a6e" under={<RoomUnder />} light={<Lighting id="j05" ambient={0.35} lights={roomLights()} />}>
+		<World cam={cam} bg="#2c3a6e" under={<RoomUnder />} fg={<CabinFg />} light={<Lighting id="j05" ambient={0.35} lights={roomLights()} />}>
 			<Porthole x={760} y={560} r={190} />
 			<Console x={260} w={360} />
 			<Toon x={420} ground={RFLOOR} s={1.25} look={L.astro} view="q" facing={1} talking={f < voz + 30} mood="calm" seed={3} pose={{armN: [40, 50], armF: [-10, 30], handN: 'open'}} />
@@ -280,7 +323,7 @@ export const J06: React.FC<S> = ({d}) => {
 		[d, 0, -20, 1.15],
 	]);
 	return (
-		<World cam={cam} bg="#2c3a6e" under={<RoomUnder alarm={m} />} light={<Lighting id="j06" ambient={0.35} lights={roomLights([{k: 'pt', x: 760, y: 1100, r: 420, c: '#ffcf5a', p: m}])} />}>
+		<World cam={cam} bg="#2c3a6e" under={<RoomUnder alarm={m} />} fg={<CabinFg />} light={<Lighting id="j06" ambient={0.35} lights={roomLights([{k: 'pt', x: 760, y: 1100, r: 420, c: '#ffcf5a', p: m}])} />}>
 			<Console x={120} w={300} />
 			<Toon x={330} ground={RFLOOR} s={1.2} look={L.astro} view="q" facing={1} mood={m > 0.5 ? 'shock' : 'calm'} seed={3} pose={{armN: [20 + m * 40, 30], armF: [-10, 30]}} />
 			{m < 1 && (
@@ -315,7 +358,7 @@ export const J07: React.FC<S> = ({d}) => {
 		</Obj>
 	);
 	return (
-		<World cam={cam} bg="#2c3a6e" under={<RoomUnder alarm={1} />} light={<Lighting id="j07" ambient={0.4} lights={roomLights([{k: 'pt', x: 600, y: 985, r: 300, c: '#fff1a8', p: flash}])} />}>
+		<World cam={cam} bg="#2c3a6e" under={<RoomUnder alarm={1} />} fg={<CabinFg />} light={<Lighting id="j07" ambient={0.4} lights={roomLights([{k: 'pt', x: 600, y: 985, r: 300, c: '#fff1a8', p: flash}])} />}>
 			<Toon x={300} ground={RFLOOR} s={1.2} look={L.astro} view="side" facing={1} mood="tense" seed={3} pose={{armN: [92, -4], armF: [86, 2], lean: -4, legN: [14, 8], legF: [-16, 6]}} holdN={gun} />
 			{flash > 0 && <Cut pts={ngon(600, 985, 40 * flash + 10, 26 * flash + 6, 9, f)} fill="#fff1a8" edge={0} boil={2} />}
 			<g style={{filter: GOLD}} transform={hit ? `translate(${Math.sin(f * 3) * 6} 0)` : undefined}>
@@ -342,7 +385,7 @@ export const J08: React.FC<S> = ({d}) => {
 	]);
 	const knock = Math.max(0, Math.sin(f / 4)) * prog(f, persona, persona + 6);
 	return (
-		<World cam={cam} bg="#2c3a6e" under={<RoomUnder alarm={0.5} />} light={<Lighting id="j08" ambient={0.4} lights={roomLights([{k: 'pt', x: 540, y: 900, r: 460, c: '#ffcf5a', p: 0.6 + br * 0.4}])} />}>
+		<World cam={cam} bg="#2c3a6e" under={<RoomUnder alarm={0.5} />} fg={<CabinFg />} light={<Lighting id="j08" ambient={0.4} lights={roomLights([{k: 'pt', x: 540, y: 900, r: 460, c: '#ffcf5a', p: 0.6 + br * 0.4}])} />}>
 			<Porthole x={540} y={430} r={140} />
 			<Console x={130} w={220} />
 			<Console x={950} w={220} />
@@ -452,6 +495,25 @@ export const J10: React.FC<S> = ({d}) => {
 			}
 			light={<Lighting id="j10" ambient={0.25} lights={[{k: 'pt', x: 540, y: 900, r: 700, c: '#c8a8ff'}]} />}
 		>
+			{/* likes / comments / shares column and viewer comments */}
+			{[['♥', '2,1 M', '#e8435a'], ['…', '48 K', '#cfd6ff'], ['➦', '310 K', '#7af0a8']].map(([ic, n, c], i) => (
+				<g key={i} transform={`translate(910 ${760 + i * 200}) scale(${pop(f, 6 + i * 5, 10)})`}>
+					<Obj r={5}>
+						<Cut pts={ngon(0, 0, 66, 66, 16, i)} fill="#2a1a5a" />
+					</Obj>
+					<Label x={0} y={22} text={ic} size={64} font={SANS} weight={700} color={c} />
+					<Label x={0} y={112} text={n} size={36} font={SANS} weight={700} color="#fff" />
+				</g>
+			))}
+			{[['¿¿ES REAL??', 640], ['QUÉ MIEDO', 1150], ['#llaves', 1400]].map(([t, y], i) => (
+				<g key={i} transform={`translate(0 ${(1 - pop(f, 12 + i * 10, 12)) * 60})`} opacity={pop(f, 12 + i * 10, 12)}>
+					<Obj r={5}>
+						<Cut pts={rect(70, Number(y) - 50, 270, 76, 70 + i)} fill={PAL.cream} />
+					</Obj>
+					<Label x={205} y={Number(y) + 2} text={String(t)} size={34} font={SANS} weight={700} color={PAL.ink} />
+				</g>
+			))}
+			<Card x={540} y={1440} w={420} h={110} size={56} text="12 M VISTAS" p={pop(f, nov + 10, 12)} c={PAL.red} ink={PAL.cream} rot={-2} />
 			<Phone x={540} y={900} s={1.45} rot={-3}>
 				<rect width={300} height={560} fill="#120c24" />
 				<BlackBox x={150} y={250} s={0.42} active={0.9} timer="07:30" stamp={prog(f, fal, fal + 8)} />
@@ -555,6 +617,14 @@ export const J12: React.FC<S> = ({d}) => {
 	]);
 	return (
 		<Space id="j12" cam={cam} amb={0.2} seed={7} far={<Jupiter x={540} y={1650} r={760} spin={f / 600} />} lights={[{k: 'pt', x: -300, y: 200, r: 1500, c: '#fff1c8'}]}>
+			<path d="M -200 420 Q 300 700 700 860" stroke="#cfd6ff" strokeWidth={6} strokeDasharray="22 18" fill="none" opacity={0.6} />
+			<Obj r={5}>
+				<Cut pts={ngon(110, 300, 56, 56, 16, 5)} fill="#3a8ad0" />
+				<Cut pts={ngon(90, 290, 26, 18, 9, 6)} fill="#4c9a3c" edge={0} />
+				<Cut pts={ngon(930, 620, 40, 40, 14, 7)} fill="#e8d07a" />
+				<Cut pts={ngon(860, 200, 30, 30, 12, 8)} fill="#d8c8b0" />
+			</Obj>
+			<Label x={110} y={400} text="TIERRA" size={32} font={SANS} weight={700} color="#cfd6ff" />
 			<Juno x={lerp(380, 700, t)} y={lerp(980, 860, t)} s={0.95} spin={f / 260} />
 			<Card x={540} y={380} w={460} h={140} size={80} text="JUNO" sub="2011" p={pop(f, juno, 12)} c={PAL.gold} rot={-3} />
 			<Card x={760} y={1300} w={440} h={110} size={50} text="0 TRIPULANTES" p={pop(f, sin, 12)} c={PAL.cream} rot={4} />
@@ -577,6 +647,9 @@ export const J13: React.FC<S> = ({d}) => {
 		[900, 560, 0.62, 9],
 		[160, 1340, 0.6, 8],
 		[920, 1340, 0.6, -7],
+		[540, 1740, 0.5, 4],
+		[80, 960, 0.48, -6],
+		[1000, 960, 0.48, 7],
 	];
 	return (
 		<World cam={cam} bg="#1e1450" under={<rect x={-600} y={-600} width={2280} height={3200} fill="#241660" />} light={<Lighting id="j13" ambient={0.3} lights={phones.map(([x, y], i) => ({k: 'pt', x, y, r: 360, c: '#7af0a8', p: 0.7} as Light))} />}>

@@ -7,8 +7,8 @@ import {Look, Pose, Toon, nz, seated, tone} from '../kit/toon';
 import {Bubble, Confetti, PAL, Pine} from '../kit/world';
 import {SANS} from '../kit/fonts';
 import {Card} from '../kit/sets';
-import {Cup, HallBack, HallFloor, Pendant, START, LOCKED} from '../kit/sets2';
-import {BoardBase, mkBoard, Sq} from '../kit/boardkit';
+import {Cup, HallBack, HallFloor, Pendant, START, LOCKED, TableBoard} from '../kit/sets2';
+import {BoardBase, HeroPiece, mkBoard, Sq} from '../kit/boardkit';
 import {Crown, Doc, FilmCam, Flag, L, Match, MFLOOR, Passport, PoleFlag, Score, Spectators, Stamp} from '../kit/sets3';
 import {S, World, clamp01, lerp, pop, prog} from '../scenes/common';
 import {makeTimeline} from '../tl';
@@ -132,6 +132,8 @@ export const F04: React.FC<S> = ({d}) => {
 			}
 			light={<Lighting id="f04" ambient={0.25} lights={[{k: 'cone', x: 300, y: 0, dir: 14, spread: 50, len: 1600, c: '#fff1c8'}]} />}
 		>
+			<HeroPiece k="K" x={130} y={1960} h={640} white={false} tilt={-4} />
+			<HeroPiece k="Q" x={960} y={1960} h={600} white tilt={4} />
 			<Toon x={540} ground={2120} s={3.0} r={3} look={L.fischer} view="q" facing={1} mood="smile" seed={5} talking={false} pose={{armN: [6, 10], armF: [-6, 10]}} />
 			<Card x={540} y={300} w={640} h={140} size={88} text="BOBBY FISCHER" p={pop(f, n, 12)} c={PAL.gold} rot={-2} />
 		</World>
@@ -179,6 +181,28 @@ const ChessBox: React.FC<{x: number; y: number; s?: number; open?: number}> = ({
 		</g>
 	</Obj>
 );
+// a low candy shelf in the foreground (we look over it into the shop)
+const FrontShelf: React.FC = () => {
+	const cols = ['#ff6a8a', '#f6b72e', '#7ad0ff', '#9af07a', '#ff9a3a', '#c88aff'];
+	return (
+		<>
+			{Array.from({length: 9}, (_, i) => (
+				<g key={i}>
+					<Cut pts={strip([-60 + i * 140, 1700], [-80 + i * 140 + (i % 2) * 30, 1560 - (i % 3) * 30], 6, 6)} fill="#f2efe8" seed={i} />
+					<Cut pts={ngon(-80 + i * 140 + (i % 2) * 30, 1540 - (i % 3) * 30, 42, 42, 14, i)} fill={cols[i % cols.length]} />
+					<Cut pts={ngon(-80 + i * 140 + (i % 2) * 30, 1540 - (i % 3) * 30, 18, 18, 10, i + 20)} fill="#fff" edge={0} />
+				</g>
+			))}
+			<Obj r={6}>
+				<Cut pts={rect(-200, 1700, 1480, 400, 1)} fill="#d84b6a" />
+				<Cut pts={rect(-200, 1690, 1480, 30, 2)} fill="#f6e6c8" />
+				{Array.from({length: 8}, (_, i) => (
+					<Cut key={i} pts={rect(-160 + i * 180, 1750, 140, 300, i + 4)} fill="#e86a84" />
+				))}
+			</Obj>
+		</>
+	);
+};
 export const F05: React.FC<S> = ({d}) => {
 	const f = useCurrentFrame();
 	const seis = cue('F05', '6');
@@ -194,6 +218,7 @@ export const F05: React.FC<S> = ({d}) => {
 	return (
 		<World
 			cam={cam}
+			fg={<FrontShelf />}
 			bg="#f0d8b0"
 			under={
 				<>
@@ -248,11 +273,30 @@ export const F06: React.FC<S> = ({d}) => {
 						<Cut key={i} pts={rect(-300 + i * 200, -400, 100, FL + 400, i)} fill="#a8d4b4" edge={0} />
 					))}
 					<Cut pts={rect(-400, FL, 1880, 700, 2)} fill="#b87a4a" edge={0} />
+					{Array.from({length: 40}, (_, i) => ((i + Math.floor(i / 10)) % 2 ? <Cut key={i} pts={rect(-200 + (i % 10) * 150, FL + Math.floor(i / 10) * 110, 150, 110, i)} fill="#c88a5a" edge={0} /> : null))}
+					{/* window with curtains */}
+					<Cut pts={rect(150, 380, 360, 380, 5)} fill="#f6efe0" edge={0} />
+					<rect x={174} y={404} width={312} height={332} fill="#9ad8ff" />
+					<Cut pts={[[176, 736], [176, 660], [330, 700], [484, 650], [484, 736]]} fill="#6aa86a" edge={0} />
+					<rect x={326} y={404} width={8} height={332} fill="#f6efe0" />
+					<Cut pts={[[130, 360], [250, 360], [210, 800], [130, 800]]} fill="#e8604a" edge={0} />
+					<Cut pts={[[410, 360], [530, 360], [530, 800], [450, 800]]} fill="#e8604a" edge={0} />
 				</>
 			}
 			light={<Lighting id="f06" ambient={0.3} lights={[{k: 'cone', x: 540, y: 300, spread: 60, len: 1300, c: '#fff1c8'}]} />}
 		>
 			<Pendant x={540} y={300} seed={2} />
+			<Obj r={6}>
+				<Cut pts={ngon(960, 930, 60, 60, 18, 3)} fill="#f6efe0" />
+				<Cut pts={strip([960, 930], [960, 886], 6, 4)} fill={PAL.ink} />
+				<Cut pts={strip([960, 930], [992, 940], 6, 4)} fill={PAL.ink} />
+			</Obj>
+			{/* kitchen chair next to the boy */}
+			<Obj r={6}>
+				<Cut pts={rect(200, FL - 560, 24, 560, 7)} fill={PAL.wood} />
+				<Cut pts={rect(200, FL - 300, 170, 26, 8)} fill={PAL.wood} />
+				<Cut pts={rect(346, FL - 274, 22, 274, 9)} fill={tone(PAL.wood, 0.85)} />
+			</Obj>
 			{/* kitchen table with legs */}
 			<Obj r={6}>
 				<Cut pts={rect(560, FL - 420, 480, 34, 1)} fill={PAL.wood} />
@@ -271,7 +315,6 @@ export const F06: React.FC<S> = ({d}) => {
 export const F07: React.FC<S> = ({d}) => {
 	const f = useCurrentFrame();
 	const gan = cue('F07', 'ganó');
-	const eu = cue('F07', 'estados');
 	const FL = 1500;
 	const cam = useCam([
 		[0, 0, 40, 1.0],
@@ -280,11 +323,27 @@ export const F07: React.FC<S> = ({d}) => {
 	const lift = prog(f, gan, gan + 14);
 	return (
 		<World cam={cam} bg="#2a3a7a" fg={<Spectators seed={7} />} under={<><rect x={-400} y={-400} width={1880} height={FL + 400} fill="#2a3a7a" /><Cut pts={rect(-400, FL, 1880, 700, 2)} fill="#7a3a26" edge={0} /></>} light={<Lighting id="f07" ambient={0.35} lights={[{k: 'cone', x: 540, y: 100, spread: 50, len: 1600, c: '#fff1c8', dust: true}]} />}>
-			<g transform={`translate(0 ${(1 - pop(f, eu - 4, 16)) * -900})`}>
+			<g transform={`translate(0 ${(1 - pop(f, 0, 16)) * -900})`}>
 				<Obj r={6}>
-					<Flag x={190} y={260} w={700} kind="usa" />
+					<Flag x={290} y={300} w={500} kind="usa" />
 				</Obj>
 			</g>
+			{/* other boards of the championship behind him */}
+			{[[-60, 330], [750, 1140]].map(([x0, x1], i) => (
+				<g key={i}>
+					<Obj r={6}>
+						<Cut pts={rect(x0, FL - 300, x1 - x0, 300, 80 + i)} fill="#1d3f7a" />
+						<Cut pts={rect(x0 - 10, FL - 320, x1 - x0 + 20, 26, 82 + i)} fill="#e9e1cc" />
+					</Obj>
+					<TableBoard cx={(x0 + x1) / 2} y={FL - 322} w={200} pos={LOCKED} />
+				</g>
+			))}
+			{Array.from({length: 14}, (_, i) => {
+				const t = i / 13;
+				const x = -40 + t * 1160;
+				const y = 160 + 4 * t * (1 - t) * 70;
+				return <Cut key={i} pts={[[x - 34, y], [x + 34, y], [x, y + 70]]} fill={i % 3 === 0 ? PAL.red : i % 3 === 1 ? '#f2efe8' : '#2f5fa8'} seed={i} />;
+			})}
 			<Toon x={540} ground={FL} s={1.15} look={L.fTeen} view="q" facing={1} mood={lift > 0.5 ? 'grin' : 'smile'} seed={10} pose={{armN: [lerp(10, 150, lift), lerp(10, 20, lift)], armF: [lerp(-10, 140, lift), 20]}} />
 			<g transform={`translate(540 ${lerp(1100, headTop(FL, 1.15) - 120, lift)}) scale(0.9)`}>
 				<Cup s={1} shine={lift} />
@@ -446,7 +505,7 @@ export const F12: React.FC<S> = ({d}) => {
 	return (
 		<Hall id="f12" cam={cam} lights={[{k: 'pt', x: 160, y: 1000, r: 300, c: '#ff6a6a', p: 0.5 + 0.5 * Math.sin(f / 6)}, {k: 'pt', x: 920, y: 1000, r: 300, c: '#ff6a6a', p: 0.5 + 0.5 * Math.cos(f / 6)}]}>
 			{[160, 920].map((x, i) => (
-				<g key={i} transform={`translate(${x} ${MFLOOR}) scale(${pop(f, cams - 6 + i * 4, 12)}) translate(${-x} ${-MFLOOR})`}>
+				<g key={i}>
 					<FilmCam x={x} floor={MFLOOR + 40} s={0.95} dir={i ? -1 : 1} seed={i * 9} />
 				</g>
 			))}
@@ -500,6 +559,7 @@ export const F14: React.FC<S> = ({d}) => {
 	const sw = Math.sin(f / 10) * 18;
 	return (
 		<Hall id="f14" cam={cam}>
+			<Match a={{look: L.fischer, absent: true}} b={{look: L.spassky, absent: true}} pos={LOCKED} behind={<Arb x={860} eye={[-0.8, 0.2]} />} />
 			<Toon x={540} ground={G} s={1.3} look={L.spassky} view="front" mood="focus" seed={6} pose={{armN: [60, 50 + sw * 0.3], armF: [-60, -50 + sw * 0.3], eye: [0.6 * Math.sign(sw), -0.2]}} />
 			<Token x={400} y={1080 - sw} s={pop(f, 4, 12)} />
 			<Token x={680} y={1080 + sw} s={pop(f, 10, 12)} />
@@ -803,6 +863,16 @@ export const F21: React.FC<S> = ({d}) => {
 					<Label x={0} y={150} text="SANCIONES ONU" size={34} font={SANS} weight={700} color={PAL.cream} />
 				</Obj>
 			</g>
+			<Obj r={6}>
+				<Cut pts={rect(90, 1250, 380, 270, 1)} fill="#2a2630" />
+				<Cut pts={rect(116, 1274, 328, 200, 2)} fill="#3a6aa8" />
+				<Cut pts={rect(116, 1420, 328, 54, 3)} fill={PAL.red} />
+				<Label x={280} y={1458} text="ÚLTIMA HORA" size={34} font={SANS} weight={700} color="#fff" />
+				<Label x={280} y={1370} text="FISCHER" size={56} font={SANS} weight={700} color="#fff" />
+				<Cut pts={rect(150, 1520, 260, 24, 4)} fill="#5a4a3a" />
+				<Cut pts={rect(170, 1544, 24, 110, 5)} fill="#4a3a2e" />
+				<Cut pts={rect(366, 1544, 24, 110, 6)} fill="#4a3a2e" />
+			</Obj>
 			<Doc x={360} y={960} w={480} h={620} title="ORDEN DE ARRESTO" size={40} lines={['Robert J. Fischer', 'EE. UU., 1992']} p={prog(f, arr - 24, arr + 4)} rot={-4} />
 			<Stamp x={360} y={1060} text="BUSCADO" p={prog(f, arr, arr + 8)} size={80} rot={-14} />
 			<Toon x={840} ground={1760} s={1.45} look={L.f92} view="q" facing={-1} mood={f > arr ? 'shock' : 'calm'} seed={4} pose={{armN: [20, 30], armF: [-10, 30]}} />
@@ -971,13 +1041,13 @@ export const F25: React.FC<S> = ({d}) => {
 		[d, 0, 0, 1.06],
 	]);
 	return (
-		<World cam={cam} bg="#24306a" under={<rect x={-400} y={-400} width={1880} height={2720} fill="#2a2a6a" />} light={<Lighting id="f25" ambient={0.2} lights={[{k: 'pt', x: 540, y: 1000, r: 900, c: '#fff1c8'}]} />}>
+		<Hall id="f25" cam={cam} amb={0.35}>
 			<BoardBase b={b} seed={2} />
 			{Array.from({length: lit}, (_, i) => (
 				<Sq key={i} b={b} c={i % 8} r={Math.floor(i / 8)} fill={PAL.gold} o={0.75} />
 			))}
 			<Card x={540} y={440} w={340} h={170} size={130} text={String(Math.max(1, lit))} p={pop(f, 0, 10)} c={PAL.gold} rot={-3} />
-		</World>
+		</Hall>
 	);
 };
 
