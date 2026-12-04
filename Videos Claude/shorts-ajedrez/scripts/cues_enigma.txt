@@ -1,0 +1,13 @@
+R01 algunos
+R02 apareció
+R03 con un traje
+R04 y una oferta
+R05 ese diciembre
+R06 para jugar
+R07 la partida terminó
+R08 a karpov se
+R09 en nueva york
+R10 más tarde
+R11 dice que
+R12 y que solo
+R13 cuando lo

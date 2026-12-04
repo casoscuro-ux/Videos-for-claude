@@ -12,6 +12,10 @@ import {FISCHER_SCENES, TLF} from './fischer/scenes';
 import subsF from './fischer/subs.json';
 import {CAPABLANCA_SCENES, TLC} from './capablanca/scenes';
 import subsC from './capablanca/subs.json';
+import {KASPAROV_SCENES, TLK} from './kasparov/scenes';
+import subsK from './kasparov/subs.json';
+import {ENIGMA_SCENES, TLR} from './enigma/scenes';
+import subsR from './enigma/subs.json';
 
 // Transition INTO each shot (default: alternating paper tear)
 const INTO_A: Record<string, T> = {
@@ -72,6 +76,11 @@ const INTO_C: Record<string, T> = {
 };
 const Capablanca: React.FC = () => <Short shots={TLC.shots} scenes={CAPABLANCA_SCENES} into={INTO_C} subs={subsC} audio="capablanca.mp3" />;
 
+const INTO_K: Record<string, T> = {K02: {k: 'iris', x: 540, y: 900}, K05: {k: 'cut'}, K08: {k: 'cut'}, K11: {k: 'cut'}};
+const Kasparov: React.FC = () => <Short shots={TLK.shots} scenes={KASPAROV_SCENES} into={INTO_K} subs={subsK} audio="kasparov.mp3" />;
+const INTO_R: Record<string, T> = {R03: {k: 'cut'}, R07: {k: 'cut'}, R08: {k: 'cut'}, R13: {k: 'iris', x: 540, y: 800}};
+const Enigma: React.FC = () => <Short shots={TLR.shots} scenes={ENIGMA_SCENES} into={INTO_R} subs={subsR} audio="enigma.mp3" />;
+
 export const RemotionRoot: React.FC = () => (
 	<>
 		<Composition id="Ajedrez" component={Ajedrez} durationInFrames={TLA.total} fps={30} width={1080} height={1920} />
@@ -79,6 +88,8 @@ export const RemotionRoot: React.FC = () => (
 		<Composition id="Jupiter" component={Jupiter} durationInFrames={TLJ.total} fps={30} width={1080} height={1920} />
 		<Composition id="Fischer" component={Fischer} durationInFrames={TLF.total} fps={30} width={1080} height={1920} />
 		<Composition id="Capablanca" component={Capablanca} durationInFrames={TLC.total} fps={30} width={1080} height={1920} />
+		<Composition id="Kasparov" component={Kasparov} durationInFrames={TLK.total} fps={30} width={1080} height={1920} />
+		<Composition id="Enigma" component={Enigma} durationInFrames={TLR.total} fps={30} width={1080} height={1920} />
 		<Composition id="Sheet" component={Sheet} durationInFrames={30} fps={30} width={1080} height={1920} />
 		<Composition id="KeySheet" component={KeySheet} durationInFrames={30} fps={30} width={1080} height={1920} />
 	</>

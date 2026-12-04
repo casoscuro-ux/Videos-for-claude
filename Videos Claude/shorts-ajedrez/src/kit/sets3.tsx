@@ -34,6 +34,19 @@ export const L = {
 	// the TikTok AI clip: bald man in a white T-shirt, running from the keys
 	keyMan: {skin: '#c48a5e', hair: '#3a2a24', style: 'bald', jacket: '#f7f5ef', shirt: '#f7f5ef', pants: '#1e1e28', shoe: '#2a2a34', sweater: true, brows: 1.3} as Look,
 	astro: {skin: '#e8b890', hair: '#3a2a24', style: 'short', jacket: '#eef0f6', shirt: '#eef0f6', pants: '#e2e4ec', shoe: '#7a7a92', sweater: true, helmet: true} as Look,
+	// Kasparov 1997 (ref: thick dark wavy hair, heavy brows, grey suit) and today (grey)
+	kasparov: {skin: '#e6b48c', hair: '#1a1420', style: 'curly', jacket: '#5c5c6c', shirt: '#f2efe8', tie: '#8a3a4a', pants: '#4a4a58', shoe: '#1a1618', brows: 1.7} as Look,
+	kasparovOld: {skin: '#e6b48c', hair: '#8e8894', style: 'curly', jacket: '#2a2a3a', shirt: '#f2efe8', pants: '#2a2a3a', shoe: '#1a1618', brows: 1.6, sweater: true} as Look,
+	// Deep Blue's operator at the board (ref photo), and a programmer
+	hsu: {skin: '#e8c49a', hair: '#1a1420', style: 'short', jacket: '#3a3a4c', shirt: '#f2efe8', tie: '#2a4a8a', pants: '#2e2e3e', shoe: '#1a1618', glasses: true} as Look,
+	coder: {skin: '#f0c8a8', hair: '#5a3a24', style: 'short', jacket: '#3a6a9a', shirt: '#fff', pants: '#3a3a4a', shoe: '#2a1d1a', sweater: true, glasses: true} as Look,
+	karpovOld: {skin: '#f0c8a8', hair: '#c8c2ba', style: 'swept', jacket: '#2a2a3a', shirt: '#eef2f4', pants: '#2a2a3a', shoe: '#1f1a18', tie: '#7a2a3a'} as Look,
+	levy: {skin: '#f0c8a0', hair: '#3a2418', style: 'short', jacket: '#2a2a36', shirt: '#2a2a36', pants: '#3a3a52', shoe: '#1a1618', beard: '#3a2418', sweater: true} as Look,
+	// Rey Enigma: black-and-white checkered morph suit, face included (needs <ChkDefs/> in the scene)
+	enigma: {skin: 'url(#chk)', hair: 'url(#chk)', style: 'bald', jacket: 'url(#chk)', shirt: 'url(#chk)', pants: 'url(#chk)', shoe: '#1a1820', sweater: true, faceless: true} as Look,
+	pal1: {skin: '#d9a47c', hair: '#3b2a24', style: 'curly', jacket: '#e8543a', shirt: '#fff', pants: '#2c2a44', shoe: '#2a1d1a', sweater: true} as Look,
+	pal2: {skin: '#f3c9a0', hair: '#c98a3e', style: 'short', jacket: '#2f9bd0', shirt: '#fff', pants: '#3a3a52', shoe: '#2a1d1a', sweater: true, beard: '#c98a3e'} as Look,
+	pal3: {skin: '#e8b892', hair: '#1c1830', style: 'short', jacket: '#4c9a3c', shirt: '#fff', pants: '#2c2a44', shoe: '#2a1d1a', sweater: true} as Look,
 	official: {skin: '#e8c09a', hair: '#1c1830', style: 'short', jacket: '#24304a', shirt: '#eef2f4', tie: '#2a2a3a', pants: '#24304a', shoe: '#1a1618'} as Look,
 	arbiter: {skin: '#e2b08a', hair: '#cfc6be', style: 'bald', jacket: '#3d3a52', shirt: '#f2efe8', pants: '#2b2940', shoe: '#1f1a18', glasses: true} as Look,
 };
@@ -458,3 +471,51 @@ export const Match: React.FC<{
 		</>
 	);
 };
+
+// checkered pattern for Rey Enigma's suit (local to each body piece, so it moves with him)
+export const ChkDefs: React.FC<{size?: number}> = ({size = 22}) => (
+	<defs>
+		<pattern id="chk" width={size * 2} height={size * 2} patternUnits="userSpaceOnUse">
+			<rect width={size * 2} height={size * 2} fill="#f4f2ee" />
+			<rect width={size} height={size} fill="#1a1820" />
+			<rect x={size} y={size} width={size} height={size} fill="#1a1820" />
+		</pattern>
+	</defs>
+);
+
+// Deep Blue: two tall black cabinets with a blue band, blinking lights; err = glitch amount 0..1
+export const DeepBlue: React.FC<{x: number; floor: number; s?: number; err?: number; label?: boolean}> = ({x, floor, s = 1, err = 0, label = true}) => {
+	const f = useCurrentFrame();
+	return (
+		<Obj r={7}>
+			<g transform={`translate(${x} ${floor}) scale(${s})`}>
+				{[-1, 1].map((sd) => (
+					<g key={sd}>
+						<Cut pts={rect(sd * 120 - 100, -900, 200, 900, sd + 2)} fill="#1a1a2a" />
+						<Cut pts={rect(sd * 120 - 100, -900, 200, 24, sd + 4)} fill="#2a2a44" />
+						<Cut pts={rect(sd * 120 - 100, -560, 200, 60, sd + 6)} fill={err > 0.5 && Math.floor(f / 3) % 2 ? PAL.red : '#2f5fd0'} />
+						{Array.from({length: 18}, (_, i) => (
+							<rect key={i} x={sd * 120 - 80 + (i % 6) * 28} y={-860 + Math.floor(i / 6) * 40} width={14} height={14} fill={Math.abs(Math.sin(f / (5 + (i % 5)) + i + sd)) > 0.5 ? (err > 0.5 ? '#ff5a4a' : '#7ad0ff') : '#2a3a5a'} />
+						))}
+						{Array.from({length: 7}, (_, i) => (
+							<Cut key={i} pts={rect(sd * 120 - 84, -460 + i * 60, 168, 10, i + sd * 10)} fill="#2a2a3e" edge={0} />
+						))}
+					</g>
+				))}
+				{label && <Label x={0} y={-520} text="DEEP BLUE" size={48} font={SANS} weight={700} color="#fff" spacing={4} />}
+			</g>
+		</Obj>
+	);
+};
+
+// CRT monitor on the table showing the machine's move
+export const Crt: React.FC<{x: number; y: number; s?: number; text?: string; c?: string}> = ({x, y, s = 1, text = 'Cxe6', c = '#7af0a8'}) => (
+	<Obj r={5}>
+		<g transform={`translate(${x} ${y}) scale(${s})`}>
+			<Cut pts={rect(-110, -190, 220, 180, 1)} fill="#d8d4c8" />
+			<Cut pts={rect(-90, -172, 180, 130, 2)} fill="#0e1a2e" />
+			<Label x={0} y={-94} text={text} size={40} font={SANS} weight={700} color={c} />
+			<Cut pts={rect(-40, -10, 80, 14, 3)} fill="#b8b4a8" />
+		</g>
+	</Obj>
+);

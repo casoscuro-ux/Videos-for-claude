@@ -8,6 +8,7 @@ const hx = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const toHex = (c: number[]) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 // k<1: darker and cooler (shadows turn violet, never grey); k>1: lighter and warmer.
 export const tone = (h: string, k: number) => {
+	if (h.startsWith('url(')) return h; // pattern fills (Rey Enigma's checkered suit) stay as they are
 	const [r, g, b] = hx(h);
 	if (k <= 1) return toHex([r * k * 0.93, g * k * 0.95, b * Math.min(1, k * 1.06) + (1 - k) * 46]);
 	const t = k - 1;
@@ -59,6 +60,7 @@ export type Look = {
 	brows?: number; // brow thickness multiplier
 	helmet?: boolean; // astronaut glass helmet
 	part?: boolean; // slick side-parted hair (1920s)
+	faceless?: boolean; // full-face mask: no eyes, brows, nose or mouth
 };
 export type Pose = {armN?: Arm; armF?: Arm; legN?: Leg; legF?: Leg; lean?: number; tilt?: number; eye?: [number, number]; handN?: Hand; handF?: Hand};
 
@@ -253,7 +255,7 @@ const LegShape: React.FC<{hip: Pt; leg: Leg; look: Look; seed: number; front: bo
 };
 
 const Face: React.FC<{psi: number; look: Look; mood: Mood; mouth: number; lid: number; eye: [number, number]; seed: number}> = ({psi, look, mood, mouth, lid, eye, seed}) => {
-	if (psi > 2.2) return null;
+	if (psi > 2.2 || look.faceless) return null;
 	const els: React.ReactNode[] = [];
 	const brow = {calm: 0, smile: -2, grin: -4, sad: 10, shock: -10, focus: 8, tense: 12}[mood];
 	[-0.46, 0.46].forEach((th, i) => {
