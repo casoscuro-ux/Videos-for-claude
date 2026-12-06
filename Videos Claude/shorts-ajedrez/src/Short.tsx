@@ -3,16 +3,16 @@ import {AbsoluteFill, staticFile} from 'remotion';
 import {Audio} from '@remotion/media';
 import {TransitionSeries, linearTiming} from '@remotion/transitions';
 import {fade} from '@remotion/transitions/fade';
-import {iris, tear} from './transitions';
+import {iris, page, tear} from './transitions';
 import {FPS} from './tl';
 import {Subtitles} from './Subtitles';
 import './kit/fonts';
 
 // Transition INTO a shot (keyed by the incoming shot id). Default: paper tear.
-export type T = {k: 'cut'} | {k: 'fade'; n: number} | {k: 'tear'; dir: 1 | -1} | {k: 'iris'; x: number; y: number};
-const len = (t: T) => (t.k === 'cut' ? 0 : t.k === 'fade' ? t.n : 18);
+export type T = {k: 'cut'} | {k: 'fade'; n: number} | {k: 'tear'; dir: 1 | -1} | {k: 'iris'; x: number; y: number} | {k: 'page'};
+const len = (t: T) => (t.k === 'cut' ? 0 : t.k === 'fade' ? t.n : t.k === 'page' ? 20 : 18);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const presentation = (t: T): any => (t.k === 'tear' ? tear(t.dir) : t.k === 'iris' ? iris(t.x, t.y) : fade());
+const presentation = (t: T): any => (t.k === 'tear' ? tear(t.dir) : t.k === 'iris' ? iris(t.x, t.y) : t.k === 'page' ? page() : fade());
 
 export const Short: React.FC<{
 	shots: {id: string; dur: number}[];

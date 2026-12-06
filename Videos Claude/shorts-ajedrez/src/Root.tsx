@@ -16,6 +16,8 @@ import {KASPAROV_SCENES, TLK} from './kasparov/scenes';
 import subsK from './kasparov/subs.json';
 import {ENIGMA_SCENES, TLR} from './enigma/scenes';
 import subsR from './enigma/subs.json';
+import {ALANE_SCENES, TLAL} from './alane/scenes';
+import subsAL from './alane/subs.json';
 
 // Transition INTO each shot (default: alternating paper tear)
 const INTO_A: Record<string, T> = {
@@ -81,6 +83,22 @@ const Kasparov: React.FC = () => <Short shots={TLK.shots} scenes={KASPAROV_SCENE
 const INTO_R: Record<string, T> = {R03: {k: 'cut'}, R07: {k: 'cut'}, R08: {k: 'cut'}, R13: {k: 'iris', x: 540, y: 800}};
 const Enigma: React.FC = () => <Short shots={TLR.shots} scenes={ENIGMA_SCENES} into={INTO_R} subs={subsR} audio="enigma.mp3" />;
 
+const INTO_AL: Record<string, T> = {
+	A02: {k: 'cut'},
+	A03: {k: 'page'},
+	A04: {k: 'tear', dir: 1},
+	A05: {k: 'page'},
+	A06: {k: 'iris', x: 540, y: 1150},
+	A07: {k: 'cut'},
+	A08: {k: 'page'},
+	A09: {k: 'tear', dir: -1},
+	A10: {k: 'fade', n: 10},
+	A11: {k: 'page'},
+	A12: {k: 'iris', x: 540, y: 1100},
+	A13: {k: 'page'},
+};
+const Alane: React.FC = () => <Short shots={TLAL.shots} scenes={ALANE_SCENES} into={INTO_AL} subs={subsAL} audio="alane.mp3" />;
+
 export const RemotionRoot: React.FC = () => (
 	<>
 		<Composition id="Ajedrez" component={Ajedrez} durationInFrames={TLA.total} fps={30} width={1080} height={1920} />
@@ -90,6 +108,7 @@ export const RemotionRoot: React.FC = () => (
 		<Composition id="Capablanca" component={Capablanca} durationInFrames={TLC.total} fps={30} width={1080} height={1920} />
 		<Composition id="Kasparov" component={Kasparov} durationInFrames={TLK.total} fps={30} width={1080} height={1920} />
 		<Composition id="Enigma" component={Enigma} durationInFrames={TLR.total} fps={30} width={1080} height={1920} />
+		<Composition id="Alane" component={Alane} durationInFrames={TLAL.total} fps={30} width={1080} height={1920} />
 		<Composition id="Sheet" component={Sheet} durationInFrames={30} fps={30} width={1080} height={1920} />
 		<Composition id="KeySheet" component={KeySheet} durationInFrames={30} fps={30} width={1080} height={1920} />
 	</>

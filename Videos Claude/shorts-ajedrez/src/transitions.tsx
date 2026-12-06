@@ -65,3 +65,46 @@ const IrisComp: React.FC<TransitionPresentationComponentProps<IrisProps>> = ({ch
 	);
 };
 export const iris = (x: number, y: number): TransitionPresentation<IrisProps> => ({component: IrisComp, props: {x, y}});
+
+// Page turn (pop-up book): the old page lifts from the right edge and folds over to the left, revealing the new page under it.
+// Drawn in 2D: the new shot is clipped to the right of a slanted fold line; the back of the turning page (cream, shaded toward the fold) lies to its left.
+const PageComp: React.FC<TransitionPresentationComponentProps<Record<string, never>>> = ({children, presentationDirection, presentationProgress}) => {
+	if (presentationDirection === 'exiting') return <AbsoluteFill>{children}</AbsoluteFill>;
+	const p = e(presentationProgress);
+	const slant = 300;
+	const fx = (W + slant) * (1 - p) - slant / 2; // fold x at mid-height
+	const top = fx + slant / 2;
+	const bot = fx - slant / 2;
+	const reveal = `polygon(${top}px 0px, ${W + 400}px 0px, ${W + 400}px ${H}px, ${bot}px ${H}px)`;
+	// flap = mirror of the revealed area about the fold, limited to the page width
+	const fw = Math.min(W - fx, fx + 200) * 0.92;
+	const flap = [[top, 0], [bot, H], [bot - fw * 0.9, H], [top - fw, 0]];
+	const pts = flap.map((q) => q.join(',')).join(' ');
+	return (
+		<AbsoluteFill>
+			<AbsoluteFill style={{clipPath: reveal}}>{children}</AbsoluteFill>
+			<AbsoluteFill style={{pointerEvents: 'none'}}>
+				<svg width={W} height={H}>
+					<defs>
+						<linearGradient id="pgsh" gradientUnits="userSpaceOnUse" x1={fx} y1={0} x2={fx - fw} y2={0}>
+							<stop offset="0" stopColor="#d8c8a8" />
+							<stop offset="0.35" stopColor="#fbf1da" />
+							<stop offset="1" stopColor="#efe2c4" />
+						</linearGradient>
+						<linearGradient id="pgcast" gradientUnits="userSpaceOnUse" x1={fx} y1={0} x2={fx + 120} y2={0}>
+							<stop offset="0" stopColor="#1a0f4a" stopOpacity={0.35} />
+							<stop offset="1" stopColor="#1a0f4a" stopOpacity={0} />
+						</linearGradient>
+					</defs>
+					{p > 0.01 && p < 0.99 && (
+						<>
+							<polygon points={`${top},0 ${top + 140},0 ${bot + 140},${H} ${bot},${H}`} fill="url(#pgcast)" />
+							<polygon points={pts} fill="url(#pgsh)" stroke="#fff8ec" strokeWidth={6} />
+						</>
+					)}
+				</svg>
+			</AbsoluteFill>
+		</AbsoluteFill>
+	);
+};
+export const page = (): TransitionPresentation<Record<string, never>> => ({component: PageComp, props: {}});
