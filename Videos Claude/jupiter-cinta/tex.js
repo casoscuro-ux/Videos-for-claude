@@ -176,3 +176,11 @@ export function junoBox() {
   x.fillStyle = 'rgba(40,30,20,.75)'; x.beginPath(); x.ellipse(W / 2, 760, 90, 34, 0, 0, 7); x.fill();
   return tex(c, { repeat: false, aniso: 16 });
 }
+
+// Juno's solar cells: dark blue cells in a grid with silver gaps
+export function solar() {
+  const c = cv(256, 64), x = c.getContext('2d');
+  x.fillStyle = '#b8bcc0'; x.fillRect(0, 0, 256, 64);
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 3 ? '#1b2a4a' : '#22355a'; x.fillRect(i * 16 + 1, j * 16 + 1, 14, 14); }
+  return tex(c, { repeat: false });
+}

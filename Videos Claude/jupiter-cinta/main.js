@@ -6,7 +6,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { clamp, seg, ss, lerp, hash, vnoise, env } from '/core/lib.js';
 import { DUR, T, CHIMES, POS, YAW, PITCH, CAMH, FOV, FOCUS, APER, FEAR, STILL, clock, date, battery, counter } from './story.js';
 import { buildWorld, buildProps, updateLights, U, ZEND } from './world.js';
-import { makeLegs, makeThing } from './figures.js';
+import { makeLegs } from './figures.js';
+import { makeKey, makeCopy, makeShards } from './keys3d.js';
+import { buildScreens, updateScreens } from './screens.js';
 import { VHS } from './vhs.js';
 import { drawOSD } from './osd.js';
 import { buildCaps, drawCaps } from './subs.js';
@@ -35,7 +37,10 @@ post.composer.addPass(vhs);
 const world = buildWorld(scene);
 const props = buildProps(scene);
 const legs = makeLegs(scene);
-const things = [0, 1, 2, 3, 4, 5].map(() => { const m = makeThing(scene); m.visible = false; return m; });
+const keys = [0, 1, 2, 3, 4].map(() => makeKey(scene));
+const copies = [0, 1, 2, 3, 4, 5].map(() => makeCopy(scene));
+const shards = makeShards(scene);
+const screens = buildScreens(props.arch);
 
 const ov = document.getElementById('ov'), ox = ov.getContext('2d');
 const WORDS = await (await fetch('voice/words.json')).json();
@@ -58,7 +63,7 @@ function gLight(t) {
     else if (t >= f + d && t < f + d + .1) g = Math.min(g, .55 + .45 * seg(t, f + d, f + d + .1));
   });
   // while the copy is in the corridor the tubes stutter and sag
-  if (t > T.whip[0] + .1 && t < T.tear[0]) { const s = Math.floor(t * 20); g *= hash(s * .37) < .22 ? .12 : .5 + .25 * hash(s * .91); }
+  if (t > T.twist[0] + .1 && t < T.tear[0]) { const s = Math.floor(t * 20); g *= hash(s * .37) < .22 ? .12 : .5 + .25 * hash(s * .91); }
   if (t >= T.turn[0] + .2 && t < T.tear[0]) g = Math.min(g, .3);
   // muzzle flashes: two frames of white, then the eyes are blind
   T.shots.forEach(s => { if (t >= s && t < s + .067) g = 2.3; else if (t >= s + .067 && t < s + .3) g = Math.min(g, .04); });
@@ -73,37 +78,50 @@ const NOSIG = [[6.4, 6.45], [46.55, 46.62], [57.62, 57.7]];
 const inW = (t, W) => W.some(([a, b]) => t >= a && t < b);
 
 // —— The presences: what is in the corridor at time t ——
+// keys: {x, y, z, yaw, pitch, roll, s, mouth, ph, fly, floor}; copies: {x, z, yaw, head, tilt, roll, ph, amp, mouth, arms, hits}
+const HITS = [[.3, .42, .15], [-.34, .17, .19], [.04, .66, .13], [.36, .1, .17], [-.3, -.3, .15]];
+const faceTo = (p, cp) => Math.atan2(cp.x - p.x, cp.z - p.z);
 function presence(t, cp, arch) {
-  const L = [], fwd = (d, side = 0) => ({ x: cp.bx - Math.sin(cp.yaw) * d + Math.cos(cp.yaw) * side, z: cp.bz - Math.cos(cp.yaw) * d + Math.sin(cp.yaw) * side });
+  const K = [], C = [], fwd = (d, side = 0) => ({ x: cp.bx - Math.sin(cp.yaw) * d + Math.cos(cp.yaw) * side, z: cp.bz - Math.cos(cp.yaw) * d - Math.sin(cp.yaw) * side });
+  const keyAt = (o) => { o.yaw = o.yaw ?? faceTo(o, cp); K.push(o); };
   if (!arch) {
-    if (t >= T.scuttle[0] && t < T.scuttle[1]) L.push({ kind: 'key', x: lerp(-1.5, 1.5, seg(t, T.scuttle[0], T.scuttle[1])), z: -23, ph: t * 16, s: .5 });
-    if (t >= T.jump[0] && t < T.jump[1]) { const p = fwd(1.3, .05); L.push({ kind: 'key', x: clamp(p.x, -.9, .9), z: p.z, ph: 2, s: .8 }); }
-    if (t >= T.keyOn[0] && t < T.charge[1]) {
-      const k = seg(t, T.charge[0], T.charge[1]);
-      L.push({ kind: 'key', x: .05, z: lerp(-31, -21.5, k * k * .4 + k * .6), ph: t < T.charge[0] ? t * .9 : t * 14, eyes: ss(seg(t, 18.2, 18.6)) });
+    if (t >= T.scuttle[0] && t < T.scuttle[1]) keyAt({ x: lerp(-1.4, 1.4, seg(t, T.scuttle[0], T.scuttle[1])), y: .95, z: -21, ph: t * 22, s: 1, mouth: .5, yaw: -Math.PI / 2 + .5 });
+    if (t >= T.jump[0] && t < T.jump[1] + .25) { const p = fwd(.5, .04); keyAt({ x: p.x, y: 1.5, z: p.z, ph: t * 30, s: 1, fly: 1, mouth: 1, pitch: .15 }); }
+    if (t >= T.glass && t < T.window[1]) {   // pressed on the porthole from outside, legs splayed on the glass
+      const W = props.winAt, k = seg(t, T.glass, T.glass + .12), kn = T.knock.reduce((m, a) => Math.max(m, env(t, a - .06, a + .12, .06, .12)), 0);
+      const look = ss(seg(t, T.cara - .2, T.cara + .3));
+      keyAt({ x: W.x + .025 + kn * .03 - .02 * (1 - k), y: W.y + .08, z: W.z + .08 + Math.sin(t * 1.3) * .02, yaw: Math.PI / 2 + (1 - look) * .25, pitch: 0, roll: .45 + Math.sin(t * .9) * .05,
+        s: .85, mouth: lerp(.25, 1, look) + .1 * Math.sin(t * 7), ph: t * (t > T.unzoom[0] ? 26 : 9), fly: .35, glass: 1 });
     }
-    if (t >= T.copyOn[0] && t < T.tear[0]) {
-      let z = -17.2; T.shots.forEach((s, i) => { if (t >= s) z = T.shotZ[i]; });
-      if (t >= T.run[0]) z = Math.min(-11.4, cp.bz - 6.2);   // follows the running camera, never closer than in the look back
-      if (t >= T.turn[0]) z = -7.7;
-      L.push({ kind: 'copy', x: .1, z, ph: t * .6, inside: t >= T.turn[0] ? 1 : 0 });
+    if (t >= T.crew[0] && t < T.tear[0]) {
+      const o = { x: .05, z: -15.2, yaw: Math.PI, head: 0, tilt: 0, roll: 0, ph: 0, amp: 0, mouth: .15, arms: 0, hits: [] };
+      if (t >= T.voz) { const j = env(t, T.voz, T.voz + 1.4, .05, .4); o.roll = .35 * j; o.tilt = -.1 * j; }
+      const tw = ss(seg(t, T.twist[0], T.twist[1])), bt = ss(seg(t, T.bodyTurn[0], T.bodyTurn[1]));
+      o.yaw = Math.PI + Math.PI * bt; o.head = Math.PI * tw - Math.PI * bt;
+      o.mouth = lerp(.15, .8, ss(seg(t, T.twist[1], T.twist[1] + 1)));
+      if (t >= T.bodyTurn[1]) { o.z = lerp(-15.2, -14.6, seg(t, T.bodyTurn[1], T.shots[0])); o.amp = .5; o.ph = t * 6; o.arms = .25; }
+      T.shots.forEach((s, i) => { if (t >= s) { o.z = T.shotZ[i] + .4 * seg(t, s + .3, (T.shots[i + 1] ?? T.run[0])); o.hits.push(HITS[i]); o.arms = .4 + i * .1; } });
+      if (t >= T.run[0]) { o.z = Math.min(o.z, cp.bz - lerp(2.0, 3.6, seg(t, T.run[0], T.turn[0]))); o.amp = 1; o.ph = t * 11; }
+      if (t >= T.turn[0]) { o.z = cp.bz - .82; o.amp = 0; o.arms = .95; o.mouth = 1; o.x = .1; }
+      o.yaw = t >= T.bodyTurn[1] ? 0 : o.yaw; if (t >= T.bodyTurn[1]) o.head = Math.sin(t * 13) * .03;
+      C.push(o);
     }
-    if (t >= T.run[0] + .2 && t < T.turn[1]) {   // the keys come after the camera: two on the floor, one upside down on the ceiling
-      for (const [dz, x, s, f, ph] of [[2.5, -.55, .42, 0, 0], [3.4, .6, .38, 0, 2], [2.9, .05, .4, 1, 4]]) L.push({ kind: 'key', x: x + Math.sin(t * 7 + ph) * .06, z: cp.bz - dz - Math.sin(t * 3 + ph) * .2, ph: t * 15 + ph, s, flip: f });
+    if (t >= T.run[0] + .2 && t < T.turn[1]) {   // the keys fly after the camera at head height, screaming
+      [[1.15, -.4, 1.45, 0], [1.7, .42, 1.7, 2], [2.3, -.15, 1.25, 4], [2.9, .5, 1.55, 1]].forEach(([dz, x, y, ph]) => keyAt({
+        x: x + Math.sin(t * 6 + ph) * .07, y: y + Math.sin(t * 9 + ph) * .06, z: cp.bz - dz - Math.sin(t * 3 + ph) * .15, ph: t * 30 + ph, s: .95, fly: 1, mouth: .85 + .15 * Math.sin(t * 11 + ph), pitch: .25, roll: Math.sin(t * 5 + ph) * .2 }));
     }
   } else {
     if (t >= T.crowd[0] && t < T.crowd[1]) {   // identical versions: same pose, same phase
       const z0 = t < T.crowdJump ? -21.5 : -18.2;
-      [[-.8, 0], [-.27, 0], [.27, 0], [.8, 0], [-.5, -1.6], [.5, -1.6]].forEach(([x, dz]) => L.push({ kind: 'copy', x, z: z0 + dz, ph: 1.3 + Math.floor(t * 2) * .02 }));
+      [[-.8, 0], [-.27, 0], [.27, 0], [.8, 0], [-.5, -1.6], [.5, -1.6]].forEach(([x, dz]) => C.push({ x, z: z0 + dz, yaw: 0, head: .0, tilt: -.05, roll: .12, mouth: t < T.crowdJump ? .3 : 1, arms: t < T.crowdJump ? 0 : .9 }));
     }
     if (t >= T.climb[0]) {   // the camera is resting on the shelf, facing west
-      const k = ss(seg(t, T.climb[0], T.climb[0] + 1.1)), lunge = ss(seg(t, 57.4, 57.75)), p = fwd(lerp(.95, .5, lunge), lerp(.12, 0, k));
-      L.push({ kind: 'key', x: p.x, z: p.z, y: lerp(.15, .5, k), ph: t * 9, s: .33 });
+      const k = ss(seg(t, T.climb[0], T.climb[0] + 1.1)), lunge = ss(seg(t, 57.4, 57.75)), p = fwd(lerp(1.0, .3, lunge), lerp(.15, 0, k));
+      keyAt({ x: p.x, z: p.z, y: lerp(.75, 1.12, k) + lunge * .06, floor: .985, ph: t * 14, s: .5, mouth: lerp(.4, 1, lunge), fly: lunge, pitch: -.1 });
     }
   }
-  return L;
+  return { K, C };
 }
-
 // —— Handheld rig ——
 const nz = (t, f, s) => vnoise(t * f + s * 17.3) - .5;
 function camPose(t) {
@@ -139,22 +157,11 @@ function boxOf(obj, w, h, y) {
   return { x0, y0, x1, y1 };
 }
 let curT = 0;
-const SHEET_TEXT = {
-  proc: 'Si oye su voz, no conteste.',
-  A: 'ODYSSEY 9 Sin registros. NO EXISTE', B: '«CAJA NEGRA» Las grabaciones publicadas son: FALSAS',
-};
 window.TEXTS = t => {
   if (Math.abs(t - curT) > 1e-6) render(t);
   const out = [];
   if (t >= T.title[0] && t < T.title[1]) out.push({ id: 'title', text: 'ODYSSEY 9', x0: 200, y0: PIC.y + 250, x1: 880, y1: PIC.y + 330 });
-  const live = ARCH(t) ? ['A', 'B', 'C', 'D', 'E', 'F'] : ['proc'];
-  for (const k of live) {
-    const s = props.sheets[k]; s.updateMatrixWorld(true);
-    const b = boxOf(s, s.userData.w, s.userData.h, s.userData.y);
-    if (b) out.push({ id: k, text: SHEET_TEXT[k] || 'AVISO (copia)', ...b, pass: !SHEET_TEXT[k] });
-  }
-  if (!ARCH(t)) { const m = props.signM; m.updateMatrixWorld(true); const b = boxOf(m, 1.6, .3, 0); if (b && (b.y1 - b.y0) > 0) out.push({ id: 'sign', text: 'MÓDULO C ÓRBITA DE CALISTO', ...b }); }
-  else { const m = props.junoFace; m.updateMatrixWorld(true); const b = boxOf(m, .42, .3, 0); if (b) out.push({ id: 'juno', text: 'JUNO LANZAMIENTO 05.08.2011 SIN TRIPULACIÓN', ...b }); }
+  if (!ARCH(t)) { const m = props.signM; m.updateMatrixWorld(true); const b = boxOf(m, 1.6, .3, 0); if (b && (b.y1 - b.y0) > 0) out.push({ id: 'sign', text: 'MÓDULO C ÓRBITA DE CALISTO', ...b, pass: true }); }
   return out;
 };
 
@@ -171,13 +178,12 @@ function render(t) {
   camera.updateMatrixWorld();
   legs.visible = false;   // never looking down in this film
   const PR = presence(tv, cp, arch);
-  things.forEach((m, i) => {
-    const p = PR[i]; m.visible = !!p; if (!p) return;
-    const s = p.s ?? 1;
-    m.position.set(p.x, p.flip ? 2.68 : (p.y ?? 0), p.z); m.scale.set(s, p.flip ? -s : s, s);
-    m.pose(p.kind, p.ph, p.eyes ?? 1, p.inside ?? 0);
-    m.rotation.y = Math.atan2(cp.x - p.x, cp.z - p.z);
-  });
+  keys.forEach((m, i) => { const p = PR.K[i]; if (p) m.pose(p); else m.visible = false; });
+  copies.forEach((m, i) => { const p = PR.C[i]; if (p) m.pose(p); else m.visible = false; });
+  shards(tv, arch ? [] : T.shots.map((s, i) => ({ t: s, x: .05, y: 1.78, z: T.shotZ[i] + .1, dir: [0, 1] })));
+  const glow = arch ? updateScreens(screens, tv, T) : 0;
+  if (props.juno) props.juno.rotation.y = tv * .25;
+  props.win.material.uniforms.cc.value.set(-40, 2.6, lerp(-24, -15, seg(tv, 11.8, 14.4)));
   // Lights
   const g = gLight(tv);
   updateLights(tv, g, arch);
@@ -185,6 +191,7 @@ function render(t) {
   U.uSigI.value = (arch ? .5 : .45) * (g > .5 ? 1 : .7);
   U.uFogCol.value.setRGB(...(arch ? [.18, .16, .11] : [.13, .17, .12]));
   U.uFogG.value = .35 + .65 * g;
+  U.uCamI.value = (arch ? .25 : .45) + .9 * (1 - Math.min(1, g)) + (tv > T.window[0] && tv < T.window[1] ? .3 : 0) + .4 * glow * 0;
   scene.background.copy(U.uFogCol.value).multiplyScalar(U.uFogG.value * .15);
   post.dof.focus = FOCUS(tv); post.dof.aper = APER(tv);
   // VHS
@@ -198,7 +205,7 @@ function render(t) {
   let track = 0, roll = 0;
   if (t < T.rollIn + .5) { const k = 1 - seg(t, T.rollIn - .1, T.rollIn + .5); track = k; roll = k * k * .4; }
   track = Math.max(track, env(t, T.tear[0], T.tear[1], .08, .2));
-  const chaos = env(t, T.whip[0], T.tear[0], .1, .05) + env(t, T.crowd[0] + 2, T.crowd[1], .2, .1) * .6 + env(t, 57.3, T.recOff, .2, .02);
+  const chaos = env(t, T.twist[0], T.tear[0], .1, .05) + env(t, T.crowd[0] + 2, T.crowd[1], .2, .1) * .6 + env(t, 57.3, T.recOff, .2, .02);
   if (chaos > 0) { const fr = Math.floor(t * 30); track = Math.max(track, chaos * (.04 + (hash(fr * .13) > .86 ? .35 * hash(fr * .7) : 0))); if (hash(fr * .29) > .93) roll = (hash(fr * .51) - .5) * .06 * chaos; }
   if (FLASH(t)) { u.expo.value *= 1.15; u.gain.value += .05; }
   if (t > T.tear[0] && t < T.tear[1]) roll = (hash(Math.floor(t * 30) * .7) - .5) * .12 * (1 - seg(t, T.tear[1] - .2, T.tear[1]));
@@ -228,21 +235,24 @@ EV.push({ t: T.rollIn - .4, type: 'recOn' }, { t: T.recOff, type: 'rewind', d: T
 EV.push({ t: T.tear[0], type: 'tear', d: T.tear[1] - T.tear[0] });
 EV.push({ t: T.hush[0], type: 'hush', d: T.hush[1] - T.hush[0] }, { t: T.hush2[0], type: 'hush', d: T.hush2[1] - T.hush2[0] });
 EV.push({ t: T.zoom[0], type: 'zoom', d: T.zoom[1] - T.zoom[0] }, { t: T.unzoom[0], type: 'zoom', d: T.unzoom[1] - T.unzoom[0] });
-for (const a of [16.5, 17.1, 18.0, 19.6, 19.88, 21.3, 35.1, 40.1, 51.1, 56.3]) EV.push({ t: a, type: 'af' });
-for (const [t, v] of [[6.3, .9], [7.7, .5], [20.5, .7], [21.1, .6], [27.0, .8], [34.0, .5], [38.9, .6], [44.0, .6], [48.2, .7], [54.5, .8]]) EV.push({ t, type: 'rustle', v });
+for (const a of [10.4, 14.6, 16.5, 17.1, 21.6, 25.6, 31.3, 38.3, 43.6, 51.1, 56.3]) EV.push({ t: a, type: 'af' });
+for (const [t, v] of [[6.3, .9], [7.7, .5], [10.2, .6], [20.5, .7], [21.1, .8], [27.0, .8], [34.0, .5], [38.4, .6], [42.9, .6], [48.2, .7], [54.5, .8]]) EV.push({ t, type: 'rustle', v });
 EV.push({ t: T.setDown[1] - .12, type: 'setdown' });
 EV.push({ t: T.hold[0], type: 'breathHold' });
 T.shots.forEach(s => EV.push({ t: s, type: 'shot' }));
-EV.push({ t: T.scuttle[0], type: 'scuttle', d: T.scuttle[1] - T.scuttle[0], v: .35 }, { t: T.charge[0], type: 'scuttle', d: T.charge[1] - T.charge[0], v: .8 },
+EV.push({ t: T.scuttle[0], type: 'scuttle', d: T.scuttle[1] - T.scuttle[0], v: .35 }, { t: T.glass + .1, type: 'scuttle', d: T.unzoom[0] - T.glass, v: .25 }, { t: T.unzoom[0], type: 'scuttle', d: 1.0, v: .8 },
   { t: T.run[0] + .2, type: 'scuttle', d: T.turn[0] - T.run[0], v: .7 }, { t: T.climb[0] + .3, type: 'scuttle', d: 1.5, v: .55 });
-for (const [t, v] of [[T.jump[0], 1], [T.whip[0] + .12, .8], [T.look[0] + .15, 1], [T.turn[1] - .08, 1], [T.crowd[0] + .4, .5], [57.42, 1]]) EV.push({ t, type: 'stinger', v });
+EV.push({ t: T.glass, type: 'thud', v: 1 }); T.knock.forEach(a => EV.push({ t: a, type: 'thud', v: .55 }));
+EV.push({ t: T.twist[0], type: 'crunch', d: T.twist[1] - T.twist[0] }, { t: T.bodyTurn[0], type: 'crunch', d: .3 });
+EV.push({ t: T.phone[0], type: 'blip', v: 1 }, { t: T.blackbox, type: 'blip', v: .6 }); screens.list.forEach(s => EV.push({ t: s.on, type: 'blip', v: .4 }));
+for (const [t, v] of [[T.jump[0], 1], [T.glass, 1], [T.cara, .6], [T.twist[0] + .05, 1], [T.look[0] + .15, 1], [T.turn[1] - .08, 1], [T.crowd[0] + .4, .5], [T.crowdJump, .9], [57.42, 1]]) EV.push({ t, type: 'stinger', v });
 for (const [a] of NOSIG) EV.push({ t: a, type: 'glitch' });
-for (const t of [T.whip[0], T.run[0], T.look[0], T.look[1] + .1, T.turn[0]]) EV.push({ t, type: 'rustle', v: 1 });
+for (const t of [T.twist[0], T.run[0], T.look[0], T.look[1] + .1, T.turn[0]]) EV.push({ t, type: 'rustle', v: 1 });
 EV.push({ t: T.run[0], type: 'run', d: T.turn[0] - T.run[0] });
 CAPS.forEach(c => EV.push({ t: c.t0, type: 'cap', t1: c.t1, text: c.text }));
 EV.sort((a, b) => a.t - b.t);
 
 window.DUR = DUR; window.EV = EV; window.render = render; window.CAPS = CAPS;
-window.dbg = { camera, scene, post, vhs, U, things, props, camPose };
+window.dbg = { camera, scene, post, vhs, U, keys, copies, props, camPose };
 render(0);
 window.READY = true;

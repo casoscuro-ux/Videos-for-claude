@@ -272,7 +272,7 @@ export function buildProps(scene) {
   }
   ship.add(new THREE.Mesh(merged(FB), frameM));
   const RB = bucket();
-  for (const [a, b] of [[3, -13], [-15.6, -26], [-28, -39.8]]) boxInto(RB, AW + .08, .98, b, AW + .14, 1.03, a);
+  for (const [a, b] of [[3, -7.85], [-9.25, -13], [-15.6, -26], [-28, -39.8]]) boxInto(RB, AW + .08, .98, b, AW + .14, 1.03, a);
   for (const [a, b] of [[3, -14.8], [-17.2, -30], [-32, -39.8]]) boxInto(RB, AE - .14, .98, b, AE - .08, 1.03, a);
   ship.add(new THREE.Mesh(merged(RB), railM));
   // bulkhead sign under the header at z=−12, facing the camera (south)
@@ -285,7 +285,16 @@ export function buildProps(scene) {
     ring.position.copy(p.position); ring.position.z += .02; ship.add(ring);
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(.16, .08, .06), paint({ color: '#ffb54a', emit: 12 })); lamp.position.set(0.05, 2.25, ZEND + .12); ship.add(lamp);
   }
-  out.sheets.proc = sheet(ship, TX.notice(NOTICE_SPECS.proc), AW + WT / 2 + .002, 1.42, -10.9, Math.PI / 2);
+  // the side porthole: it looks out on Jupiter (parallax shader); a key will land on it from outside
+  {
+    const WX = AW + WT / 2, wy = 1.36, wz = -8.55;
+    const w = new THREE.Mesh(new THREE.CircleGeometry(.6, 64), windowMat({ jc: new THREE.Vector3(-62, 3, 4), jr: 19, cc: new THREE.Vector3(-40, 2.6, -20), cr: 1.1 }));
+    w.position.set(WX + .003, wy, wz); w.rotation.y = Math.PI / 2; ship.add(w); out.win = w;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.64, .07, 12, 64), paint({ color: '#8c9786', shin: 40, spec: .25 }));
+    ring.position.set(WX + .03, wy, wz); ring.rotation.y = Math.PI / 2; ship.add(ring);
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(.018, 8, 6), paint({ color: '#6f7a6a', shin: 60, spec: .4 })); b.position.set(WX + .09, wy + Math.sin(a) * .64, wz + Math.cos(a) * .64); ship.add(b); }
+    out.winAt = { x: WX, y: wy, z: wz };
+  }
   // ——— Archive ———
   const shelfM = paint({ color: '#7d7f78', shin: 40, spec: .12 });
   const boxMs = [0, 1, 2].map(k => paint({ map: TX.box(200 + k), color: ['#ffffff', '#e8dcc0', '#d6c7a3'][k] }));
@@ -325,18 +334,90 @@ export function buildProps(scene) {
     boxInto(EB, x0, 0, -16.55, x1, 2.1, -16.51); boxInto(EB, x0, 0, -15.49, x1, 2.1, -15.45);
     for (const y of BOARDS) boxInto(EB, x0, y, -16.55, x1, y + .025, -15.45);
     arch.add(new THREE.Mesh(merged(EB), shelfM));
-    const jb = new THREE.Group(); jb.position.set(x1 - .2, 1.4 + .025 + .15, -16.0);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(.32, .3, .42), paint({ map: TX.box(300) })); jb.add(body);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(.42, .3), paint({ map: TX.junoBox() })); face.position.x = -.161; face.rotation.y = -Math.PI / 2; jb.add(face);
-    arch.add(jb); out.junoFace = face;
+    const jb = new THREE.Group(); jb.position.set(x1 - .21, 1.4 + .025, -16.0);
+    const white = paint({ color: '#d8d4ca', shin: 40, spec: .3 }), foil = goldMat({ color: '#e0a23a', shin: 50 }), cell = paint({ map: TX.solar(), shin: 80, spec: .5 }), metal = paint({ color: '#8a8c88', shin: 60, spec: .4 });
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .16, 8), metal); stand.position.y = .08; jb.add(stand);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .015, 24), paint({ color: '#2a2724', shin: 40, spec: .2 })); base.position.y = .008; jb.add(base);
+    const sc = new THREE.Group(); sc.position.y = .22; sc.rotation.x = .5; jb.add(sc);
+    const bus = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .055, 6), foil); sc.add(bus);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(.055, 24, 8, 0, Math.PI * 2, 0, .9), white); dish.position.y = .05; dish.rotation.x = Math.PI; sc.add(dish);
+    const feed = new THREE.Mesh(new THREE.CylinderGeometry(.004, .008, .05, 8), white); feed.position.y = .055; sc.add(feed);
+    for (let k = 0; k < 3; k++) {   // three long solar wings
+      const arm = new THREE.Group(); arm.rotation.y = k * Math.PI * 2 / 3 + .4; sc.add(arm);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(.34, .004, .075), cell); p.position.x = .23; arm.add(p);
+      const yoke = new THREE.Mesh(new THREE.BoxGeometry(.06, .006, .01), metal); yoke.position.x = .055; arm.add(yoke);
+      if (k === 0) { const boom = new THREE.Mesh(new THREE.BoxGeometry(.06, .02, .02), white); boom.position.x = .43; arm.add(boom); }
+    }
+    arch.add(jb); out.juno = sc;
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(.06, .07, .2), paint({ color: '#ffb54a', emit: 12 })); lamp.position.set(x1 - .05, 2.3, -16.0); arch.add(lamp);
   }
-  out.sheets.A = sheet(arch, TX.notice(NOTICE_SPECS.A), AW + WT / 2 + .002, 1.42, -7.4, Math.PI / 2);
-  out.sheets.B = sheet(arch, TX.notice(NOTICE_SPECS.B), AE - WT / 2 - .002, 1.44, -10.6, -Math.PI / 2);
-  // copies on the shelf uprights facing the corridor, each a little different
-  out.sheets.C = sheet(arch, TX.notice(NOTICE_SPECS.C), AW + WT / 2 + .43, 1.45, -12.18, Math.PI / 2, .3, .406, .03);
-  out.sheets.D = sheet(arch, TX.notice(NOTICE_SPECS.D), AE - WT / 2 - .43, 1.4, -13.62, -Math.PI / 2, .3, .406, -.04);
-  out.sheets.E = sheet(arch, TX.notice(NOTICE_SPECS.E), AW + WT / 2 + .43, 1.5, -19.6, Math.PI / 2, .3, .406, .02);
-  out.sheets.F = sheet(arch, TX.notice(NOTICE_SPECS.B), AE - WT / 2 - .43, 1.46, -21.6, -Math.PI / 2, .3, .406, .01);
   return out;
 }
+
+// ———————————————— Gold (the keys' metal) and skin: same corridor lights + a camcorder lamp; vertex colours darken pupils and mouths ————————————————
+const GOLD_VS = `
+varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec3 vC; varying vec3 vL;
+void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv; vL = position;
+#ifdef USE_COLOR
+  vC = color;
+#else
+  vC = vec3(1.);
+#endif
+  gl_Position = projectionMatrix * viewMatrix * w; }`;
+const GOLD_FS = `
+uniform vec3 color; uniform float metal, shin, uCamI; uniform vec4 hits[5];
+varying vec3 vC; varying vec3 vL;
+void main(){
+  float edge = 0.;
+  for (int i = 0; i < 5; i++) { vec4 h = hits[i]; if (h.w <= 0. || vL.z < .2) continue;   // bullet holes: a ragged hole and cracks running out of it
+    vec3 q = vL - h.xyz; float dd = length(q.xy), n = fbm(vL.xy * 22. + float(i) * 7.);
+    if (dd < h.w * (.55 + .7 * n)) discard;
+    float ang = atan(q.y, q.x) + n * 1.2, ln = abs(sin(ang * 3.5 + float(i)));
+    float reach = h.w * (2.6 + 1.8 * fbm(vec2(ang * 3., float(i))));
+    if (dd < reach && ln < .07 * (1. - dd / reach)) discard;
+    edge = max(edge, 1. - smoothstep(0., h.w * 1.4, dd - h.w * .6)); }
+  vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 V = normalize(cameraPosition - vW);
+  vec3 d, s, a; lightAt(vW + N * .02, N, V, shin, d, s, a);
+  vec3 lc = cameraPosition + vec3(0., .06, 0.) - vW; float l2 = dot(lc, lc); vec3 ll = lc * inversesqrt(l2);
+  float camD = uCamI * max(dot(N, ll), 0.) / (l2 + .12), camS = uCamI * pow(max(dot(N, normalize(ll + V)), 0.), shin) / (l2 + .12);
+  vec3 alb = color * vC * (1. - .55 * edge);
+  float fres = pow(1. - max(dot(N, V), 0.), 2.);
+  vec3 R = reflect(-V, N);
+  float lum = dot(d * .2 + a, vec3(.333)) + camD * .1;
+  float envv = mix(.03, 1.3, smoothstep(.15, .95, R.y)) + .6 * pow(max(dot(R, ll), 0.), 12.) * uCamI;
+  vec3 tint = mix(vec3(1.), alb, metal);
+  vec3 c = alb * (d + a + camD) * (1. - .7 * metal) + tint * (s + camS) * (.15 + 1.6 * metal) * vC + metal * alb * vC * envv * lum * (1.1 + 2.5 * fres);
+  gl_FragColor = vec4(fogA(c, vW, a), 1.);
+}`;
+export function goldMat(o = {}) {
+  const m = new THREE.ShaderMaterial({ uniforms: { ...U, uCamI: U.uCamI, color: { value: new THREE.Color(o.color ?? '#ffb83d') }, metal: { value: o.metal ?? 1 }, shin: { value: o.shin ?? 70 },
+    hits: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4(0, 0, 0, 0)) } }, vertexShader: GOLD_VS, fragmentShader: COMMON + GOLD_FS, vertexColors: !!o.vc });
+  m.side = THREE.DoubleSide; return m;
+}
+U.uCamI = { value: 0 };
+
+// A porthole that looks out: rays from the camera hit Jupiter and Callisto far outside (correct parallax), stars behind
+const WIN_FS = `
+uniform vec3 jc, cc; uniform float jr, cr;
+float hitS(vec3 ro, vec3 rd, vec3 c, float r){ vec3 oc = ro - c; float b = dot(oc, rd), q = dot(oc, oc) - r * r, h = b * b - q; return h < 0. ? -1. : -b - sqrt(h); }
+void main(){
+  vec3 rd = normalize(vW - cameraPosition);
+  vec3 c = vec3(0.); float st = h21(floor(rd.yz * 900.)); c += vec3(1., .95, .85) * step(.997, st) * .8;
+  vec3 sun = normalize(vec3(.75, .3, .25));
+  float tc = hitS(vW, rd, cc, cr);
+  float tj = hitS(vW, rd, jc, jr);
+  if (tj > 0. && (tc < 0. || tj < tc)) { vec3 n = normalize(vW + rd * tj - jc);
+    float lat = n.y, w = fbm(vec2(atan(n.z, n.x) * 3. + uTime * .01, lat * 4.));
+    float b = lat * 17. + w * 2.2 + sin(atan(n.z, n.x) * 6. + lat * 30.) * .25;
+    vec3 al = mix(vec3(.92, .7, .45), vec3(.58, .3, .15), .5 + .5 * sin(b));
+    al = mix(al, vec3(.95, .86, .7), smoothstep(.55, .95, sin(b * .5 + 1.)) * .4);
+    vec2 rs = vec2(atan(n.z, n.x) - .4, (lat + .32) * 2.2); al = mix(al, vec3(.75, .28, .12), smoothstep(.16, .06, length(rs)) * .9);
+    c = al * (pow(max(dot(n, sun), 0.), .8) * .62 + .02); }
+  if (tc > 0. && (tj < 0. || tc < tj)) { vec3 n = normalize(vW + rd * tc - cc);
+    float cr2 = fbm(n.xy * 9. + 3.) * .6 + h21(floor(n.xy * 40.)) * .1;
+    c = vec3(.55, .52, .48) * (.55 + cr2) * (max(dot(n, sun), 0.) * 1.2 + .02); }
+  vec3 V = normalize(cameraPosition - vW);
+  c += vec3(.6, .7, .62) * pow(1. - abs(dot(normalize(vN), V)), 4.) * .25;   // glass sheen
+  gl_FragColor = vec4(c * 1.6, 1.);
+}`;
+export function windowMat(o) { return mat(WIN_FS, { jc: { value: o.jc }, jr: { value: o.jr }, cc: { value: o.cc }, cr: { value: o.cr } }); }

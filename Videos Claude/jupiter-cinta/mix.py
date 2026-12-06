@@ -151,6 +151,21 @@ for e in ev('stinger'):   # low hit + a smear of tape noise + a dissonant swell 
     sw = sum(np.sin(2 * np.pi * f * t) for f in (311, 329.6, 466)) * np.exp(-t / .5) * .12 * np.clip(t / .02, 0, 1)
     smear = bp(nz(k), 500, 6000) * np.exp(-t / .15) * .4
     put(fx, hit + sw + smear, e['t'], .55 * e['v'], 0)
+for e in ev('thud'):   # a body hitting thick glass from outside: low knock + glass ring
+    k = sec(1.2); t = np.arange(k) / SR
+    knock = lp(nz(k), 400) * np.exp(-t / .05) * 2 + np.sin(2 * np.pi * 70 * t) * np.exp(-t / .12)
+    ring = sum(np.sin(2 * np.pi * f * t) * np.exp(-t / d) for f, d in ((1870, .3), (2730, .2), (4410, .12))) * .12
+    put(fx, knock + ring, e['t'], .7 * e['v'], -.3)
+for e in ev('crunch'):   # a neck turning round: cartilage pops and a grinding creak
+    k = sec(e['d'] + .3); t = np.arange(k) / SR
+    creak = bp(nz(k), 300, 1400) * (np.sin(2 * np.pi * 23 * t) > .2) * np.exp(-t / (e['d'] + .1)) * .6
+    put(fx, creak, e['t'], .5, 0)
+    for j in range(7):
+        kk = sec(.03); tt = np.arange(kk) / SR
+        put(fx, hp(nz(kk), 1500) * np.exp(-tt / .004), e['t'] + rng.uniform(0, e['d'] + .1), .35, rng.uniform(-.2, .2))
+for e in ev('blip'):   # a screen coming on: a tick and a short high whine
+    k = sec(.25); t = np.arange(k) / SR
+    put(fx, (np.sin(2 * np.pi * 7800 * t) * np.exp(-t / .08) * .3 + hp(nz(k), 2000) * np.exp(-t / .006)), e['t'], .25 * e['v'], rng.uniform(-.4, .4))
 for e in ev('glitch'):
     k = sec(.1); put(fx, bp(nz(k), 200, 8000) * np.hanning(k), e['t'], .25, 0)
 # ———— Breathing: calm, faster after "llaves" and the shots, held, one long exhale after the silence ————
