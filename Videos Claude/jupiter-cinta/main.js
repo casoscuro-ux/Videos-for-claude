@@ -35,7 +35,7 @@ post.composer.addPass(vhs);
 const world = buildWorld(scene);
 const props = buildProps(scene);
 const legs = makeLegs(scene);
-const thing = makeThing(scene); thing.visible = false;
+const things = [0, 1, 2, 3, 4, 5].map(() => { const m = makeThing(scene); m.visible = false; return m; });
 
 const ov = document.getElementById('ov'), ox = ov.getContext('2d');
 const WORDS = await (await fetch('voice/words.json')).json();
@@ -57,9 +57,52 @@ function gLight(t) {
     if (t > f - .03 && t < f + d) g = .02;
     else if (t >= f + d && t < f + d + .1) g = Math.min(g, .55 + .45 * seg(t, f + d, f + d + .1));
   });
+  // while the copy is in the corridor the tubes stutter and sag
+  if (t > T.whip[0] + .1 && t < T.tear[0]) { const s = Math.floor(t * 20); g *= hash(s * .37) < .22 ? .12 : .5 + .25 * hash(s * .91); }
+  if (t >= T.turn[0] + .2 && t < T.tear[0]) g = Math.min(g, .3);
+  // muzzle flashes: two frames of white, then the eyes are blind
+  T.shots.forEach(s => { if (t >= s && t < s + .067) g = 2.3; else if (t >= s + .067 && t < s + .3) g = Math.min(g, .04); });
+  if (t >= T.crowd[1] - .35 && t < T.crowd[1]) g = .02;   // the archive goes dark: the copies are gone after it
   return g;
 }
-function darkMem(t) { let s = 0, w = 0; for (let k = 0; k < 40; k++) { const d = k * .03, e = Math.exp(-d / .45); s += (1 - gLight(t - d)) * e; w += e; } return s / w; }
+const FLASH = t => T.shots.some(s => t >= s && t < s + .067);
+function darkMem(t) { let s = 0, w = 0; for (let k = 0; k < 40; k++) { const d = k * .03, e = Math.exp(-d / .45); s += (1 - Math.min(1, gLight(t - d))) * e; w += e; } return s / w; }
+// picture glitches: frozen frames (the tape skips) and dropped signal
+const STUTTER = [[29.62, 29.82], [30.45, 30.62], [46.62, 46.8]];
+const NOSIG = [[6.4, 6.45], [46.55, 46.62], [57.62, 57.7]];
+const inW = (t, W) => W.some(([a, b]) => t >= a && t < b);
+
+// —— The presences: what is in the corridor at time t ——
+function presence(t, cp, arch) {
+  const L = [], fwd = (d, side = 0) => ({ x: cp.bx - Math.sin(cp.yaw) * d + Math.cos(cp.yaw) * side, z: cp.bz - Math.cos(cp.yaw) * d + Math.sin(cp.yaw) * side });
+  if (!arch) {
+    if (t >= T.scuttle[0] && t < T.scuttle[1]) L.push({ kind: 'key', x: lerp(-1.5, 1.5, seg(t, T.scuttle[0], T.scuttle[1])), z: -23, ph: t * 16, s: .5 });
+    if (t >= T.jump[0] && t < T.jump[1]) { const p = fwd(1.3, .05); L.push({ kind: 'key', x: clamp(p.x, -.9, .9), z: p.z, ph: 2, s: .8 }); }
+    if (t >= T.keyOn[0] && t < T.charge[1]) {
+      const k = seg(t, T.charge[0], T.charge[1]);
+      L.push({ kind: 'key', x: .05, z: lerp(-31, -21.5, k * k * .4 + k * .6), ph: t < T.charge[0] ? t * .9 : t * 14, eyes: ss(seg(t, 18.2, 18.6)) });
+    }
+    if (t >= T.copyOn[0] && t < T.tear[0]) {
+      let z = -17.2; T.shots.forEach((s, i) => { if (t >= s) z = T.shotZ[i]; });
+      if (t >= T.run[0]) z = Math.min(-11.4, cp.bz - 6.2);   // follows the running camera, never closer than in the look back
+      if (t >= T.turn[0]) z = -7.7;
+      L.push({ kind: 'copy', x: .1, z, ph: t * .6, inside: t >= T.turn[0] ? 1 : 0 });
+    }
+    if (t >= T.run[0] + .2 && t < T.turn[1]) {   // the keys come after the camera: two on the floor, one upside down on the ceiling
+      for (const [dz, x, s, f, ph] of [[2.5, -.55, .42, 0, 0], [3.4, .6, .38, 0, 2], [2.9, .05, .4, 1, 4]]) L.push({ kind: 'key', x: x + Math.sin(t * 7 + ph) * .06, z: cp.bz - dz - Math.sin(t * 3 + ph) * .2, ph: t * 15 + ph, s, flip: f });
+    }
+  } else {
+    if (t >= T.crowd[0] && t < T.crowd[1]) {   // identical versions: same pose, same phase
+      const z0 = t < T.crowdJump ? -21.5 : -18.2;
+      [[-.8, 0], [-.27, 0], [.27, 0], [.8, 0], [-.5, -1.6], [.5, -1.6]].forEach(([x, dz]) => L.push({ kind: 'copy', x, z: z0 + dz, ph: 1.3 + Math.floor(t * 2) * .02 }));
+    }
+    if (t >= T.climb[0]) {   // the camera is resting on the shelf, facing west
+      const k = ss(seg(t, T.climb[0], T.climb[0] + 1.1)), lunge = ss(seg(t, 57.4, 57.75)), p = fwd(lerp(.95, .5, lunge), lerp(.12, 0, k));
+      L.push({ kind: 'key', x: p.x, z: p.z, y: lerp(.15, .5, k), ph: t * 9, s: .33 });
+    }
+  }
+  return L;
+}
 
 // —— Handheld rig ——
 const nz = (t, f, s) => vnoise(t * f + s * 17.3) - .5;
@@ -97,7 +140,7 @@ function boxOf(obj, w, h, y) {
 }
 let curT = 0;
 const SHEET_TEXT = {
-  proc: 'PROCEDIMIENTO NOCTURNO 1. Si oye su voz desde el fondo, no conteste. 2. Somos seis. Si cuenta siete, no dispare.',
+  proc: 'Si oye su voz, no conteste.',
   A: 'ODYSSEY 9 Sin registros. NO EXISTE', B: '«CAJA NEGRA» Las grabaciones publicadas son: FALSAS',
 };
 window.TEXTS = t => {
@@ -118,7 +161,8 @@ window.TEXTS = t => {
 // —— Picture ——
 function render(t) {
   curT = t;
-  const tv = Math.min(t, T.recOff + .02);
+  let tv = Math.min(t, T.recOff + .02);
+  for (const [a, b] of STUTTER) if (tv >= a && tv < b) tv = a + Math.floor((tv - a) * 8) / 8;
   const arch = ARCH(tv);
   world.look(arch); props.ship.visible = !arch; props.arch.visible = arch;
   const cp = camPose(tv);
@@ -126,12 +170,14 @@ function render(t) {
   const hf = FOV(tv) * Math.PI / 180; camera.fov = 2 * Math.atan(Math.tan(hf / 2) / (4 / 3)) * 180 / Math.PI; camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   legs.visible = false;   // never looking down in this film
-  // The presence: the key while zoomed, the copy while backing away; nothing after the tear
-  const onK = tv >= T.keyOn[0] && tv < T.keyOn[1], onC = tv >= T.copyOn[0] && tv < T.tear[0];
-  thing.visible = (onK || onC) && !arch;
-  if (onK) { thing.position.set(0.05, 0, -31.0); thing.pose('key', tv * .9, ss(seg(tv, 18.2, 18.6))); }
-  if (onC) { thing.position.set(0.15, 0, -21.5); thing.pose('copy', tv * .6, 1); }
-  thing.rotation.y = Math.atan2(cp.x - thing.position.x, cp.z - thing.position.z);
+  const PR = presence(tv, cp, arch);
+  things.forEach((m, i) => {
+    const p = PR[i]; m.visible = !!p; if (!p) return;
+    const s = p.s ?? 1;
+    m.position.set(p.x, p.flip ? 2.68 : (p.y ?? 0), p.z); m.scale.set(s, p.flip ? -s : s, s);
+    m.pose(p.kind, p.ph, p.eyes ?? 1, p.inside ?? 0);
+    m.rotation.y = Math.atan2(cp.x - p.x, cp.z - p.z);
+  });
   // Lights
   const g = gLight(tv);
   updateLights(tv, g, arch);
@@ -152,10 +198,13 @@ function render(t) {
   let track = 0, roll = 0;
   if (t < T.rollIn + .5) { const k = 1 - seg(t, T.rollIn - .1, T.rollIn + .5); track = k; roll = k * k * .4; }
   track = Math.max(track, env(t, T.tear[0], T.tear[1], .08, .2));
+  const chaos = env(t, T.whip[0], T.tear[0], .1, .05) + env(t, T.crowd[0] + 2, T.crowd[1], .2, .1) * .6 + env(t, 57.3, T.recOff, .2, .02);
+  if (chaos > 0) { const fr = Math.floor(t * 30); track = Math.max(track, chaos * (.04 + (hash(fr * .13) > .86 ? .35 * hash(fr * .7) : 0))); if (hash(fr * .29) > .93) roll = (hash(fr * .51) - .5) * .06 * chaos; }
+  if (FLASH(t)) { u.expo.value *= 1.15; u.gain.value += .05; }
   if (t > T.tear[0] && t < T.tear[1]) roll = (hash(Math.floor(t * 30) * .7) - .5) * .12 * (1 - seg(t, T.tear[1] - .2, T.tear[1]));
   if (t > T.recOff) { const k = seg(t, T.recOff, T.end - .25); track = Math.max(track, .3 + .7 * k); roll = -k * k * 1.6; }   // rewind: the picture rolls back
   u.track.value = track; u.roll.value = roll;
-  u.off.value = t < T.rollIn - .25 || t > T.end - .2 ? 1 : 0;
+  u.off.value = t < T.rollIn - .25 || t > T.end - .2 || inW(t, NOSIG) ? 1 : 0;
   const rec = t >= T.rollIn && t < T.recOff;
   drawOSD(osdCv, {
     hide: t < T.rollIn - .2 || t > T.end - .2, t, rec,
@@ -183,10 +232,17 @@ for (const a of [16.5, 17.1, 18.0, 19.6, 19.88, 21.3, 35.1, 40.1, 51.1, 56.3]) E
 for (const [t, v] of [[6.3, .9], [7.7, .5], [20.5, .7], [21.1, .6], [27.0, .8], [34.0, .5], [38.9, .6], [44.0, .6], [48.2, .7], [54.5, .8]]) EV.push({ t, type: 'rustle', v });
 EV.push({ t: T.setDown[1] - .12, type: 'setdown' });
 EV.push({ t: T.hold[0], type: 'breathHold' });
+T.shots.forEach(s => EV.push({ t: s, type: 'shot' }));
+EV.push({ t: T.scuttle[0], type: 'scuttle', d: T.scuttle[1] - T.scuttle[0], v: .35 }, { t: T.charge[0], type: 'scuttle', d: T.charge[1] - T.charge[0], v: .8 },
+  { t: T.run[0] + .2, type: 'scuttle', d: T.turn[0] - T.run[0], v: .7 }, { t: T.climb[0] + .3, type: 'scuttle', d: 1.5, v: .55 });
+for (const [t, v] of [[T.jump[0], 1], [T.whip[0] + .12, .8], [T.look[0] + .15, 1], [T.turn[1] - .08, 1], [T.crowd[0] + .4, .5], [57.42, 1]]) EV.push({ t, type: 'stinger', v });
+for (const [a] of NOSIG) EV.push({ t: a, type: 'glitch' });
+for (const t of [T.whip[0], T.run[0], T.look[0], T.look[1] + .1, T.turn[0]]) EV.push({ t, type: 'rustle', v: 1 });
+EV.push({ t: T.run[0], type: 'run', d: T.turn[0] - T.run[0] });
 CAPS.forEach(c => EV.push({ t: c.t0, type: 'cap', t1: c.t1, text: c.text }));
 EV.sort((a, b) => a.t - b.t);
 
 window.DUR = DUR; window.EV = EV; window.render = render; window.CAPS = CAPS;
-window.dbg = { camera, scene, post, vhs, U, thing, props, camPose };
+window.dbg = { camera, scene, post, vhs, U, things, props, camPose };
 render(0);
 window.READY = true;

@@ -252,7 +252,7 @@ function sheet(group, map, x, y, z, yaw, w = .34, h = .46, rz = 0) {
 
 export const NOTICE_SPECS = {
   proc: { head: ['ODYSSEY 9 · A BORDO', 'FORM. O-9 (REV. 4)'], title: ['PROCEDIMIENTO', 'NOCTURNO'],
-    rules: ['Si oye su voz desde el fondo, no conteste.', 'Somos seis. Si cuenta siete, no dispare.'], foot: ['Gracias por su colaboración.', 'Mando de misión'], seed: 5, age: .7 },
+    rules: ['Si oye su voz, no conteste.'], foot: ['Gracias por su colaboración.', 'Mando de misión'], seed: 5, age: .7 },
   A: { head: ['ARCHIVO DE MISIONES', 'CONSULTA 2011'], title: ['ODYSSEY 9'], body: ['Sin registros.'], stamp: 'NO EXISTE', seed: 7, age: .4 },
   B: { head: ['AVISO', '21.11.2026'], title: ['«CAJA NEGRA»'], body: ['Las grabaciones publicadas son:'], stamp: 'FALSAS', seed: 8, age: .3 },
   C: { head: ['AVISO', '21.11.2026'], title: ['«CAJA NEGRA»'], body: ['Las grabaciones publicadas son:'], stamp: 'REALES', seed: 9, age: .3 },

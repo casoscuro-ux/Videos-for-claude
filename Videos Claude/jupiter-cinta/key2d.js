@@ -74,5 +74,14 @@ export function drawCopy(x, S, o = {}) {
   limb(x, [P(0, 1.68), P(.02, 1.86)], [.07, .06], S);
   blob(x, .03, 1.98, .12, .14, S, .1, 2.1);
   face(x, .03, 1.98, S, o.eyes ?? 1, .55);
+  // the person still inside: a face and two hands pressed against the chest from within (holes: the amber shows through)
+  if (o.inside) {
+    x.fillStyle = 'rgb(255,0,0)';
+    blob(x, 0, 1.4, .085, .1, S, .08, 4.2);
+    x.fillStyle = '#000'; blob(x, -.03, 1.42, .014, .02, S); blob(x, .03, 1.42, .014, .02, S); blob(x, 0, 1.355, .02, .028, S);
+    x.fillStyle = x.strokeStyle = 'rgb(255,0,0)';
+    for (const sd of [-1, 1]) { blob(x, sd * .13, 1.5, .045, .055, S, .1, sd); for (let k = 0; k < 4; k++) limb(x, [P(sd * (.1 + k * .022), 1.54), P(sd * (.09 + k * .028), 1.6)], [.014, .01], S); }
+    x.strokeStyle = x.fillStyle = '#000';
+  }
   x.restore();
 }

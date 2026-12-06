@@ -77,12 +77,12 @@ export function makeThing(scene) {
   m.isPoints = true;   // keeps the billboard out of the GTAO pre-pass (else it stamps a dark rectangle)
   scene.add(m);
   let last = '';
-  m.pose = (kind, ph = 0, eyes = 1) => {
-    const key = kind + Math.round(ph * 12) + '|' + Math.round(eyes * 8);   // quantized: redraw only on pose change
+  m.pose = (kind, ph = 0, eyes = 1, inside = 0) => {
+    const key = kind + Math.round(ph * 12) + '|' + Math.round(eyes * 8) + '|' + inside;   // quantized: redraw only on pose change
     if (key === last) return; last = key;
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.save(); ctx.translate(cv.width / 2, cv.height - 4);
-    (kind === 'copy' ? drawCopy : drawKey)(ctx, PX, { ph, eyes }); ctx.restore();
+    (kind === 'copy' ? drawCopy : drawKey)(ctx, PX, { ph, eyes, inside }); ctx.restore();
     tex.needsUpdate = true;
   };
   return m;

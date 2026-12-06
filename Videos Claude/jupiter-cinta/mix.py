@@ -128,6 +128,31 @@ sd = one('setdown')['t']   # camera set down on a metal shelf
 k = sec(.4); t = np.arange(k) / SR
 put(fx, np.sin(2 * np.pi * 95 * t) * np.exp(-t / .05) + bp(nz(k), 600, 4000) * np.exp(-t / .02) * .8 + np.sin(2 * np.pi * 1730 * t) * np.exp(-t / .12) * .12, sd, .5)
 
+# ———— Horror: shots, legs, stingers, dropped signal ————
+for e in ev('shot'):   # a handgun in a metal corridor: crack + boom + long ringing room
+    k = sec(1.6); t = np.arange(k) / SR
+    crack = hp(nz(k), 900) * np.exp(-t / .012) * 1.6
+    boom = np.sin(2 * np.pi * 55 * t * (1 - .3 * t)) * np.exp(-t / .09) * 1.3
+    tail = bp(nz(k), 300, 3500) * np.exp(-t / .35) * .35
+    put(fx, crack + boom + tail, e['t'], .9, rng.uniform(-.1, .1))
+SH = [e['t'] for e in ev('shot')]
+if SH:   # ears ringing after the shots, fading under the run
+    a0 = SH[-1]; k = sec(3.2); t = np.arange(k) / SR
+    put(fx, np.sin(2 * np.pi * 3900 * t) * np.exp(-t / 1.1) * np.clip(t / .05, 0, 1), a0 + .05, .05)
+def tick():   # one brass foot on the floor: a bright metallic click
+    k = sec(.05); t = np.arange(k) / SR; f = rng.uniform(2600, 5200)
+    return (np.sin(2 * np.pi * f * t) + .5 * np.sin(2 * np.pi * f * 1.53 * t)) * np.exp(-t / .008) + hp(nz(k), 3000) * np.exp(-t / .003) * .6
+for e in ev('scuttle'):   # many legs: fast irregular clicks, a key ring jangling
+    n_ = int(e['d'] * 38)
+    for j in range(n_): put(fx, tick(), e['t'] + rng.uniform(0, e['d']), .09 * e['v'] * rng.uniform(.5, 1.2), rng.uniform(-.6, .6))
+for e in ev('stinger'):   # low hit + a smear of tape noise + a dissonant swell that falls away
+    k = sec(2.2); t = np.arange(k) / SR
+    hit = np.sin(2 * np.pi * 42 * t) * np.exp(-t / .35) * 1.2 + lp(nz(k), 200) * np.exp(-t / .2) * .8
+    sw = sum(np.sin(2 * np.pi * f * t) for f in (311, 329.6, 466)) * np.exp(-t / .5) * .12 * np.clip(t / .02, 0, 1)
+    smear = bp(nz(k), 500, 6000) * np.exp(-t / .15) * .4
+    put(fx, hit + sw + smear, e['t'], .55 * e['v'], 0)
+for e in ev('glitch'):
+    k = sec(.1); put(fx, bp(nz(k), 200, 8000) * np.hanning(k), e['t'], .25, 0)
 # ———— Breathing: calm, faster after "llaves" and the shots, held, one long exhale after the silence ————
 br = bus()
 def breath(tin, d_in, d_out, g):
@@ -141,7 +166,9 @@ while t < sd - .5:
     if t < 6.3: per, g = 3.8, .014
     elif t < 10: per, g = 1.8, .03
     elif t < 27.4: per, g = 2.8, .018
-    elif t < HOLD - .5: per, g = 1.5, .036
+    elif t < 28.3: per, g = 1.5, .036
+    elif t < 31.0: per, g = .62, .06       # running
+    elif t < HOLD - .5: per, g = 1.0, .045
     elif t < TEAR['t'] + .7: t = TEAR['t'] + .9; breath(t, .15, 1.4, .04); t += 2.2; continue
     else: per, g = 3.0, .016
     breath(t, per * .3, per * .38, g * 2.2)
