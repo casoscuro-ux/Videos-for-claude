@@ -57,7 +57,7 @@ const phone = new THREE.Group();
   body.castShadow = body.receiveShadow = true; phone.add(body);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(PHONE.w, PHONE.h), new THREE.MeshBasicMaterial({ map: phoneTex, toneMapped: false })); scr.position.z = .0042; phone.add(scr); phone.userData.scr = scr;
   const stand = new THREE.Mesh(new THREE.BoxGeometry(.06, .012, .05), new THREE.MeshStandardMaterial({ color: '#8a6440', roughness: .7 })); stand.position.set(0, -PHONE.h / 2 + .002, -.02); stand.rotation.x = .35; stand.castShadow = true; phone.add(stand); }
-phone.rotation.set(-.38, -.12, 0); phone.position.set(.07, PHONE.h / 2 * Math.cos(.38) + .004, .5); scene.add(phone);
+phone.rotation.set(-.38, -.12, 0); phone.position.set(.13, PHONE.h / 2 * Math.cos(.38) + .004, .5); scene.add(phone);
 
 // ---------- book ----------
 const book = makeBook(J.coverCanvases()); scene.add(book.root);
@@ -68,6 +68,7 @@ const S = book.stage, K = book.sky;
 // Graphite drain: every piece and page of the Callisto spread loses its colour, back to front, as uSweep passes its world z
 const U = { sweep: { value: -1 } }, ON = { piece: { value: 1 }, ground: { value: 0 }, back: { value: 0 }, leaf: { value: 0 } };
 function drainify(mat, on) {
+  if (mat.userData.drained) return; mat.userData.drained = true;   // materials are shared between meshes of one cut-out
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (s, r) => {
     prev.call(mat, s, r);
@@ -75,7 +76,7 @@ function drainify(mat, on) {
     s.vertexShader = 'varying float vDz;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vDz = (modelMatrix * vec4(transformed, 1.0)).z;');
     s.fragmentShader = 'uniform float uSweep, uOn; varying float vDz;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       { float dr = uOn * clamp((uSweep - vDz) / .05, 0., 1.); float l = dot(diffuseColor.rgb, vec3(.3, .59, .11));
-        vec3 gr = mix(vec3(.17, .17, .18), vec3(.93, .9, .84), smoothstep(.03, .75, l));
+        vec3 gr = mix(vec3(.13, .13, .14), vec3(.84, .81, .75), smoothstep(.12, .85, l));
         diffuseColor.rgb = mix(diffuseColor.rgb, gr, dr); }`);
   };
   mat.customProgramCacheKey = () => key() + '|drain';
@@ -119,11 +120,11 @@ for (let i = 0; i < 7; i++) hang(0, J.star(.006 + R0() * .005, '#ffd36a'), -.2 +
 
 // ===== spread 1: space =====
 const jup = pop(1, J.planet(.075, ['#efe0c4', '#d9a676', '#f3e6cc', '#c98a5a', '#e9d2ae', '#b87a52', '#f1e3c6', '#d6a47a'], 4, true), .07, .02, { y: .085 });
-const cal = pop(1, J.callisto(.028), .16, .14, { y: .03, at: T.cal });
+const cal = pop(1, J.callisto(.03), .115, .15, { y: .03, at: T.cal });
 pop(1, J.rocks(.18, .025, '#7a6a8f', '#574a6b', 8), -.13, .2);
 pop(1, J.rocks(.2, .02, '#6c5f84', '#4d4263', 9), .1, .26);
 pop(1, J.planet(.012, ['#c9d6e8', '#9fb0cc', '#d8e2f0'], 7), -.15, .08, { y: .05 });
-const shipR = (() => { const g = new THREE.Group(); const m = cutMesh(J.ship(.11)); g.add(m); for (const dx of [-.03, .03]) { const th = thread(.4); th.position.set(dx, -.004, -.0004); g.add(th); } K.add(g); return g; })();
+const shipR = (() => { const g = new THREE.Group(); const m = cutMesh(J.ship(.13)); g.add(m); for (const dx of [-.03, .03]) { const th = thread(.4); th.position.set(dx, -.004, -.0004); g.add(th); } K.add(g); return g; })();
 for (let i = 0; i < 9; i++) hang(1, J.star(.005 + R0() * .005, '#fff0b0'), -.2 + i * .05, .14 + R0() * .12, .015 + R0() * .03, .3);
 
 // ===== spread 2: Callisto =====
@@ -140,7 +141,7 @@ const KEYS = [[.1, .075, .1, 1, T.keys[0]], [-.12, .105, .105, 2, T.keys[1]], [-
   const flip = new THREE.Group(); r.g.add(flip); flip.add(r.m);   // the card turns over on this group
   const open = cutMesh(J.keyArt(h, 1, sd)); open.visible = false; flip.add(open);
   const legs = [1, -1].map(s => { const L = cutMesh(J.keyLegs(h * .34, s)); L.position.set(s * h * .62 * .07, h * .42, -.0008); L.scale.x = .02; flip.add(L); return L; });
-  [r.m, open, ...legs].forEach(m => m.traverse(k => { if (k.isMesh && !k.material.userData.dr) { k.material.userData.dr = 1; drainify(k.material, ON.piece); } }));
+  [r.m, open, ...legs].forEach(m => m.traverse(k => k.isMesh && drainify(k.material, ON.piece)));
   return { r, flip, open, legs, h };
 });
 const astroH = .1, astro = pop(2, J.astronaut(astroH, 0), .05, .17, { d: .15 });
@@ -160,8 +161,8 @@ const COPIES = [[-.17, .2], [-.08, .24], [.12, .23], [.19, .13], [.0, .27]].map(
 });
 
 // ===== spread 3: Juno =====
-const junoR = pop(3, J.juno(.25), 0, .14, { at: T.juno, foldAt: T.close[0] + .55 });
-const signR = pop(3, J.signBoard(.11, 'SIN TRIPULACIÓN'), .12, .235, { at: T.sign - .25, foldAt: T.close[0] + .3 });
+const junoR = pop(3, J.juno(.2), 0, .12, { at: T.juno, foldAt: T.close[0] + .55 });
+const signR = pop(3, J.signBoard(.085, 'SIN TRIPULACIÓN'), .055, .25, { at: T.sign - .25, foldAt: T.close[0] + .3 });
 pop(3, J.rocks(.44, .018, '#2d3c6a', '#1f2a4f', 21), 0, .02, { foldAt: T.still + .1 });
 for (let i = 0; i < 8; i++) hang(3, J.star(.005 + R0() * .005, '#ffd36a'), -.2 + i * .057, .16 + R0() * .1, .02 + R0() * .02, .3);
 
@@ -187,13 +188,13 @@ scene.add(dust);
 // keys: [t, px,py,pz, tx,ty,tz, fov, aper, focus(0 = target distance)]; a new list is a cut
 const SH = [
   [[0, 0, .05, .4, 0, .075, .06, 40, 2.2], [5.9, 0, .06, .33, 0, .08, .06, 40, 2.2], [7.5, 0, .2, .6, 0, .1, .1, 42, 2.6], [8.6, 0, .26, .7, 0, .1, .1, 42, 2.8],
-   [9.6, -.06, .22, .62, -.05, .13, .06, 40, 2.6], [11.6, .02, .2, .6, .03, .13, .06, 40, 2.6], [13.3, .09, .15, .5, .1, .08, .1, 40, 2.4], [14.0, .05, .2, .6, .05, .1, .1, 42, 2.6],
-   [15.0, 0, .2, .62, 0, .09, .1, 42, 2.6], [17.6, 0, .08, .58, 0, .07, .12, 38, 2.4], [18.7, -.03, .1, .44, -.035, .09, .15, 32, 2.4], [20.3, .005, .08, .6, .005, .07, .15, 36, 2.4],
-   [24.2, .005, .08, .56, .005, .07, .15, 36, 2.4], [25.5, -.07, .07, .56, -.03, .06, .15, 38, 2.4], [29.6, .05, .07, .56, -.01, .06, .15, 38, 2.4],
+   [9.6, -.06, .22, .62, -.05, .13, .06, 40, 2.6], [11.6, .02, .2, .6, .03, .13, .06, 40, 2.6], [13.3, .06, .15, .46, .09, .08, .1, 40, 2.4], [14.0, .03, .2, .5, .04, .1, .1, 42, 2.6],
+   [15.0, 0, .2, .62, 0, .09, .1, 42, 2.6], [17.6, 0, .08, .5, 0, .07, .12, 42, 2.4], [18.7, -.03, .1, .44, -.035, .09, .15, 32, 2.4], [20.3, .005, .08, .5, .005, .07, .15, 40, 2.4],
+   [24.2, .005, .08, .48, .005, .07, .15, 40, 2.4], [25.5, -.07, .07, .48, -.03, .06, .15, 42, 2.4], [29.6, .04, .07, .48, -.01, .06, .15, 42, 2.4],
    [31.6, -.03, .07, .38, -.035, .065, .16, 32, 2.6], [33.88, -.035, .07, .37, -.035, .065, .16, 32, 2.6], [37.6, 0, .3, .74, 0, .08, .12, 42, 3]],
-  [[38.0, .11, .19, .86, .04, .08, .36, 38, 3.2, .6], [38.7, .11, .185, .84, .05, .08, .42, 38, 3.2, .375], [43.2, .1, .15, .76, .065, .07, .5, 30, 3.2, .3],
-   [45.3, .1, .15, .76, .06, .07, .48, 30, 3.2, .3], [46.4, .1, .24, .88, .02, .06, .26, 40, 3.2, .66], [48.1, .1, .24, .88, .02, .06, .26, 40, 3.2, .66]],
-  [[48.1, 0, .22, .64, 0, .1, .1, 42, 2.6], [50.9, 0, .13, .56, 0, .09, .12, 40, 2.4], [52.6, -.09, .1, .5, 0, .08, .14, 38, 2.4], [54.5, .08, .11, .5, 0, .08, .14, 38, 2.4],
+  [[38.0, .16, .19, .88, .08, .08, .38, 38, 3.2, .6], [38.7, .16, .185, .86, .11, .08, .45, 38, 3.2, .36], [43.2, .15, .15, .8, .125, .07, .53, 30, 3.2, .28],
+   [45.3, .15, .15, .8, .12, .07, .51, 30, 3.2, .28], [46.4, .1, .24, .88, .02, .06, .26, 40, 3.2, .66], [48.1, .1, .24, .88, .02, .06, .26, 40, 3.2, .66]],
+  [[48.1, 0, .22, .64, 0, .1, .1, 42, 2.6], [50.9, 0, .13, .64, 0, .08, .12, 40, 2.4], [52.6, -.06, .12, .7, .01, .07, .15, 40, 2.4], [54.5, .06, .13, .7, .01, .07, .15, 40, 2.4],
    [56.2, .04, .42, .78, .02, .03, .3, 42, 3.5], [DUR, .03, .58, .84, .02, .0, .33, 42, 3.8]],
 ];
 const SHOTS = SH.map(k => ({ t0: k[0][0], f: track(k.map(q => [q[0], [...q.slice(1, 9), q[9] || 0]])) }));
@@ -216,7 +217,7 @@ function drawPhone(t) {
       const k = ss(seg(t, T.box - .2, T.box + .3)), bw = 330, bh = bw * boxIcon.height / boxIcon.width;
       x.globalAlpha = on * (.25 + .75 * k); x.drawImage(boxIcon, (w - bw) / 2, 330, bw, bh); x.globalAlpha = on;
       x.strokeStyle = '#ffb05a'; x.lineWidth = 5; x.beginPath(); for (let i = 0; i <= 80; i++) { const px = 40 + i * (w - 80) / 80, a = Math.sin(i * .8 + t * 9) * Math.sin(i * .21 + t * 3) * 50; x.lineTo(px, 760 + a); } x.stroke();
-      x.font = '600 34px Fredoka'; x.fillStyle = 'rgba(255,255,255,.75)'; x.textAlign = 'left'; x.fillText('grabación "real" · caja negra', 36, 120);
+      x.font = '600 34px Fredoka'; x.fillStyle = 'rgba(255,255,255,.75)'; x.textAlign = 'left'; x.fillText('grabación "real" · caja negra', 36, 230);
     } else {
       // a grid of almost-identical keys: versions made with AI
       for (let i = 0; i < 9; i++) {
@@ -229,7 +230,7 @@ function drawPhone(t) {
     }
     // the date chip
     const dk = ss(seg(t, T.date - .1, T.date + .25));
-    if (dk > 0) { x.globalAlpha = on * dk; x.fillStyle = '#f27a2e'; x.beginPath(); x.roundRect(40, h - 300, w - 80, 120, 24); x.fill(); x.fillStyle = '#fff'; x.font = '700 78px Fredoka'; x.textAlign = 'center'; x.fillText('21 NOV 2026', w / 2, h - 213); x.globalAlpha = on; }
+    if (dk > 0) { x.globalAlpha = on * dk; x.fillStyle = '#f27a2e'; x.beginPath(); x.roundRect(40, 50, w - 80, 120, 24); x.fill(); x.fillStyle = '#fff'; x.font = '700 78px Fredoka'; x.textAlign = 'center'; x.fillText('21 NOV 2026', w / 2, 137); x.globalAlpha = on; }
     for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(w - 50, 470 + i * 110, 28, 0, TAU); x.fillStyle = 'rgba(255,255,255,.8)'; x.fill(); }
   } else {
     // at the end: the recording keeps playing
@@ -300,7 +301,7 @@ function render(t) {
   jup.m.rotation.z = -back(seg(t, T.jup, T.jup + 1.2), 1.3) * .5;
   const sk = seg(t, T.ship[0] - .3, T.ship[1]);
   shipR.visible = t > T.ship[0] - .4 && t < FOLD[1] + .6;
-  shipR.position.set(lerp(-.32, .13, eio(sk)), lerp(.2, .15, sk) + Math.sin(t * 2) * .003 + ss(seg(t, FOLD[1], FOLD[1] + .5)) * .2, .045); shipR.rotation.z = Math.sin(t * 1.7) * .04 - .05;
+  shipR.position.set(lerp(-.22, .06, eio(sk)), lerp(.2, .15, sk) + Math.sin(t * 2) * .003 + ss(seg(t, FOLD[1], FOLD[1] + .5)) * .2, .045); shipR.rotation.z = Math.sin(t * 1.7) * .04 - .05;
   // spread 2: keys open their eyes, unfold their legs, scuttle
   KEYS.forEach((k, i) => {
     const eo_ = t > T.eyes + i * .12; k.open.visible = eo_; k.r.m.visible = !eo_;
@@ -390,7 +391,7 @@ window.TEXTS = t => {
   const out = [];
   for (const [who, t0, , text] of BUB) { const b = BBOX[who + t0]; if (b) out.push({ id: 'bub-' + who, text, ...b }); }
   const scr = phone.userData.scr, pw = PHONE.w / 2, phh = PHONE.h / 2;
-  if (t >= T.date && t < T.still) { const y0 = -phh + PHONE.h * 300 / PHONE.ch, y1 = -phh + PHONE.h * 180 / PHONE.ch, b = boxOf(scr, [[-pw * .85, y0, 0], [pw * .85, y1, 0]]); if (b && b.y1 - b.y0 > 18) out.push({ id: 'date', text: '21 NOV 2026', ...b }); }
+  if (t >= T.date && t < T.still) { const y0 = phh - PHONE.h * 50 / PHONE.ch, y1 = phh - PHONE.h * 170 / PHONE.ch, b = boxOf(scr, [[-pw * .85, y0, 0], [pw * .85, y1, 0]]); if (b && b.y1 - b.y0 > 18) out.push({ id: 'date', text: '21 NOV 2026', ...b }); }
   if (signR.g.visible && riseOf(signR, t) > .9) { const b = boxOf(signR.g, [[-.05, .055, 0], [.05, .035, 0]]); if (b) out.push({ id: 'sign', text: 'SIN TRIPULACIÓN', ...b }); }
   if (t > T.close[1]) { const b = boxOf(book.root, [[-.07, .02, .1], [.2, .02, .2]]); if (b) out.push({ id: 'cover', text: 'LLAVES', ...b }); }
   if (shipR.visible) { const b = boxOf(shipR, [[-.04, -.02, 0], [.03, -.03, 0]]); if (b) out.push({ id: 'ship', text: 'ODYSSEY 9', ...b, pass: true }); }

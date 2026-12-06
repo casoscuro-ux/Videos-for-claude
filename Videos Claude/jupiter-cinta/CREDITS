@@ -1,0 +1,17 @@
+LLAVES — cinta (found footage liminal) · créditos y licencias
+=============================================================
+
+Todos los decorados (nave, archivo), texturas, avisos impresos, criaturas, la imagen VHS y todos los efectos
+de sonido (megafonía, zumbidos, pasos, rebobinado) están hechos en código (world.js, tex.js, key2d.js, vhs.js,
+osd.js, main.js, mix.py). No hay música ni muestras de audio externas.
+
+NARRACIÓN — grabación propia del usuario ("Video 6/Audio_Video_6_Jupiter.mp3"), con dos silencios añadidos (tools/voice.py).
+
+FUENTES — IBM Plex Mono / IBM Plex Sans, SIL Open Font License 1.1 (descargadas por tools/fonts.sh)
+
+CÓDIGO
+  - three.js (MIT) — https://threejs.org
+  - vhs.js, osd.js y las patas de figures.js adaptados de la demo del estilo "Liminal Found Footage"
+    de la biblioteca Lemo-Opuscar (ver su LICENSE).
+
+El usuario es responsable de los materiales que use y publique con esta película.

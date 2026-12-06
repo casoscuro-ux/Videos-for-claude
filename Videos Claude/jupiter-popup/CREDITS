@@ -1,0 +1,24 @@
+LLAVES — libro pop-up · créditos y licencias
+============================================
+
+Todo el arte del libro (páginas, piezas recortables, llaves, astronauta, nave, Juno, tapa, pantalla del móvil),
+la música (caja de música, pizzicato, glockenspiel) y los efectos de sonido están hechos en código
+(jart.js, main.js, mix.py). No se usa ninguna muestra de audio externa.
+
+NARRACIÓN — grabación propia del usuario ("Video 6/Audio_Video_6_Jupiter.mp3"), con dos silencios añadidos (tools/voice.py).
+
+ESCENA 3D — Poly Haven (polyhaven.com), CC0 (dominio público), desde la biblioteca Lemo-Opuscar (core/assets/polyhaven/)
+  - HDRI "Lythwood Lounge"                  https://polyhaven.com/a/lythwood_lounge
+  - Textura "American Walnut Veneer"        https://polyhaven.com/a/american_walnut_veneer
+  - Modelo "Desk Lamp Arm 01"               https://polyhaven.com/a/desk_lamp_arm_01
+  - Modelo "Tea Set 01"                     https://polyhaven.com/a/tea_set_01
+
+FUENTES — Google Fonts, SIL Open Font License 1.1 (desde core/fonts de la biblioteca)
+  - Fredoka (subtítulos, rótulos)  - Lilita One (tapa, bocadillos, cartel)  - IM Fell English (lema de la tapa)
+
+CÓDIGO
+  - three.js (MIT) — https://threejs.org
+  - Motor del libro (book.js, paper.js, cutmesh.js, post.js, lib.js, art.js) adaptado de la demo del estilo
+    "Paper Pop-up Book" de la biblioteca Lemo-Opuscar (ver su LICENSE).
+
+El usuario es responsable de los materiales que use y publique con esta película.

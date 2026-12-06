@@ -21,7 +21,7 @@ function bands(x, cx, cy, r, cols, R, swirl = 0) {
   x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.clip();
   const n = cols.length;
   for (let i = 0; i < n; i++) { const y0 = cy - r + (2 * r) * i / n; x.fillStyle = cols[i]; x.beginPath(); x.moveTo(cx - r, y0); for (let k = 0; k <= 24; k++) x.lineTo(cx - r + 2 * r * k / 24, y0 + Math.sin(k * .9 + i) * r * .015); x.lineTo(cx + r, y0 + 2 * r / n + 4); x.lineTo(cx - r, y0 + 2 * r / n + 4); x.fill(); }
-  for (let i = 0; i < swirl; i++) { const px = cx + (R() - .5) * 1.6 * r, py = cy + (R() - .5) * 1.6 * r, s = r * (.03 + R() * .06); x.strokeStyle = `rgba(255,255,255,${.25 + R() * .3})`; x.lineWidth = s * .35; x.beginPath(); x.arc(px, py, s, R() * 3, R() * 3 + 4.2); x.stroke(); }
+  for (let i = 0; i < swirl; i++) { const px = cx + (R() - .5) * 1.6 * r, py = cy + (R() - .5) * 1.6 * r, s = r * (.008 + R() * .02); x.fillStyle = `rgba(255,255,255,${.12 + R() * .18})`; x.beginPath(); x.ellipse(px, py, s * 1.8, s * .7, (R() - .5) * .4, 0, TAU); x.fill(); }
   const g = x.createRadialGradient(cx - r * .3, cy - r * .3, r * .2, cx, cy, r); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.8, 'rgba(0,0,0,.08)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
   x.restore(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.lineWidth = 10; x.strokeStyle = INK; x.stroke();
 }
@@ -172,7 +172,7 @@ export function ship(wm) {
     crescent(x, hull, '#c9ccd4', 0, -24, '#f4f5f7'); hull(); sh(x, null, LW);
     for (const [a, b] of [[.18, .06], [.18, .98]]) { x.beginPath(); x.moveTo(W * .2, H * (a > .5 ? .8 : .3)); x.lineTo(W * .1, H * b); x.lineTo(W * .34, H * (b < .5 ? .28 : .82)); x.closePath(); sh(x, '#c8cdd6', LW2 + 2); }
     x.fillStyle = ORANGE; x.fillRect(W * .14, H * .62, W * .66, H * .07);
-    for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(W * (.4 + i * .08), H * .45, H * .055, 0, TAU); sh(x, '#7fc6ff', LW2); }
+    for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(W * (.63 + i * .065), H * .45, H * .05, 0, TAU); sh(x, '#7fc6ff', LW2); }
     rr(x, W * .02, H * .4, W * .1, H * .3, 10); sh(x, '#6d7280', LW2);
     x.font = `700 ${H * .13}px Fredoka`; x.fillStyle = '#2a2f3a'; x.textAlign = 'left'; x.fillText('ODYSSEY 9', W * .18, H * .58);
   }, { ay: 0 });
@@ -316,7 +316,7 @@ export function juno(wm) {
     const cy = H * .55;
     // three solar wings: left, right and one foreshortened behind
     const wing = (x0, x1, y, h) => { rr(x, Math.min(x0, x1), y - h / 2, Math.abs(x1 - x0), h, 6); sh(x, '#1f3f8a', LW); x.strokeStyle = 'rgba(160,200,255,.6)'; x.lineWidth = 3; const n = 8; for (let i = 1; i < n; i++) { const px = x0 + (x1 - x0) * i / n; x.beginPath(); x.moveTo(px, y - h / 2); x.lineTo(px, y + h / 2); x.stroke(); } x.beginPath(); x.moveTo(Math.min(x0, x1), y); x.lineTo(Math.max(x0, x1), y); x.stroke(); };
-    wing(W * .02, W * .38, cy, H * .2); wing(W * .62, W * .98, cy, H * .2); wing(W * .44, W * .56, H * .16, H * .1);
+    wing(W * .02, W * .38, cy, H * .2); wing(W * .62, W * .98, cy, H * .2);
     // magnetometer boom on the end of the right wing
     rr(x, W * .955, cy - H * .06, W * .04, H * .12, 4); sh(x, '#d9d9d9', LW2);
     // hexagonal body
