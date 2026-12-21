@@ -60,6 +60,7 @@ export type Look = {
 	brows?: number; // brow thickness multiplier
 	helmet?: boolean; // astronaut glass helmet
 	part?: boolean; // slick side-parted hair (1920s)
+	alien?: boolean; // antennae, big dark eyes, no hair or ears
 	faceless?: boolean; // full-face mask: no eyes, brows, nose or mouth
 };
 export type Pose = {armN?: Arm; armF?: Arm; legN?: Leg; legF?: Leg; lean?: number; tilt?: number; eye?: [number, number]; handN?: Hand; handF?: Hand};
@@ -115,6 +116,7 @@ const hl = (h: string) => (hx(h).reduce((a, b) => a + b) < 200 ? '#4a4378' : ton
 
 const HairCap: React.FC<{psi: number; look: Look; seed: number; sway: number}> = ({psi, look, seed, sway}) => {
 	const st = look.style;
+	if (look.alien) return null;
 	if (st === 'bald') {
 		// side/back fringe only
 		const pts: Pt[] = [];
@@ -266,6 +268,18 @@ const Face: React.FC<{psi: number; look: Look; mood: Mood; mouth: number; lid: n
 		const rx = 12.5 * (0.3 + 0.7 * c);
 		const ry = mood === 'shock' ? 17 : 15;
 		const op = 1 - lid;
+		if (look.alien) {
+			const o = Math.max(0.1, op);
+			els.push(
+				<g key={`e${i}`} transform={`rotate(${(th < 0 ? 1 : -1) * 16} ${x} -8)`}>
+					<Cut pts={ngon(x, -8, rx * 1.55, 25 * o, 12, seed + i, 0.03)} fill="#17122b" edge={0} seed={seed + 20 + i} boil={0.4} />
+					{o > 0.3 && <Cut pts={ngon(x - 5 * c + eye[0] * 5, -17 + eye[1] * 5, 5.5, 6.5 * o, 8, seed + i)} fill="#ffffff" edge={0} seed={seed + 22 + i} boil={0.3} />}
+					{o > 0.3 && <Cut pts={ngon(x + 5 * c + eye[0] * 5, 1 + eye[1] * 5, 2.6, 3, 6, seed + i)} fill="#b9ff8a" edge={0} seed={seed + 26 + i} boil={0.3} />}
+				</g>,
+				brow > 3 ? <Cut key={`w${i}`} pts={strip([x - 17, -40 + (th < 0 ? -5 : 5) * (mood === 'sad' ? -1 : 1)], [x + 17, -40 + (th < 0 ? 5 : -5) * (mood === 'sad' ? -1 : 1)], 7, 6)} fill={tone(look.skin, 0.62)} edge={0} seed={seed + 28 + i} /> : null,
+			);
+			return;
+		}
 		els.push(
 			<g key={`e${i}`}>
 				<Cut pts={ngon(x, -6, rx, ry * Math.max(0.12, op), 10, seed + i)} fill="#fffaf0" edge={0} seed={seed + 20 + i} boil={0.4} />
@@ -326,7 +340,13 @@ const Head: React.FC<{psi: number; look: Look; mood: Mood; mouth: number; lid: n
 		return [R * Math.cos(a) * (1 - 0.2 * low) + Math.sin(psi) * low * 10, RV * Math.sin(a) * (1 + 0.06 * low)];
 	});
 	const ears: React.ReactNode[] = [];
-	[-Math.PI / 2, Math.PI / 2].forEach((l, i) => {
+	if (look.alien)
+		[-0.5, 0.5].forEach((u, i) => {
+			const x = R * Math.sin(u + psi * 0.6);
+			const tip: Pt = [x * 1.5 + p.sway * 2, -RV * 1.62 + (i ? 4 : 0)];
+			ears.push(<Cut key={`a${i}`} pts={strip([x, -RV * 0.8], tip, 9, 7)} fill={tone(look.skin, 0.8)} edge={0} seed={seed + 60 + i} />, <Cut key={`b${i}`} pts={ngon(tip[0], tip[1], 14, 14, 9, seed + i)} fill="#ffd23f" edge={0} seed={seed + 62 + i} />);
+		});
+	else	[-Math.PI / 2, Math.PI / 2].forEach((l, i) => {
 		const u = l + psi;
 		const depth = Math.cos(u);
 		if (depth < -0.3) return;

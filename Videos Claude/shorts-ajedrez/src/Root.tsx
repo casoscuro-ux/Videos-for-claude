@@ -83,6 +83,8 @@ const Kasparov: React.FC = () => <Short shots={TLK.shots} scenes={KASPAROV_SCENE
 const INTO_R: Record<string, T> = {R03: {k: 'cut'}, R07: {k: 'cut'}, R08: {k: 'cut'}, R13: {k: 'iris', x: 540, y: 800}};
 const Enigma: React.FC = () => <Short shots={TLR.shots} scenes={ENIGMA_SCENES} into={INTO_R} subs={subsR} audio="enigma.mp3" />;
 
+import {Witty, WittyStills} from './witty/Witty';
+import {TOTAL as WITTY_TOTAL} from './witty/shots';
 const INTO_AL: Record<string, T> = {
 	A02: {k: 'cut'},
 	A03: {k: 'page'},
@@ -109,6 +111,8 @@ export const RemotionRoot: React.FC = () => (
 		<Composition id="Kasparov" component={Kasparov} durationInFrames={TLK.total} fps={30} width={1080} height={1920} />
 		<Composition id="Enigma" component={Enigma} durationInFrames={TLR.total} fps={30} width={1080} height={1920} />
 		<Composition id="Alane" component={Alane} durationInFrames={TLAL.total} fps={30} width={1080} height={1920} />
+		<Composition id="Witty" component={Witty} durationInFrames={WITTY_TOTAL} fps={30} width={1080} height={1920} />
+		<Composition id="WittyStills" component={WittyStills} defaultProps={{frames: [0]}} calculateMetadata={({props}) => ({durationInFrames: props.frames.length})} fps={30} width={1080} height={1920} />
 		<Composition id="Sheet" component={Sheet} durationInFrames={30} fps={30} width={1080} height={1920} />
 		<Composition id="KeySheet" component={KeySheet} durationInFrames={30} fps={30} width={1080} height={1920} />
 	</>
