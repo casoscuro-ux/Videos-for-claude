@@ -2,6 +2,7 @@ import React from 'react';
 import {useCurrentFrame} from 'remotion';
 import {Cut, ngon, Pt, rnd, strip} from './paper';
 import {Obj} from './obj';
+import {GothamHead, WittyHead} from './portraits';
 
 // ---------- colour ----------
 const hx = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -60,7 +61,9 @@ export type Look = {
 	brows?: number; // brow thickness multiplier
 	helmet?: boolean; // astronaut glass helmet
 	part?: boolean; // slick side-parted hair (1920s)
-	alien?: boolean; // antennae, big dark eyes, no hair or ears
+	portrait?: 'gotham' | 'witty'; // caricature head drawn from photos (portraits.tsx)
+	hoodie?: boolean; // with sweater: hood, zip, strings, pocket
+	print?: [string, string, string]; // with sweater: open collar, buttons and a printed pattern in these colours
 	faceless?: boolean; // full-face mask: no eyes, brows, nose or mouth
 };
 export type Pose = {armN?: Arm; armF?: Arm; legN?: Leg; legF?: Leg; lean?: number; tilt?: number; eye?: [number, number]; handN?: Hand; handF?: Hand};
@@ -116,7 +119,6 @@ const hl = (h: string) => (hx(h).reduce((a, b) => a + b) < 200 ? '#4a4378' : ton
 
 const HairCap: React.FC<{psi: number; look: Look; seed: number; sway: number}> = ({psi, look, seed, sway}) => {
 	const st = look.style;
-	if (look.alien) return null;
 	if (st === 'bald') {
 		// side/back fringe only
 		const pts: Pt[] = [];
@@ -228,6 +230,7 @@ const ArmShape: React.FC<{sh: Pt; arm: Arm; look: Look; seed: number; hand: Hand
 			<Cut pts={strip(sh, el, 34, 28)} fill={c} edge={0} seed={seed} />
 			<Cut pts={ngon(el[0], el[1], 15, 15, 8, seed)} fill={c} edge={0} seed={seed + 1} />
 			<Cut pts={strip(el, cuff, 28, 24)} fill={c} edge={0} seed={seed + 2} />
+			{look.print && [0, 1, 2, 3, 4, 5].map((i) => { const up = i < 3, q = add(up ? sh : el, dir(up ? arm[0] : arm[0] + arm[1]), 14 + (i % 3) * 22), w = i % 2 ? 6 : -6; return <Cut key={i} pts={ngon(q[0] + w, q[1], i % 3 ? 7 : 5, 4, 4, seed + i, 0.1, i * 1.3)} fill={look.print![i === 2 ? 1 : i === 5 ? 2 : 0]} edge={0} seed={seed + 10 + i} boil={0.3} />; })}
 			{/* sleeve crease at the elbow, deeper when the arm bends */}
 			{folded && <Cut pts={strip(add(el, dir(arm[0]), -16), add(el, dir(arm[0] + arm[1]), 14), 5, 2)} fill={tone(look.jacket, 0.72 * dark)} edge={0} seed={seed + 3} />}
 			<Cut pts={strip(cuff, add(cuff, dir(arm[0] + arm[1]), 8), 23, 21)} fill={look.sweater ? tone(look.jacket, 0.85) : look.shirt} edge={0} seed={seed + 4} />
@@ -268,18 +271,6 @@ const Face: React.FC<{psi: number; look: Look; mood: Mood; mouth: number; lid: n
 		const rx = 12.5 * (0.3 + 0.7 * c);
 		const ry = mood === 'shock' ? 17 : 15;
 		const op = 1 - lid;
-		if (look.alien) {
-			const o = Math.max(0.1, op);
-			els.push(
-				<g key={`e${i}`} transform={`rotate(${(th < 0 ? 1 : -1) * 16} ${x} -8)`}>
-					<Cut pts={ngon(x, -8, rx * 1.55, 25 * o, 12, seed + i, 0.03)} fill="#17122b" edge={0} seed={seed + 20 + i} boil={0.4} />
-					{o > 0.3 && <Cut pts={ngon(x - 5 * c + eye[0] * 5, -17 + eye[1] * 5, 5.5, 6.5 * o, 8, seed + i)} fill="#ffffff" edge={0} seed={seed + 22 + i} boil={0.3} />}
-					{o > 0.3 && <Cut pts={ngon(x + 5 * c + eye[0] * 5, 1 + eye[1] * 5, 2.6, 3, 6, seed + i)} fill="#b9ff8a" edge={0} seed={seed + 26 + i} boil={0.3} />}
-				</g>,
-				brow > 3 ? <Cut key={`w${i}`} pts={strip([x - 17, -40 + (th < 0 ? -5 : 5) * (mood === 'sad' ? -1 : 1)], [x + 17, -40 + (th < 0 ? 5 : -5) * (mood === 'sad' ? -1 : 1)], 7, 6)} fill={tone(look.skin, 0.62)} edge={0} seed={seed + 28 + i} /> : null,
-			);
-			return;
-		}
 		els.push(
 			<g key={`e${i}`}>
 				<Cut pts={ngon(x, -6, rx, ry * Math.max(0.12, op), 10, seed + i)} fill="#fffaf0" edge={0} seed={seed + 20 + i} boil={0.4} />
@@ -340,13 +331,7 @@ const Head: React.FC<{psi: number; look: Look; mood: Mood; mouth: number; lid: n
 		return [R * Math.cos(a) * (1 - 0.2 * low) + Math.sin(psi) * low * 10, RV * Math.sin(a) * (1 + 0.06 * low)];
 	});
 	const ears: React.ReactNode[] = [];
-	if (look.alien)
-		[-0.5, 0.5].forEach((u, i) => {
-			const x = R * Math.sin(u + psi * 0.6);
-			const tip: Pt = [x * 1.5 + p.sway * 2, -RV * 1.62 + (i ? 4 : 0)];
-			ears.push(<Cut key={`a${i}`} pts={strip([x, -RV * 0.8], tip, 9, 7)} fill={tone(look.skin, 0.8)} edge={0} seed={seed + 60 + i} />, <Cut key={`b${i}`} pts={ngon(tip[0], tip[1], 14, 14, 9, seed + i)} fill="#ffd23f" edge={0} seed={seed + 62 + i} />);
-		});
-	else	[-Math.PI / 2, Math.PI / 2].forEach((l, i) => {
+	[-Math.PI / 2, Math.PI / 2].forEach((l, i) => {
 		const u = l + psi;
 		const depth = Math.cos(u);
 		if (depth < -0.3) return;
@@ -458,7 +443,28 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 		<g>
 			<Cut pts={torso} fill={J} edge={0} seed={seed + 50} />
 			<Cut pts={[[-SW + 8, -TORSO + 10], [-SW + 22, -TORSO + 14], [-SW * 0.78, 10], [-SW * 0.88, 10]]} fill={tone(J, 1.18)} edge={0} seed={seed + 52} />
-			{isBack ? (
+			{look.print && Array.from({length: 26}, (_, i) => {
+				const y = -TORSO + 18 + (i / 26) * 168, x = rnd(i, 3, 1) * SW * 0.68, a = rnd(i, 5, 2) * 360;
+				return <g key={i} transform={`translate(${x} ${y}) rotate(${a})`}><Cut pts={i % 5 === 0 ? [[-13, 0], [-3, -6], [6, -4], [15, 0], [5, 3], [-4, 6]] : [[-9, 0], [0, -4.5], [9, 0], [0, 4.5]]} fill={look.print![i % 5 === 0 ? 1 + (i % 2) : 0]} edge={0} seed={seed + 90 + i} boil={0.3} /></g>;
+			})}
+			{isBack && look.hoodie ? (
+				<Cut pts={[[-SW * 0.62, -TORSO - 6], [SW * 0.62, -TORSO - 6], [SW * 0.66, -TORSO + 26], [0, -TORSO + 62], [-SW * 0.66, -TORSO + 26]]} fill={tone(J, 1.12)} edge={0} seed={seed + 53} />
+			) : look.hoodie ? (
+				<>
+					<Cut pts={[[x0 - ws - 16, -TORSO - 8], [x0 + ws + 16, -TORSO - 8], [x0 + ws + 10, -TORSO + 16], [x0 + 3, -TORSO + 44], [x0 - 3, -TORSO + 44], [x0 - ws - 10, -TORSO + 16]]} fill={tone(J, 1.16)} edge={0} seed={seed + 55} />
+					<Cut pts={[[x0 - ws, -TORSO - 8], [x0 + ws, -TORSO - 8], [x0, -TORSO + 28]]} fill={look.shirt} edge={0} seed={seed + 56} />
+					<Cut pts={strip([x0, -TORSO + 42], [x0 + 1, 12], 4, 4)} fill="#8d8aa2" edge={0} seed={seed + 57} />
+					{[-1, 1].map((q) => <Cut key={q} pts={strip([x0 + q * 11, -TORSO + 24], [x0 + q * 13, -TORSO + 74], 3.4, 3.4)} fill="#d9d6e6" edge={0} seed={seed + 58 + q} />)}
+					{[-1, 1].map((q) => <Cut key={q} pts={strip([q * SW * 0.62, -52], [q * SW * 0.4, -8], 4, 4)} fill={tone(J, 0.6)} edge={0} seed={seed + 61 + q} />)}
+				</>
+			) : look.print && !isBack ? (
+				<>
+					<Cut pts={[[x0 - ws, -TORSO - 8], [x0 + ws, -TORSO - 8], [x0, -TORSO + 34]]} fill={look.skin} edge={0} seed={seed + 55} />
+					{[-1, 1].map((q) => <Cut key={q} pts={[[x0 + q * (ws - 3), -TORSO - 12], [x0 + q * (ws + 13), -TORSO], [x0 + q * (ws + 6), -TORSO + 30], [x0 + q * 1, -TORSO + 32]]} fill={tone(J, 1.14)} edge={0} seed={seed + 56 + q} />)}
+					<Cut pts={strip([x0, -TORSO + 34], [x0 + 1, 12], 3, 3)} fill={tone(J, 0.62)} edge={0} seed={seed + 59} />
+					{[0, 1, 2, 3].map((q) => <Cut key={q} pts={ngon(x0 + 5, -TORSO + 50 + q * 32, 3.6, 3.6, 7, seed + q)} fill="#f3e6d6" edge={0} seed={seed + 60 + q} />)}
+				</>
+			) : isBack ? (
 				<>
 					<Cut pts={strip([0, -TORSO + 8], [0, 12], 3, 3)} fill={tone(J, 0.75)} edge={0} seed={seed + 53} />
 					<Cut pts={[[-SW * 0.45, -TORSO - 2], [SW * 0.45, -TORSO - 2], [SW * 0.38, -TORSO + 14], [-SW * 0.38, -TORSO + 14]]} fill={tone(J, 0.85)} edge={0} seed={seed + 54} />
@@ -494,7 +500,13 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 	const neck = <Cut pts={strip([sinp * 5, -TORSO + 4], [sinp * 8, -TORSO - 26], 26, 24)} fill={tone(look.skin, 0.88)} edge={0} seed={seed + 70} />;
 	const head = (
 		<g transform={`translate(${sinp * 9} ${-TORSO - 76 + br * 0.5}) rotate(${tilt} 0 ${RV})`}>
-			<Head psi={psi} look={look} mood={mood} mouth={mouth} lid={lid} eye={eye} seed={seed + 100} sway={sway} />
+			{look.portrait ? (
+				<g transform={`translate(0 ${RV + 4}) scale(1.24) translate(0 -72)`}>
+					{React.createElement(look.portrait === 'gotham' ? GothamHead : WittyHead, {psi, skin: look.skin, mood, mouth, lid, eye, seed: seed + 100, sway})}
+				</g>
+			) : (
+				<Head psi={psi} look={look} mood={mood} mouth={mouth} lid={lid} eye={eye} seed={seed + 100} sway={sway} />
+			)}
 		</g>
 	);
 

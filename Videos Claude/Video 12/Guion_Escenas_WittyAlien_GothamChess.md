@@ -74,7 +74,7 @@ Ahora el caballo cae en tu tablero. ¿Te lo comes? Comenta sí o no. Y piénsalo
 | 57.4 s | Comenta sí o no | Fichas SÍ y NO |
 | 59.1 s | Y piénsalo bien porque | El caballo guiña y la cámara vuelve al primer fotograma |
 
-**Estilo:** personajes y piezas de papel recortado con borde blanco dentro de una plaza 3D entintada (skill cartoon-3d-short). La música y los efectos van por debajo de la voz, que no se edita.
+**Estilo:** personajes y piezas de papel recortado con borde blanco dentro de una plaza 3D entintada (skill cartoon-3d-short). Solo suena la voz: sin música, sin efectos y sin sacudidas de cámara.
 
 ## 10. Fuentes
 - Marcador, fecha, número de partidas, gambitos, posición y relojes: archivo público de partidas de Chess.com, https://api.chess.com/pub/player/witty_alien/games/2026/12. Recuento propio: 22 partidas (12 bala, 10 blitz), 17 victorias de Gotham, 2 de Witty y 3 tablas.
@@ -91,4 +91,4 @@ Ahora el caballo cae en tu tablero. ¿Te lo comes? Comenta sí o no. Y piénsalo
 - Carlsen le ganó la revancha el 7 de noviembre, también contra el Gambito Alien. El guion no lo cuenta.
 - La cita de Gotham es traducción de una transcripción ajena; no la he oído en el vídeo.
 - No encontré apuesta, premio ni pelea previa: el guion no insinúa rivalidad.
-- Witty Alien aparece como un extraterrestre verde genérico, por el apodo; no es un retrato. Gotham y Magnus son monigotes de papel, sin logos.
+- Witty Alien y Gotham son caricaturas de papel dibujadas a partir de fotos publicadas con su nombre: retrato «Creator of the Month» de Chess.com, visto en ChessBase India (Witty: pelo castaño revuelto, cascos y sudadera negra), y foto de Collision 2024 en Wikimedia Commons más su perfil de Chess.com (Gotham: rizos oscuros, gafas transparentes, barba y camisa granate estampada). Magnus es un monigote genérico.

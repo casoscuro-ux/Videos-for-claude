@@ -8,8 +8,9 @@ import {ink} from './world';
 
 export type Paper = Card & {node?: React.ReactNode; vb?: string; px?: number; fz?: number}; // px = raster height, fz = frame a cached drawing is frozen at
 
-export const WITTY: Look = {skin: '#8fdc4e', hair: '#8fdc4e', style: 'bald', jacket: '#7d3fe0', shirt: '#ffd23f', pants: '#2b3a8f', shoe: '#ff8a2a', sweater: true, alien: true};
-export const GOTHAM: Look = {skin: '#f3c6a0', hair: '#3a2418', style: 'short', jacket: '#2456c8', shirt: '#fff6dc', pants: '#2a2a52', shoe: '#5a2a1a', beard: '#4a2e1e', sweater: true};
+// drawn from public photos: Chess.com's Creator of the Month portrait (Witty Alien) and Collision 2024 / Chess.com profile (Levy Rozman)
+export const WITTY: Look = {portrait: 'witty', skin: '#f3c3a4', hair: '#8d6443', style: 'short', jacket: '#2b2935', shirt: '#4a4759', pants: '#3a5488', shoe: '#f4f1ea', sweater: true, hoodie: true};
+export const GOTHAM: Look = {portrait: 'gotham', skin: '#efbd9b', hair: '#2a1a16', style: 'short', jacket: '#7d1640', shirt: '#7d1640', pants: '#2a2a44', shoe: '#5a2a1a', sweater: true, print: ['#b8386a', '#ff9d3c', '#5aa9d6']};
 export const MAGNUS = LOOKS.carlsen;
 
 // ---------- people: 700 units tall sheet = 2.2 m; feet 40 units above the bottom edge ----------
