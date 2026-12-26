@@ -1,5 +1,5 @@
 // Video 13, Bobby Fischer. Times in seconds of the voice (subs13.json).
-import {cloud, crowd, envelope, label, mic, palm, sit, stand, trophy, walk, wreath} from './cards';
+import {cloud, crowd, envelope, frontArm, overArm, label, mic, palm, sit, stand, trophy, walk, wreath} from './cards';
 import type {P3, Piece, Spec} from './engine';
 import {B0, Bd, boardProp, cam, film, fling, lin, mix, mix3, move, pieceOn, pop, setup, Shot, sq, SQ, ss, cl} from './film';
 import {rnd} from '../kit/paper';
@@ -15,20 +15,26 @@ const F72 = {fl_usa: {at: [-0.72, 0.7, -0.36] as P3}, fl_ussr: {at: [0.52, 0.7, 
 const boardOn = (b: Bd) => ({board: boardProp(b)});
 const RK = 'RNBQKBNR', NEW = 'BRNKQRNB'; // a drawn back rank: bishops on opposite colours, king between the rooks
 
+// Fischer at the cafe table; `x` 0..1 is the arm that sweeps the board from left to right
+const hookMan = (f: number, eye: P3, x: number, h: number) => {
+	const z = 0.02, k = (eye[2] - z) / (eye[2] + 0.78), S = [-0.155 + h * 0.09, 1.0 - h * 0.02].map((v, i) => eye[i] + (v - eye[i]) * k) as [number, number], H: [number, number] = [mix(-0.4, 0.5, x), 0.83 + 0.05 * Math.sin(Math.PI * x)];
+	return [sit('fischerOld', [0, 0, -0.78], 0, HOOK[0], {mood: 'angry', px: 1300, pose: {armN: [14, 20], armF: frontArm(1, 44, -92), lean: h * 9, tilt: mix(-4, 5, h), eye: [mix(-0.3, 0.2, h), mix(0.6, 0.1, ss(f, 34, 44))]}}), overArm('sweep', '#33405f', '#eaae8f', S, H, z, 0.1)];
+};
+
 const shots: Shot[] = [
 	// ---- hook: he sweeps the pieces off the board
 	{id: 'hook', s: 0, go: (f, d) => {
 		const c = cam(f, [[0, ...HOOK], [d, [0.3, 1.42, 1.72], [0.03, 1.05, -0.45], 44]], 0), h = ss(f, 17, 31);
 		const pcs = setup(CAFE, 'start').map((p, i) => { const t0 = 17 + ((p.at[0] + 0.3) / 0.62) * 11 + rnd(i, 1) * 1.2; return fling(p, f - t0, [0.036 + 0.018 * rnd(i, 2) + 0.012, 0.045 + 0.022 * rnd(i, 3), 0.018 + 0.02 * rnd(i, 4)], 1.5 + rnd(i, 5)); });
-		return {set: 'cafe', env: 'day', cam: c, pcs, props: boardOn(CAFE), cards: [sit('fischerOld', [0, 0, -0.78], 0, HOOK[0], {mood: f < 12 ? 'focus' : 'tense', px: 1300, pose: {armN: [mix(-62, 20, h), mix(20, 62, h)], armF: [mix(20, 58, h), mix(-88, -22, h)], lean: mix(-7, 9, h), tilt: mix(-4, 6, h), eye: [mix(-0.3, 0.5, h), 0.6]}})]};
+		return {set: 'cafe', env: 'day', cam: c, pcs, props: boardOn(CAFE), cards: [...hookMan(f, c.p, lin(f, 15, 31), h)]};
 	}},
 	{id: 'dijo', s: 2.44, into: ['#ffc53d', '#3f6fd0', 1], go: (f, d) => {
-		const c = cam(f, [[0, [0.55, 1.36, 2.5], [-0.6, 1.1, -0.1], 40], [d, [0.1, 1.3, 1.95], [-0.62, 1.14, -0.1], 40]], 0);
-		return {set: 'jet', env: 'day', sun: JETSUN, cam: c, focus: [-0.95, 1.2, 0], blur: 6, cards: [sit('fischerOld', [-0.98, 0, -0.04], 90, [-0.45, 1.3, 1.75], {talking: true, mood: 'tense', px: 1500, act: 'lap', pose: {tilt: -3}}), mic([mix(-0.18, -0.42, ss(f, 0, 9)), 0.92, 0.3], 0.3, {rot: -28})]};
+		const c = cam(f, [[0, [0.55, 1.36, 2.5], [-0.6, 1.1, -0.1], 40], [d, [0.1, 1.3, 2.1], [-0.72, 1.12, -0.1], 40]], 0);
+		return {set: 'jet', env: 'day', sun: JETSUN, cam: c, focus: [-0.95, 1.2, 0], blur: 6, cards: [sit('fischerOld', [-0.98, 0, -0.04], 90, [-0.45, 1.3, 1.75], {talking: true, mood: 'angry', px: 1500, act: 'lap', pose: {tilt: -3}}), mic([mix(-0.18, -0.42, ss(f, 0, 9)), 0.92, 0.3], 0.3, {rot: -28})]};
 	}},
 	{id: 'campeon', s: 4.0, into: ['#e8584f', '#ffc53d', -1], go: (f, d) => {
 		const a = mix(-0.55, 0.28, ss(f, -20, d + 14)), c = {p: [Math.sin(a) * 6, mix(1.3, 1.8, ss(f, 0, d)), 1.0 + Math.cos(a) * 6.3] as P3, l: [0, 1.0, 1.0] as P3, fov: 37};
-		return {set: 'stage72', env: 'stage', cam: c, spots: [warm(0, 1.3, 1.9, 0.95), warm(0, -1, 3, 0.4)], pcs: setup(B0, 'f72g6'), props: {...F72, ...boardOn(B0), clockA: {at: [0, 0.7, -0.42]}}, cards: [stand('fischer', [0, 0, 1.3], 0, [0, 1, 5], {mood: 'grin', px: 1300, pose: {armN: [-150 - 6 * Math.sin(f * 0.3), -14], armF: [22, -30], legN: [-5, 0], legF: [5, 0]}}), wreath([0.0, 1.02, 1.36], 0.92), ...crowd(f, hall, 'clap', 'back')]};
+		return {set: 'stage72', env: 'stage', cam: c, spots: [warm(0, 1.3, 1.9, 0.95), warm(0, -1, 3, 0.4)], pcs: setup(B0, 'f72g6'), props: {...F72, ...boardOn(B0), clockA: {at: [0, 0.7, -0.42]}}, cards: [stand('fischer', [0, 0, 1.3], 0, [0, 1, 5], {mood: 'grin', px: 1300, pose: {armN: [-150 - 6 * Math.sin(f * 0.3), -14], armF: [22, -30], legN: [-5, 0], legF: [5, 0]}}), wreath([0.0, 0.92, 1.36], 0.8), ...crowd(f, hall, 'clap', 'back')]};
 	}},
 	// ---- childhood
 	{id: 'seis', s: 6.42, into: ['#4fae9a', '#ffd98a', 1], go: (f, d) => {
@@ -68,7 +74,7 @@ const shots: Shot[] = [
 	}},
 	{id: 'nego', s: 17.76, into: ['#ff9f5a', '#b56ab8', -1], go: (f, d) => {
 		const z = -3.6 + f * 0.036, c = cam(f, [[0, [-0.7, 1.25, 1.9], [0.15, 1.25, -3.4], 48], [d, [-0.35, 1.2, 1.7], [0.12, 1.25, -1.6], 48]], 0), t = cl((f - 12) / 20), b = mix3([0.2, 1.5, -3.2], [1.05, 0.72, -1.7], t); b[1] += Math.sin(Math.PI * t) * 0.6;
-		return {set: 'pasadena', env: 'gold', cam: c, props: t > 0 && t < 1 ? {paperBall: {at: b, rx: f * 30, ry: f * 22, s: 1.6}} : {}, cards: [stand('fischer', [0.05, 0, z], 0, [-0.6, 1.2, 2], {mood: 'tense', px: 1300, pose: {...walk(f * 0.036, 2.2, 'flat'), armF: [mix(20, 66, Math.sin(Math.PI * lin(f, 6, 22))), -30], tilt: -4}})]};
+		return {set: 'pasadena', env: 'gold', cam: c, props: t > 0 && t < 1 ? {paperBall: {at: b, rx: f * 30, ry: f * 22, s: 1.6}} : {}, cards: [stand('fischer', [0.05, 0, z], 0, [-0.6, 1.2, 2], {mood: 'angry', px: 1300, pose: {...walk(f * 0.036, 2.2, 'flat'), armF: [mix(20, 66, Math.sin(Math.PI * lin(f, 6, 22))), -30], tilt: -4}})]};
 	}},
 	// ---- 2005
 	{id: 'avion', s: 19.56, into: ['#7cc8f2', '#ffffff', 1], go: (f, d) => {
@@ -85,11 +91,11 @@ const shots: Shot[] = [
 	}},
 	{id: 'rechaza', s: 25.18, go: (f, d) => {
 		const t = ss(f, 10, 20), c = cam(f, [[0, [0.5, 1.42, 3.0], [-0.42, 0.98, -0.1], 42], [d, [0.15, 1.36, 2.5], [-0.5, 1.02, -0.1], 42]], 0), e: P3 = mix3([-0.42, 0.76, 0.04], [0.32, 0.74, 0.12], t);
-		return {set: 'jet', env: 'day', sun: JETSUN, cam: c, cards: [sit('fischerOld', [-0.98, 0, -0.04], 90, [0, 1.4, 4], {mood: 'tense', px: 1500, pose: {armN: [mix(40, 76, t), mix(66, 6, t)], armF: [30, 50], lean: mix(2, 16, t), tilt: mix(0, -6, t)}}), envelope(e, 0.3, 1, {rot: t * 14})]};
+		return {set: 'jet', env: 'day', sun: JETSUN, cam: c, cards: [sit('fischerOld', [-0.98, 0, -0.04], 90, [0, 1.4, 4], {mood: 'angry', px: 1500, pose: {armN: [mix(40, 76, t), mix(66, 6, t)], armF: [30, 50], lean: mix(2, 16, t), tilt: mix(0, -6, t)}}), envelope(e, 0.3, 1, {rot: t * 14})]};
 	}},
 	{id: 'odio', s: 26.6, go: (f, d) => {
 		const c = cam(f, [[0, [-0.1, 1.32, 1.6], [-0.86, 1.16, -0.08], 40], [d, [-0.34, 1.28, 1.2], [-0.88, 1.17, -0.08], 39]], 0);
-		return {set: 'jet', env: 'day', sun: JETSUN, cam: c, focus: [-0.9, 1.2, 0], blur: 7, cards: [sit('fischerOld', [-0.98, 0, -0.04], 60, [-0.2, 1.3, 1.6], {talking: f < 36, mood: 'tense', px: 1700, act: 'lap', pose: {tilt: Math.sin(f * 0.4) * 3, lean: 4, eye: [0.3, 0]}})]};
+		return {set: 'jet', env: 'day', sun: JETSUN, cam: c, focus: [-0.9, 1.2, 0], blur: 7, cards: [sit('fischerOld', [-0.98, 0, -0.04], 60, [-0.2, 1.3, 1.6], {talking: f < 36, mood: 'angry', px: 1700, act: 'lap', pose: {tilt: Math.sin(f * 0.4) * 3, lean: 4, eye: [0.3, 0]}})]};
 	}},
 	{id: 'porque', s: 28.0, go: (f) => {
 		const c = cam(f, [[0, [0.2, 1.28, 1.2], [0.88, 1.18, -0.08], 38], [18, [0.42, 1.26, 0.95], [0.9, 1.2, -0.08], 34]], 0);
@@ -166,7 +172,7 @@ const shots: Shot[] = [
 	// the camera comes back to the first frame of the film
 	{id: 'lazo', s: 57.75, go: (f, d) => {
 		const c = cam(f, [[0, [-1.5, 1.7, 2.6], [0, 0.95, -0.4], 48], [d - 4, ...HOOK]], 0);
-		return {set: 'cafe', env: 'day', cam: c, pcs: setup(CAFE, 'start'), props: boardOn(CAFE), cards: [sit('fischerOld', [0, 0, -0.78], 0, HOOK[0], {mood: 'focus', px: 1300, pose: {armN: [mix(-16, -62, ss(f, d - 26, d - 4)), mix(62, 20, ss(f, d - 26, d - 4))], armF: [mix(16, 20, ss(f, d - 26, d - 4)), mix(-62, -88, ss(f, d - 26, d - 4))], lean: mix(0, -7, ss(f, d - 26, d - 4)), tilt: mix(0, -4, ss(f, d - 26, d - 4)), eye: [-0.3, 0.6]}})]};
+		return {set: 'cafe', env: 'day', cam: c, pcs: setup(CAFE, 'start'), props: boardOn(CAFE), cards: [...hookMan(0, c.p, 0, 0)]};
 	}},
 ];
 export const V13 = film(shots, 58.84);

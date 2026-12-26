@@ -1,6 +1,6 @@
 // People and hand-held things of the two chess stories, as paper cards.
 import React from 'react';
-import {Cut, ngon, rnd, strip} from '../kit/paper';
+import {Cut, ngon, Pt, rnd, strip} from '../kit/paper';
 import {Obj} from '../kit/obj';
 import {Look, LOOKS, Mood, Pose, Toon, ToonProps, tone} from '../kit/toon';
 import type {Card, P3} from './engine';
@@ -71,6 +71,20 @@ export const pinch = (id: string, sleeve: string, cuff: string, skin: string, at
 			<Cut pts={strip([92, -52], [74, -86], 4, 2)} fill={tone(skin, 0.74)} seed={11} />
 		</Obj>
 	), at, (h * 1040) / 390, [-50, -1000, 1300, 1040], {foot: 40 / 1040, ax: 50 / 1300, px: 1500, ...o}));
+};
+// forearm that reaches over a table, seen from the front: from a shoulder to a fist, both in the plane z = at z (metres)
+export const overArm = (id: string, sleeve: string, skin: string, S: [number, number], H: [number, number], z: number, w: number): Paper => {
+	const X = (x: number) => x * 320, Y = (y: number) => -y * 320, dx = H[0] - S[0], dy = H[1] - S[1], d = Math.hypot(dx, dy), a = Math.max(0.27, d * 0.5), up = Math.sqrt(Math.max(0, a * a - (d * d) / 4)) + 0.05, n: [number, number] = [-dy / d, dx / d], g = n[1] > 0 ? 1 : -1;
+	const e: [number, number] = [S[0] + dx * 0.48 + n[0] * up * g * 0.55, S[1] + dy * 0.48 + n[1] * up * g * 0.55], W = w * 320, q = Math.atan2(-(H[1] - e[1]), H[0] - e[0]), r = (u: number, v: number): Pt => [X(H[0]) + Math.cos(q) * u * W - Math.sin(q) * v * W, Y(H[1]) + Math.sin(q) * u * W + Math.cos(q) * v * W];
+	return art(id, (
+		<Obj r={8}>
+			<Cut pts={strip([X(S[0]), Y(S[1])], [X(e[0]), Y(e[1])], W * 1.1, W)} fill={sleeve} seed={1} /><Cut pts={ngon(X(S[0]), Y(S[1]), W * 0.55, W * 0.55, 10, 4)} fill={sleeve} seed={12} /><Cut pts={strip([X(e[0]), Y(e[1])], r(-0.35, 0), W, W * 0.86)} fill={tone(sleeve, 1.12)} seed={2} />
+			<Cut pts={ngon(X(e[0]), Y(e[1]), W * 0.5, W * 0.5, 9, 3)} fill={tone(sleeve, 1.06)} seed={3} />
+			<Cut pts={[r(-0.42, -0.34), r(0.1, -0.46), r(0.56, -0.3), r(0.62, 0.1), r(0.5, 0.42), r(0, 0.46), r(-0.42, 0.34)]} fill={skin} seed={4} />
+			{[-0.12, 0.1, 0.3].map((v, i) => <Cut key={i} pts={strip(r(0.2, v), r(0.54, v - 0.02), W * 0.05, W * 0.03)} fill={tone(skin, 0.74)} seed={5 + i} />)}
+			<Cut pts={strip(r(-0.1, 0.3), r(0.42, 0.44), W * 0.26, W * 0.2)} fill={tone(skin, 1.08)} seed={9} />
+		</Obj>
+	), [0.1, 1.0, z], 0.9, [-256, -464, 576, 288], {dyn: true, yaw: 0, px: 1100});
 };
 // flat hand, palm down, seen from above/behind (first person)
 export const palm = (id: string, sleeve: string, skin: string, at: P3, h: number, o: Partial<Paper> = {}): Paper => boiled(art(`palm${id}`, (

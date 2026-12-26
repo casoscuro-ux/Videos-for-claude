@@ -18,18 +18,18 @@ export const hairMass = (top: Pt[], line: [number, number][], psi: number, rx: n
 	for (let i = 0; i <= 22; i++) { const u = Math.PI / 2 - (i / 22) * Math.PI, lam = wrap(u - psi); low.push([rx * Math.sin(u), curve(line, Math.abs(lam)) + (i % 2 ? jag : 0)]); }
 	return [...top, ...low];
 };
-const browTilt: Record<Mood, number> = {calm: 0, smile: -1, grin: -3, sad: 8, shock: -3, focus: -7, tense: 7}; // + = inner end up
-const browLift: Record<Mood, number> = {calm: 0, smile: 2, grin: 5, sad: 3, shock: 11, focus: -3, tense: 2};
+const browTilt: Record<Mood, number> = {calm: 0, smile: -1, grin: -3, sad: 8, shock: -3, focus: -7, tense: 7, angry: -14}; // + = inner end up
+const browLift: Record<Mood, number> = {calm: 0, smile: 2, grin: 5, sad: 3, shock: 11, focus: -3, tense: 2, angry: -5};
 
 export const Features: React.FC<HeadProps & {rx: number; iris: string; browC: string; browW: number; lip: string; noseW: number; glasses?: boolean; smileW: number; eyeH?: number; browY?: number; frame?: string}> = ({psi, skin, mood, mouth, lid, eye, seed, rx, iris, browC, browW, lip, noseW, glasses, smileW, eyeH = 1, browY = 0, frame = '#fff1dc'}) => {
 	const px = (lam: number) => rx * 0.94 * Math.sin(lam + psi), sq = (lam: number) => 0.3 + 0.7 * Math.max(0, Math.cos(lam + psi)), sp = Math.sin(psi);
 	const eyes = [-0.47, 0.47].filter((l) => Math.cos(l + psi) > 0.14);
-	const nx = px(0), smile = {calm: 2, smile: 7, grin: 10, sad: -6, shock: 0, focus: 1, tense: -2}[mood];
+	const nx = px(0), smile = {calm: 2, smile: 7, grin: 10, sad: -6, shock: 0, focus: 1, tense: -2, angry: -5}[mood];
 	const open = Math.max(mouth, mood === 'grin' ? 0.62 : mood === 'shock' ? 0.85 : 0), mx = nx * 0.92, mw = smileW * sq(0) * (mood === 'shock' ? 0.62 : 1), my = 40;
 	return (
 		<>
 			{eyes.map((l, i) => {
-				const x = px(l), k = sq(l), o = eyeH * Math.max(0.1, 1 - lid) * (mood === 'shock' ? 1.18 : mood === 'focus' ? 0.8 : 1), s = l < 0 ? 1 : -1;
+				const x = px(l), k = sq(l), o = eyeH * Math.max(0.1, 1 - lid) * (mood === 'shock' ? 1.18 : mood === 'focus' || mood === 'angry' ? 0.8 : 1), s = l < 0 ? 1 : -1;
 				const ix = x + eye[0] * 4 * k + sp * 2.5, iy = -5 + eye[1] * 3.5, by = -28 + browY - browLift[mood];
 				return (
 					<g key={i}>

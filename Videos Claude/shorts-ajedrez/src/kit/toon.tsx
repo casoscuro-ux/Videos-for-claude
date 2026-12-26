@@ -42,7 +42,7 @@ export type Arm = [number, number]; // shoulder angle (deg, 0 = hanging, + = for
 export type Leg = [number, number]; // hip angle (+ = forward), knee bend (+ = shin goes back)
 export type View = 'front' | 'q' | 'side' | 'back';
 export type Hand = 'open' | 'fist' | 'point' | 'thumb';
-export type Mood = 'calm' | 'smile' | 'grin' | 'sad' | 'shock' | 'focus' | 'tense';
+export type Mood = 'calm' | 'smile' | 'grin' | 'sad' | 'shock' | 'focus' | 'tense' | 'angry';
 export type Look = {
 	skin: string;
 	hair: string;
@@ -267,7 +267,7 @@ const LegShape: React.FC<{hip: Pt; leg: Leg; look: Look; seed: number; front: bo
 const Face: React.FC<{psi: number; look: Look; mood: Mood; mouth: number; lid: number; eye: [number, number]; seed: number}> = ({psi, look, mood, mouth, lid, eye, seed}) => {
 	if (psi > 2.2 || look.faceless) return null;
 	const els: React.ReactNode[] = [];
-	const brow = {calm: 0, smile: -2, grin: -4, sad: 10, shock: -10, focus: 8, tense: 12}[mood];
+	const brow = {calm: 0, smile: -2, grin: -4, sad: 10, shock: -10, focus: 8, tense: 12, angry: 13}[mood];
 	[-0.46, 0.46].forEach((th, i) => {
 		const u = th + psi;
 		const c = Math.cos(u);
@@ -312,7 +312,7 @@ const Face: React.FC<{psi: number; look: Look; mood: Mood; mouth: number; lid: n
 	// mouth
 	const mx = R * 0.86 * Math.sin(psi);
 	const mw = 15 * (0.45 + 0.55 * Math.cos(psi));
-	const smile = {calm: 2, smile: 6, grin: 9, sad: -5, shock: 0, focus: 0, tense: -2}[mood];
+	const smile = {calm: 2, smile: 6, grin: 9, sad: -5, shock: 0, focus: 0, tense: -2, angry: -5}[mood];
 	const open = Math.max(mouth, mood === 'grin' ? 0.55 : mood === 'shock' ? 0.8 : 0);
 	if (open > 0.08) {
 		els.push(
