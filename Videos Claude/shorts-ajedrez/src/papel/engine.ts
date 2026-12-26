@@ -103,10 +103,16 @@ const personMat = (map: THREE.Texture) => {
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 // white cut edge: a pixel close to a nearer object of another id becomes the paper margin of that object
-const EDGE = `uniform sampler2D tCol, tInfo; uniform vec2 px; uniform vec3 fogCol, card; uniform float uW, uMax, fogN, fogF; varying vec2 vUv;
+// 8x8 px tiles: lowest and highest object id, then widened to the neighbours. Tiles with one id have no edge to draw
+const TILE = `uniform sampler2D tInfo; uniform vec2 px; varying vec2 vUv;
+void main(){ vec2 o = floor(gl_FragCoord.xy) * 8.0; float a = 1e9, b = -1e9; for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) { float i = texture2D(tInfo, (o + vec2(float(x), float(y)) + 0.5) * px).x; a = min(a, i); b = max(b, i); } gl_FragColor = vec4(a, b, 0.0, 1.0); }`;
+const WIDE = `uniform sampler2D tCol; uniform vec2 px; varying vec2 vUv;
+void main(){ float a = 1e9, b = -1e9; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 i = texture2D(tCol, vUv + vec2(float(x), float(y)) * px).xy; a = min(a, i.x); b = max(b, i.y); } gl_FragColor = vec4(b - a > 0.5 ? 1.0 : 0.0); }`;
+const EDGE = `uniform sampler2D tTile; uniform sampler2D tCol, tInfo; uniform vec2 px; uniform vec3 fogCol, card; uniform float uW, uMax, fogN, fogF; varying vec2 vUv;
 void main(){
   vec3 c = texture2D(tCol, vUv).rgb; vec4 a = texture2D(tInfo, vUv); float cov = 0.0, ez = a.z, el = 1.0;
-  for (int r = 0; r < 4; r++) { float rad = uMax * (float(r) + 0.7) * 0.25;
+  int n = texelFetch(tTile, ivec2(gl_FragCoord.xy) / 8, 0).r > 0.5 ? 4 : 0;
+  for (int r = 0; r < n; r++) { float rad = uMax * (float(r) + 0.7) * 0.25;
     for (int i = 0; i < 8; i++) { float t = (float(i) + float(r) * 0.5) * 0.7854; vec4 s = texture2D(tInfo, vUv + vec2(cos(t), sin(t)) * rad * px);
       if (s.w > 0.01 && abs(s.x - a.x) > 0.5 && (s.z < a.z * 0.988 || (s.z < a.z * 1.012 && s.x > a.x))) {
         float w = clamp(uW * s.w / s.z, 1.1, uMax), k = clamp(w - rad + uMax * 0.2, 0.0, 1.0);
@@ -144,8 +150,19 @@ void main(){
   gl_FragColor = vec4(clamp(mix(c, vec3(1.0, 0.97, 0.88), flash), 0.0, 1.0), 1.0);
 }`;
 
+// the 1x1 plane without its empty cells, so that no time goes into shading the transparent part of a drawing
+const trimmed = (src: CanvasImageSource) => {
+	const NX = 24, NY = 32, W = NX * 5, H = NY * 5, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+	const g = cv.getContext('2d', {willReadFrequently: true})!; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, W, H);
+	const a = g.getImageData(0, 0, W, H).data, full = (i: number, j: number) => {
+		for (let y = Math.max(0, j * 5 - 2); y < Math.min(H, j * 5 + 7); y++) for (let x = Math.max(0, i * 5 - 2); x < Math.min(W, i * 5 + 7); x++) if (a[(y * W + x) * 4 + 3] > 0) return true;
+		return false; };
+	const geo = new THREE.PlaneGeometry(1, 1, NX, NY), all = [...geo.index!.array], keep: number[] = [];
+	for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (full(i, j)) keep.push(...all.slice((j * NX + i) * 6, (j * NX + i) * 6 + 6));
+	geo.setIndex(keep); return geo;
+};
 const lerp3 = (a: P3, b: P3, t: number) => a.map((v, i) => v + (b[i] - v) * t) as P3;
-type Slot = {mesh: THREE.Mesh; back: THREE.Mesh; mat: THREE.MeshLambertMaterial; bm: THREE.MeshLambertMaterial; dep: THREE.MeshDepthMaterial; g: THREE.Group};
+type Slot = {mesh: THREE.Mesh; back: THREE.Mesh; mat: THREE.MeshLambertMaterial; bm: THREE.MeshLambertMaterial; dep: THREE.MeshDepthMaterial; pre: THREE.MeshBasicMaterial; g: THREE.Group};
 
 export class World {
 	private scene = new THREE.Scene();
@@ -156,12 +173,15 @@ export class World {
 	private main: THREE.WebGLRenderTarget;
 	private edge: THREE.WebGLRenderTarget;
 	private half: THREE.WebGLRenderTarget;
-	private m: Record<'edge' | 'lens' | 'final', THREE.ShaderMaterial>;
+	private tile: THREE.WebGLRenderTarget[];
+	private m: Record<'tile' | 'wide' | 'edge' | 'lens' | 'final', THREE.ShaderMaterial>;
 	private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
 	private fs = new THREE.Scene();
 	private fc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 	private mat = cardMat();
+	private depthOnly = new THREE.MeshBasicMaterial({colorWrite: false});
 	private tex = new Map<string, THREE.Texture>();
+	private geo = new Map<string, THREE.BufferGeometry>();
 	private slots: Slot[] = [];
 	private sets = new Map<string, THREE.Group>();
 	private props = new Map<string, THREE.Group>();
@@ -182,8 +202,10 @@ export class World {
 		this.half = new THREE.WebGLRenderTarget(w / 2, h / 2, half);
 		const mk = (fragmentShader: string, u: Record<string, unknown>) => new THREE.ShaderMaterial({vertexShader: VERT, fragmentShader, uniforms: Object.fromEntries(Object.entries(u).map(([k, value]) => [k, {value}])), depthTest: false, depthWrite: false});
 		const px = new THREE.Vector2(1 / w, 1 / h), [tCol, tInfo] = this.main.textures;
+		this.tile = [0, 1].map(() => new THREE.WebGLRenderTarget(Math.ceil(w / 8), Math.ceil(h / 8), {...half, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter}));
 		this.m = {
-			edge: mk(EDGE, {tCol, tInfo, px, fogCol: new THREE.Color(), card: new THREE.Vector3(), uW: 1, uMax: 7.5 * (w / 1080), fogN: 1, fogF: 2}),
+			tile: mk(TILE, {tInfo, px}), wide: mk(WIDE, {tCol: this.tile[0].texture, px: new THREE.Vector2(8 / w, 8 / h)}),
+			edge: mk(EDGE, {tTile: this.tile[1].texture, tCol, tInfo, px, fogCol: new THREE.Color(), card: new THREE.Vector3(), uW: 1, uMax: 7.5 * (w / 1080), fogN: 1, fogF: 2}),
 			lens: mk(LENS, {tCol: this.edge.texture, px: new THREE.Vector2(1 / 1080, 1 / 1920), focus: 5, cInf: 0}),
 			final: mk(FINAL, {tCol: this.edge.texture, tLens: this.half.texture, px, cInf: 0, sat: 1, con: 0, vig: 0, tint: new THREE.Vector3(), flash: 0}),
 		};
@@ -201,7 +223,7 @@ export class World {
 				vec2 o = (vec2(fract(h * 17.0), fract(h * 31.0)) - 0.5) * 0.7; if (h > 0.72) k += star * smoothstep(0.02, 0.0, abs(q.x - o.x) + abs(q.y - o.y) - 0.07 * (0.5 + fract(h * 7.0))) * vec3(1.0, 0.95, 0.8); }
 				o0 = vec4(k, 1.0); o1 = vec4(0.0, 1.0, 500.0, 0.0); }`,
 		}));
-		sky.renderOrder = -10; sky.frustumCulled = false; S.add(sky);
+		sky.renderOrder = 5; sky.frustumCulled = false; S.add(sky);
 		const over = (u: Record<string, {value: unknown}>, vs: string, fsrc: string, o: Partial<THREE.ShaderMaterialParameters>) => new THREE.ShaderMaterial({glslVersion: THREE.GLSL3, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: vs, fragmentShader: 'layout(location = 0) out highp vec4 o0; layout(location = 1) out highp vec4 o1;' + fsrc, ...o});
 		for (let i = 0; i < 3; i++) {
 			const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 1, 1, 28, 1, true).translate(0, -0.5, 0), over({c: {value: new THREE.Color()}, o: {value: 0.1}}, 'out float vy; void main(){ vy = -position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -213,7 +235,7 @@ export class World {
 			m.renderOrder = 1; this.marks.push(m); S.add(m);
 		}
 		for (const [k, g] of Object.entries(PIECES())) for (const c of ['w', 'b']) {
-			const m = new THREE.InstancedMesh(g[c as 'w'], this.mat, 400); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.pcs[k + c] = m; S.add(m);
+			const m = new THREE.InstancedMesh(g[c as 'w'], this.mat, 400); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.solid = true; this.pcs[k + c] = m; S.add(m);
 		}
 		const fl = new Kit(0.5); fl.disc(0, 0, 0, 1, 6, '#ffffff', 0.12); this.snow = new THREE.InstancedMesh(fl.geometry(), this.mat, 260); this.snow.frustumCulled = false; S.add(this.snow);
 	}
@@ -223,7 +245,7 @@ export class World {
 		let g = store.get(key);
 		if (!g) {
 			if (!make) throw new Error('no builder for ' + key);
-			const k = new Kit(); make(k); g = k.group(this.mat); store.set(key, g); this.scene.add(g);
+			const k = new Kit(); make(k); g = k.group(this.mat); g.userData.solid = true; store.set(key, g); this.scene.add(g);
 		}
 		return g;
 	}
@@ -232,15 +254,16 @@ export class World {
 		let t: THREE.Texture;
 		if (c.draw) { const cv = document.createElement('canvas'); [cv.width, cv.height] = c.size ?? [512, 512]; c.draw(cv.getContext('2d')!); t = new THREE.CanvasTexture(cv); }
 		else { if (!images.get(c.k)) throw new Error('no drawing for card ' + c.k); t = new THREE.Texture(images.get(c.k)); t.needsUpdate = true; }
-		t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.tex.set(c.k, t);
+		t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = c.yaw === undefined ? 1 : 4; if (c.dyn) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } this.tex.set(c.k, t); this.geo.set(c.k, trimmed(t.image));
 		return t;
 	}
 	has(k: string) { return this.tex.has(k); }
 	private slot(i: number) {
 		while (this.slots.length <= i) {
 			const blank = new THREE.Texture(), mat = personMat(blank), bm = personMat(blank), geo = new THREE.PlaneGeometry(1, 1), g = new THREE.Group();
-			const mesh = new THREE.Mesh(geo, mat), back = new THREE.Mesh(geo, bm), dep = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking, map: blank, alphaTest: 0.5, side: THREE.DoubleSide});
-			mesh.customDepthMaterial = dep; bm.color.set('#cfc3e6'); g.add(mesh, back); this.scene.add(g); this.slots.push({mesh, back, mat, bm, dep, g});
+			const mesh = new THREE.Mesh(geo, mat), back = new THREE.Mesh(geo, bm), dep = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking, map: blank, alphaTest: 0.5, side: THREE.DoubleSide}), pre = new THREE.MeshBasicMaterial({map: blank, alphaTest: 0.45, side: THREE.DoubleSide, colorWrite: false});
+			for (const m of [mat, bm]) { m.alphaTest = 0; m.depthFunc = THREE.EqualDepth; }
+			mesh.customDepthMaterial = dep; bm.color.set('#cfc3e6'); g.add(mesh, back); this.scene.add(g); this.slots.push({mesh, back, mat, bm, dep, pre, g});
 		}
 		return this.slots[i];
 	}
@@ -295,7 +318,7 @@ export class World {
 		s.cards.forEach((c, i) => {
 			const t = this.texture(c, images), o = this.slot(i), foot = c.foot ?? 0;
 			for (const m of [o.mat, o.bm]) { m.map = t; m.userData.g.value = c.glow ?? 0; }
-			o.dep.map = t; o.g.visible = true; o.mesh.castShadow = !c.noShadow; o.mesh.receiveShadow = !c.noShadow; o.mat.depthTest = !c.front; o.mesh.renderOrder = c.front ? 20 : 0; o.back.visible = !c.front;
+			o.mesh.geometry = o.back.geometry = this.geo.get(c.k)!; o.dep.map = o.pre.map = t; o.g.visible = true; o.g.userData.card = !c.front; if (o.mat.alphaTest !== (c.front ? 0.45 : 0)) { o.mat.alphaTest = c.front ? 0.45 : 0; o.mat.depthFunc = c.front ? THREE.LessEqualDepth : THREE.EqualDepth; o.mat.needsUpdate = true; } o.mesh.castShadow = !c.noShadow; o.mesh.receiveShadow = !c.noShadow; o.mat.depthTest = !c.front; o.mesh.renderOrder = c.front ? 20 : 0; o.back.visible = !c.front;
 			for (const m of [o.mesh, o.back]) { m.scale.set(c.h * c.asp * (c.flip ? -1 : 1), c.h, 1); m.position.set(c.h * c.asp * (0.5 - (c.ax ?? 0.5)) * (c.flip ? -1 : 1), c.h * (0.5 - foot), 0); }
 			const face = Math.atan2(cam.position.x - c.at[0], cam.position.z - c.at[2]), fix = (c.yaw ?? 0) * rad;
 			const yaw = c.yaw === undefined ? face : fix + Math.atan2(Math.sin(face - fix), Math.cos(face - fix)) * (c.turn ?? 0);
@@ -304,14 +327,23 @@ export class World {
 		for (let i = s.cards.length; i < this.slots.length; i++) this.slots[i].g.visible = false;
 
 		// ---- draw ----
-		r.setRenderTarget(this.main); r.setClearColor(0, 0); r.clear(); r.render(this.scene, cam);
+		r.setRenderTarget(this.main); r.setClearColor(0, 0); r.clear();
+		// depth first (cheap materials), so that every pixel is lit only once
+		const all = this.scene.children.filter((o) => o.visible && !(o instanceof THREE.Light)), pre = (tag: string) => { for (const o of all) o.visible = !!o.userData[tag]; r.render(this.scene, cam); };
+		r.shadowMap.enabled = false;
+		this.scene.overrideMaterial = this.depthOnly; pre('solid'); this.scene.overrideMaterial = null;
+		for (const o of this.slots) o.mesh.material = o.back.material = o.pre;
+		pre('card');
+		for (const o of this.slots) { o.mesh.material = o.mat; o.back.material = o.bm; }
+		for (const o of all) o.visible = true;
+		r.shadowMap.enabled = true; r.render(this.scene, cam);
 		const e = this.m.edge.uniforms, f = this.m.final.uniforms, l = this.m.lens.uniforms, F = foc.clone().applyMatrix4(cam.matrixWorldInverse);
 		e.fogCol.value.copy(fog.color); e.fogN.value = fog.near; e.fogF.value = fog.far; e.card.value.copy(CHAR.uCharTint.value); e.uW.value = (0.011 * this.w * 0.889) / Math.tan((C.fov * rad) / 2);
-		this.pass(this.m.edge, this.edge);
+		this.pass(this.m.tile, this.tile[0]); this.pass(this.m.wide, this.tile[1]); this.pass(this.m.edge, this.edge);
 		l.focus.value = -F.z; l.cInf.value = f.cInf.value = s.blur ?? 0;
 		if (s.blur) this.pass(this.m.lens, this.half);
 		f.sat.value = num(A.sat, B.sat); f.con.value = num(A.con, B.con); f.vig.value = num(A.vig, B.vig); f.tint.value.set(...lerp3(A.tint, B.tint, k)); f.flash.value = s.flash ?? 0;
 		this.pass(this.m.final, null);
-		for (const c of s.cards) if (c.dyn) { this.tex.get(c.k)?.dispose(); this.tex.delete(c.k); }
+		for (const c of s.cards) if (c.dyn) { this.tex.get(c.k)?.dispose(); this.tex.delete(c.k); this.geo.get(c.k)?.dispose(); this.geo.delete(c.k); }
 	}
 }

@@ -6,7 +6,7 @@ import '../kit/fonts';
 import {ObjDefs} from '../kit/obj';
 import {Mood, Toon, View} from '../kit/toon';
 import {Paper, PEOPLE} from './cards';
-import {World} from './engine';
+import {Spec, World} from './engine';
 import {Film, wipesAt} from './film';
 import {V13} from './v13';
 import {V14} from './v14';
@@ -15,6 +15,11 @@ import subs14 from './subs14.json';
 
 const FILMS = {13: {film: V13, subs: subs13}, 14: {film: V14, subs: subs14}} as const;
 const toImage = async (svg: SVGSVGElement) => { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg)); await img.decode(); return img; };
+
+// drawings redone every frame are made at the size they have on screen (steps of 64 px, so the size stays still between frames)
+const fit = (cards: Paper[], cam: Spec['cam'], k: string, px: number) => Math.min(px, ...[Math.max(...cards.filter((c) => c.k === k).map((c) => {
+	const d = Math.max(0.2, Math.hypot(c.at[0] - cam.p[0], c.at[1] + c.h * (0.5 - (c.foot ?? 0)) - cam.p[1], c.at[2] - cam.p[2]) - c.h * 0.25);
+	return Math.ceil(((c.h / (2 * d * Math.tan((cam.fov * Math.PI) / 360))) * 1920 * 1.2) / 64) * 64; }))]);
 
 const Stage: React.FC<{film: Film; res?: number}> = ({film, res = 1}) => {
 	const frame = useCurrentFrame(), canvas = useRef<HTMLCanvasElement>(null), hidden = useRef<HTMLDivElement>(null), world = useRef<World | null>(null);
@@ -34,7 +39,7 @@ const Stage: React.FC<{film: Film; res?: number}> = ({film, res = 1}) => {
 			<canvas ref={canvas} style={{position: 'absolute', width: 1080, height: 1920}} />
 			<div ref={hidden} style={{display: 'none'}}>
 				{drawn.map((c) => {
-					const px = Math.round((c.px ?? 600) * (res < 1 ? 0.6 : 1)), art = <svg data-k={c.k} xmlns="http://www.w3.org/2000/svg" width={Math.round(px * c.asp)} height={px} viewBox={c.vb}><ObjDefs />{c.node}</svg>;
+					const px = Math.round((c.dyn ? fit(spec.cards as Paper[], spec.cam, c.k, c.px ?? 600) : c.px ?? 600) * (res < 1 ? 0.6 : 1)), art = <svg data-k={c.k} xmlns="http://www.w3.org/2000/svg" width={Math.round(px * c.asp)} height={px} viewBox={c.vb}><ObjDefs />{c.node}</svg>;
 					return c.dyn ? <React.Fragment key={c.k}>{art}</React.Fragment> : <Freeze key={c.k} frame={c.fz ?? 0}>{art}</Freeze>;
 				})}
 			</div>

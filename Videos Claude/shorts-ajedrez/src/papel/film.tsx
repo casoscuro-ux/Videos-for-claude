@@ -23,7 +23,7 @@ export const film = (shots: Shot[], end: number): Film => {
 const N = 7;
 export const wipesAt = (fl: Film, g: number): React.ReactNode => fl.shots.map((s, i) => {
 	const d = g - fl.starts[i]; if (!s.into || i === 0 || d < -N || d > N) return null;
-	const [a, b, dir] = s.into, W = 1500, sheet = (lag: number, c: string, k: number) => {
+	const [a, b, dir] = s.into, W = 1280, sheet = (lag: number, c: string, k: number) => {
 		const x = (((d - lag) / N) * 1500 - W / 2 + 540) * 1, L: string[] = [], R: string[] = [];
 		for (let j = 0; j <= 26; j++) { const y = (j / 26) * 2000 - 40; L.push(`${x + rnd(j, k, i) * 26 + 40 * Math.sin(j * 0.4 + k)},${y}`); R.unshift(`${x + W + rnd(j, k + 5, i) * 26 + 40 * Math.sin(j * 0.5 + k)},${y}`); }
 		return <polygon key={k} points={[...L, ...R].join(' ')} fill={c} stroke="#fff4e2" strokeWidth={16} strokeLinejoin="round" />;

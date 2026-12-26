@@ -27,7 +27,7 @@ const shots: Shot[] = [
 		return {set: 'jet', env: 'day', sun: JETSUN, cam: c, focus: [-0.95, 1.2, 0], blur: 6, cards: [sit('fischerOld', [-0.98, 0, -0.04], 90, [-0.45, 1.3, 1.75], {talking: true, mood: 'tense', px: 1500, act: 'lap', pose: {tilt: -3}}), mic([mix(-0.18, -0.42, ss(f, 0, 9)), 0.92, 0.3], 0.3, {rot: -28})]};
 	}},
 	{id: 'campeon', s: 4.0, into: ['#e8584f', '#ffc53d', -1], go: (f, d) => {
-		const a = mix(-0.55, 0.28, ss(f, -20, d + 14)), c = {p: [Math.sin(a) * 6, mix(0.85, 1.75, ss(f, 0, d)), 1.0 + Math.cos(a) * 6.3] as P3, l: [0, 1.0, 1.0] as P3, fov: 37};
+		const a = mix(-0.55, 0.28, ss(f, -20, d + 14)), c = {p: [Math.sin(a) * 6, mix(1.3, 1.8, ss(f, 0, d)), 1.0 + Math.cos(a) * 6.3] as P3, l: [0, 1.0, 1.0] as P3, fov: 37};
 		return {set: 'stage72', env: 'stage', cam: c, spots: [warm(0, 1.3, 1.9, 0.95), warm(0, -1, 3, 0.4)], pcs: setup(B0, 'f72g6'), props: {...F72, ...boardOn(B0), clockA: {at: [0, 0.7, -0.42]}}, cards: [stand('fischer', [0, 0, 1.3], 0, [0, 1, 5], {mood: 'grin', px: 1300, pose: {armN: [-150 - 6 * Math.sin(f * 0.3), -14], armF: [22, -30], legN: [-5, 0], legF: [5, 0]}}), wreath([0.0, 1.02, 1.36], 0.92), ...crowd(f, hall, 'clap', 'back')]};
 	}},
 	// ---- childhood
