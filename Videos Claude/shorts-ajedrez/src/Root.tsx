@@ -85,6 +85,7 @@ const Enigma: React.FC = () => <Short shots={TLR.shots} scenes={ENIGMA_SCENES} i
 
 import {Witty, WittyStills} from './witty/Witty';
 import {WittyCast} from './witty/Cast';
+import {Papel, PapelCast, papelFrames, PapelStills} from './papel/Papel';
 import {TOTAL as WITTY_TOTAL} from './witty/shots';
 const INTO_AL: Record<string, T> = {
 	A02: {k: 'cut'},
@@ -114,6 +115,10 @@ export const RemotionRoot: React.FC = () => (
 		<Composition id="Alane" component={Alane} durationInFrames={TLAL.total} fps={30} width={1080} height={1920} />
 		<Composition id="Witty" component={Witty} durationInFrames={WITTY_TOTAL} fps={30} width={1080} height={1920} />
 		<Composition id="WittyCast" component={WittyCast} durationInFrames={60} fps={30} width={2700} height={1300} />
+		<Composition id="Fischer13" component={Papel} defaultProps={{n: 13 as const}} durationInFrames={papelFrames(13)} fps={30} width={1080} height={1920} />
+		<Composition id="Nepo14" component={Papel} defaultProps={{n: 14 as const}} durationInFrames={papelFrames(14)} fps={30} width={1080} height={1920} />
+		<Composition id="PapelStills" component={PapelStills} defaultProps={{frames: [0], n: 13 as const}} calculateMetadata={({props}) => ({durationInFrames: props.frames.length})} fps={30} width={1080} height={1920} />
+		<Composition id="PapelCast" component={PapelCast} defaultProps={{who: ['fischer', 'fischerKid', 'fischerOld', 'fischerCap', 'spassky', 'caruana'] as ('fischer')[]}} durationInFrames={60} fps={30} width={2700} height={1400} />
 		<Composition id="WittyStills" component={WittyStills} defaultProps={{frames: [0]}} calculateMetadata={({props}) => ({durationInFrames: props.frames.length})} fps={30} width={1080} height={1920} />
 		<Composition id="Sheet" component={Sheet} durationInFrames={30} fps={30} width={1080} height={1920} />
 		<Composition id="KeySheet" component={KeySheet} durationInFrames={30} fps={30} width={1080} height={1920} />

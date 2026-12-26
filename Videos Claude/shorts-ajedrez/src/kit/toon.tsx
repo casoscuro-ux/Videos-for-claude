@@ -2,7 +2,7 @@ import React from 'react';
 import {useCurrentFrame} from 'remotion';
 import {Cut, ngon, Pt, rnd, strip} from './paper';
 import {Obj} from './obj';
-import {GothamHead, WittyHead} from './portraits';
+import {GothamHead, HeadProps, WittyHead} from './portraits';
 
 // ---------- colour ----------
 const hx = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -61,12 +61,17 @@ export type Look = {
 	brows?: number; // brow thickness multiplier
 	helmet?: boolean; // astronaut glass helmet
 	part?: boolean; // slick side-parted hair (1920s)
-	portrait?: 'gotham' | 'witty'; // caricature head drawn from photos (portraits.tsx)
+	portrait?: 'gotham' | 'witty' | React.FC<HeadProps>; // caricature head drawn from photos (portraits.tsx)
+	head?: number; // head size multiplier (children)
+	vest?: string; // waistcoat over the shirt-coloured jacket
+	plaid?: [string, string]; // jacket check lines
+	collar?: boolean; // with sweater: open shirt collar showing at the neck
 	hoodie?: boolean; // with sweater: hood, zip, strings, pocket
 	print?: [string, string, string]; // with sweater: open collar, buttons and a printed pattern in these colours
 	faceless?: boolean; // full-face mask: no eyes, brows, nose or mouth
 };
-export type Pose = {armN?: Arm; armF?: Arm; legN?: Leg; legF?: Leg; lean?: number; tilt?: number; eye?: [number, number]; handN?: Hand; handF?: Hand};
+export type Pose = {armN?: Arm; armF?: Arm; legN?: Leg; legF?: Leg; lean?: number; tilt?: number; eye?: [number, number]; handN?: Hand; handF?: Hand; lap?: number; cover?: number}; // cover 0..1: both palms over the eyes, seen from the front
+// // lap: thigh foreshortening for people seated facing the camera (front/back views)
 
 export const LOOKS: Record<string, Look> = {
 	// Hikaru: black spiky hair, cobalt blazer, white shirt
@@ -91,7 +96,7 @@ const TORSO = 176;
 
 const dir = (a: number): Pt => [Math.sin((a * Math.PI) / 180), Math.cos((a * Math.PI) / 180)];
 const add = (p: Pt, d: Pt, l: number): Pt => [p[0] + d[0] * l, p[1] + d[1] * l];
-const footDrop = (l: Leg) => T * Math.cos((l[0] * Math.PI) / 180) + S * Math.cos(((l[0] - l[1]) * Math.PI) / 180) + 16;
+const footDrop = (l: Leg, T: number) => T * Math.cos((l[0] * Math.PI) / 180) + S * Math.cos(((l[0] - l[1]) * Math.PI) / 180) + 16;
 
 // Hairline height over the face-relative longitude lam (0 = nose).
 const hairline = (lam: number, style: Look['style']) => {
@@ -240,7 +245,7 @@ const ArmShape: React.FC<{sh: Pt; arm: Arm; look: Look; seed: number; hand: Hand
 	);
 };
 
-const LegShape: React.FC<{hip: Pt; leg: Leg; look: Look; seed: number; front: boolean; dark?: number}> = ({hip, leg, look, seed, front, dark = 1}) => {
+const LegShape: React.FC<{hip: Pt; leg: Leg; look: Look; seed: number; front: boolean; dark?: number; T: number}> = ({hip, leg, look, seed, front, dark = 1, T}) => {
 	const kn = add(hip, dir(leg[0]), T);
 	const an = add(kn, dir(leg[0] - leg[1]), S);
 	const p = tone(look.pants, dark);
@@ -395,7 +400,8 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 	const psi = YAW[view];
 	const legN: Leg = pose.legN ?? [3, 4];
 	const legF: Leg = pose.legF ?? [-3, 4];
-	const hipY = hip ?? ground - Math.max(footDrop(legN), footDrop(legF)) * s;
+	const TH = T * (pose.lap ?? 1);
+	const hipY = hip ?? ground - Math.max(footDrop(legN, TH), footDrop(legF, TH)) * s;
 	const br = breathe ? nz(f / 22, seed) * 1.6 : 0;
 	const lean = (pose.lean ?? 0) + (breathe ? nz(f / 37, seed + 3) * 1.2 : 0);
 	const tilt = (pose.tilt ?? 0) + (breathe ? nz(f / 29, seed + 5) * 2.5 : 0);
@@ -447,6 +453,9 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 				const y = -TORSO + 18 + (i / 26) * 168, x = rnd(i, 3, 1) * SW * 0.68, a = rnd(i, 5, 2) * 360;
 				return <g key={i} transform={`translate(${x} ${y}) rotate(${a})`}><Cut pts={i % 5 === 0 ? [[-13, 0], [-3, -6], [6, -4], [15, 0], [5, 3], [-4, 6]] : [[-9, 0], [0, -4.5], [9, 0], [0, 4.5]]} fill={look.print![i % 5 === 0 ? 1 + (i % 2) : 0]} edge={0} seed={seed + 90 + i} boil={0.3} /></g>;
 			})}
+			{look.plaid && <>{[0, 1, 2, 3, 4, 5].map((i) => <Cut key={`h${i}`} pts={strip([-SW * 0.9, -TORSO + 24 + i * 29], [SW * 0.9 + fb, -TORSO + 24 + i * 29], 3.4)} fill={look.plaid![i % 2]} edge={0} seed={seed + 120 + i} boil={0.3} />)}{[-0.72, -0.4, 0.42, 0.74].map((q, i) => <Cut key={`v${i}`} pts={strip([q * SW, -TORSO + 12], [q * SW * 0.94 + fb * 0.6, 12], 3.4)} fill={look.plaid![i % 2]} edge={0} seed={seed + 130 + i} boil={0.3} />)}</>}
+			{look.vest && (isBack ? <Cut pts={[[-SW * 0.72, -TORSO + 2], [SW * 0.72, -TORSO + 2], [SW * 0.8, -78], [SW * 0.92, 14], [-SW * 0.92, 14], [-SW * 0.8, -78]]} fill={look.vest} edge={0} seed={seed + 140} />
+				: <Cut pts={[[-SW * 0.74, -TORSO + 3], [x0 - ws - 2, -TORSO - 2], [x0, -84], [x0 + ws + 2, -TORSO - 2], [SW * 0.74, -TORSO + 3], [SW * 0.84 + fb, -78], [SW * 0.92 + fb, 14], [-SW * 0.92, 14], [-SW * 0.84, -78]]} fill={look.vest} edge={0} seed={seed + 140} />)}
 			{isBack && look.hoodie ? (
 				<Cut pts={[[-SW * 0.62, -TORSO - 6], [SW * 0.62, -TORSO - 6], [SW * 0.66, -TORSO + 26], [0, -TORSO + 62], [-SW * 0.66, -TORSO + 26]]} fill={tone(J, 1.12)} edge={0} seed={seed + 53} />
 			) : look.hoodie ? (
@@ -469,11 +478,22 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 					<Cut pts={strip([0, -TORSO + 8], [0, 12], 3, 3)} fill={tone(J, 0.75)} edge={0} seed={seed + 53} />
 					<Cut pts={[[-SW * 0.45, -TORSO - 2], [SW * 0.45, -TORSO - 2], [SW * 0.38, -TORSO + 14], [-SW * 0.38, -TORSO + 14]]} fill={tone(J, 0.85)} edge={0} seed={seed + 54} />
 				</>
+			) : look.sweater && look.collar ? (
+				<>
+					<Cut pts={[[x0 - ws, -TORSO - 6], [x0 + ws, -TORSO - 6], [x0, -TORSO + 26]]} fill={look.skin} edge={0} seed={seed + 55} />
+					{[-1, 1].map((q) => <Cut key={q} pts={[[x0 + q * (ws - 6), -TORSO - 12], [x0 + q * (ws + 12), -TORSO - 2], [x0 + q * (ws + 2), -TORSO + 28], [x0 + q * 2, -TORSO + 26]]} fill={look.shirt} edge={0} seed={seed + 56 + q} />)}
+					{[-0.66, -0.33, 0.36, 0.7].map((q, i) => <Cut key={`r${i}`} pts={strip([q * SW, -TORSO + 34], [q * SW * 0.94 + fb * 0.5, 8], 3)} fill={tone(J, 1.13)} edge={0} seed={seed + 150 + i} boil={0.3} />)}
+				</>
 			) : look.sweater ? (
 				<>
 					<Cut pts={[[x0 - ws, -TORSO - 2], [x0 + ws, -TORSO - 2], [x0 + ws * 0.7, -TORSO + 14], [x0 - ws * 0.7, -TORSO + 14]]} fill={tone(J, 0.82)} edge={0} seed={seed + 55} />
 					<Cut pts={strip([-SW * 0.8, -36], [SW * 0.8 + fb, -36], 5, 5)} fill={tone(J, 0.86)} edge={0} seed={seed + 56} />
 					<Cut pts={strip([-SW * 0.8, -20], [SW * 0.8 + fb, -20], 5, 5)} fill={tone(J, 0.86)} edge={0} seed={seed + 57} />
+				</>
+			) : look.vest ? (
+				<>
+					{[-1, 1].map((q) => <Cut key={q} pts={[[x0 + q * 2, -TORSO + 20], [x0 + q * (ws + 4), -TORSO - 8], [x0 + q * (ws + 10), -TORSO + 14], [x0 + q * 10, -TORSO + 40]]} fill={tone(J, 0.92)} edge={0} seed={seed + 58 + q} />)}
+					{[0, 1, 2].map((i) => <Cut key={i} pts={ngon(x0 + 1, -66 + i * 26, 3.6, 3.6, 6, seed + i)} fill={tone(look.vest!, 1.35)} edge={0} seed={seed + 62 + i} />)}
 				</>
 			) : (
 				<>
@@ -501,8 +521,8 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 	const head = (
 		<g transform={`translate(${sinp * 9} ${-TORSO - 76 + br * 0.5}) rotate(${tilt} 0 ${RV})`}>
 			{look.portrait ? (
-				<g transform={`translate(0 ${RV + 4}) scale(1.24) translate(0 -72)`}>
-					{React.createElement(look.portrait === 'gotham' ? GothamHead : WittyHead, {psi, skin: look.skin, mood, mouth, lid, eye, seed: seed + 100, sway})}
+				<g transform={`translate(0 ${RV + 4}) scale(${1.24 * (look.head ?? 1)}) translate(0 -72)`}>
+					{React.createElement(look.portrait === 'gotham' ? GothamHead : look.portrait === 'witty' ? WittyHead : look.portrait, {psi, skin: look.skin, mood, mouth, lid, eye, seed: seed + 100, sway})}
 				</g>
 			) : (
 				<Head psi={psi} look={look} mood={mood} mouth={mouth} lid={lid} eye={eye} seed={seed + 100} sway={sway} />
@@ -514,8 +534,8 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 	const nearArm = <ArmShape sh={shN} arm={armN} look={look} seed={seed + 220} hand={handN} hold={holdN} />;
 	const legs = (
 		<>
-			<LegShape hip={hipF} leg={legF} look={look} seed={seed + 240} front={front} dark={sideDraw ? dk : 1} />
-			<LegShape hip={hipN} leg={legN} look={look} seed={seed + 260} front={front} />
+			<LegShape T={TH} hip={hipF} leg={legF} look={look} seed={seed + 240} front={front} dark={sideDraw ? dk : 1} />
+			<LegShape T={TH} hip={hipN} leg={legN} look={look} seed={seed + 260} front={front} />
 		</>
 	);
 
@@ -530,6 +550,17 @@ export const Toon: React.FC<ToonProps> = ({x, ground = 1500, hip, s = 1, view = 
 					{head}
 					{!sideDraw && farArm}
 					{nearArm}
+					{pose.cover ? (
+						<g transform={`translate(${sinp * 9} ${-TORSO - 76 + br * 0.5 + (1 - pose.cover) * 46}) rotate(${tilt} 0 ${RV})`}>
+							{[-1, 1].map((q) => ['#a4604c', look.skin].map((k, u) => (
+								<g key={`${q}${u}`} transform={`translate(${q * 31} -20) rotate(${-q * 14}) scale(${q} 1)`}>
+									<Cut pts={ngon(2, 22, u ? 24 : 27, u ? 25 : 28, 10, 5)} fill={k} edge={0} seed={seed + 300 + q} boil={0.4} />
+									{[-19, -6, 7, 19].map((x, i) => <Cut key={i} pts={strip([x * 0.86, 14], [x * 1.05 - 2, [-20, -30, -31, -23][i]], u ? 12 : 17, u ? 10 : 15)} fill={k} edge={0} seed={seed + 310 + i} boil={0.4} />)}
+									<Cut pts={strip([16, 30], [31, 8], u ? 12 : 17, u ? 9 : 14)} fill={k} edge={0} seed={seed + 320} boil={0.4} />
+								</g>
+							)))}
+						</g>
+					) : null}
 				</g>
 			</g>
 		</Obj>

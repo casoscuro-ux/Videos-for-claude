@@ -6,14 +6,14 @@ import type {Mood} from './toon';
 
 export type HeadProps = {psi: number; skin: string; mood: Mood; mouth: number; lid: number; eye: [number, number]; seed: number; sway: number};
 // skin shadow: warm, not the cool violet that toon's tone() gives to cloth
-const warm = (h: string, k: number) => '#' + [1, 3, 5].map((i, j) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - (1 - k) * [0.55, 1, 1.15][j])).toString(16).padStart(2, '0')).join('');
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+export const warm = (h: string, k: number) => '#' + [1, 3, 5].map((i, j) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - (1 - k) * [0.55, 1, 1.15][j])).toString(16).padStart(2, '0')).join('');
+export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const curve = (pts: [number, number][], a: number) => {
 	for (let i = 1; i < pts.length; i++) if (a <= pts[i][0]) { const t = (a - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]); return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t * t * (3 - 2 * t); }
 	return pts[pts.length - 1][1];
 };
 // hair mass: a top contour (absolute points, left to right) closed by the hairline seen from this yaw
-const hairMass = (top: Pt[], line: [number, number][], psi: number, rx: number, jag = 0): Pt[] => {
+export const hairMass = (top: Pt[], line: [number, number][], psi: number, rx: number, jag = 0): Pt[] => {
 	const low: Pt[] = [];
 	for (let i = 0; i <= 22; i++) { const u = Math.PI / 2 - (i / 22) * Math.PI, lam = wrap(u - psi); low.push([rx * Math.sin(u), curve(line, Math.abs(lam)) + (i % 2 ? jag : 0)]); }
 	return [...top, ...low];
@@ -21,7 +21,7 @@ const hairMass = (top: Pt[], line: [number, number][], psi: number, rx: number, 
 const browTilt: Record<Mood, number> = {calm: 0, smile: -1, grin: -3, sad: 8, shock: -3, focus: -7, tense: 7}; // + = inner end up
 const browLift: Record<Mood, number> = {calm: 0, smile: 2, grin: 5, sad: 3, shock: 11, focus: -3, tense: 2};
 
-const Features: React.FC<HeadProps & {rx: number; iris: string; browC: string; browW: number; lip: string; noseW: number; glasses?: boolean; smileW: number}> = ({psi, skin, mood, mouth, lid, eye, seed, rx, iris, browC, browW, lip, noseW, glasses, smileW}) => {
+export const Features: React.FC<HeadProps & {rx: number; iris: string; browC: string; browW: number; lip: string; noseW: number; glasses?: boolean; smileW: number; eyeH?: number; browY?: number; frame?: string}> = ({psi, skin, mood, mouth, lid, eye, seed, rx, iris, browC, browW, lip, noseW, glasses, smileW, eyeH = 1, browY = 0, frame = '#fff1dc'}) => {
 	const px = (lam: number) => rx * 0.94 * Math.sin(lam + psi), sq = (lam: number) => 0.3 + 0.7 * Math.max(0, Math.cos(lam + psi)), sp = Math.sin(psi);
 	const eyes = [-0.47, 0.47].filter((l) => Math.cos(l + psi) > 0.14);
 	const nx = px(0), smile = {calm: 2, smile: 7, grin: 10, sad: -6, shock: 0, focus: 1, tense: -2}[mood];
@@ -29,8 +29,8 @@ const Features: React.FC<HeadProps & {rx: number; iris: string; browC: string; b
 	return (
 		<>
 			{eyes.map((l, i) => {
-				const x = px(l), k = sq(l), o = Math.max(0.1, 1 - lid) * (mood === 'shock' ? 1.18 : mood === 'focus' ? 0.8 : 1), s = l < 0 ? 1 : -1;
-				const ix = x + eye[0] * 4 * k + sp * 2.5, iy = -5 + eye[1] * 3.5, by = -28 - browLift[mood];
+				const x = px(l), k = sq(l), o = eyeH * Math.max(0.1, 1 - lid) * (mood === 'shock' ? 1.18 : mood === 'focus' ? 0.8 : 1), s = l < 0 ? 1 : -1;
+				const ix = x + eye[0] * 4 * k + sp * 2.5, iy = -5 + eye[1] * 3.5, by = -28 + browY - browLift[mood];
 				return (
 					<g key={i}>
 						<Cut pts={ngon(x, -5, 13.5 * k, 10.5 * o, 12, seed + i)} fill="#fffaf2" edge={0} seed={seed + 20 + i} boil={0.3} />
@@ -58,28 +58,28 @@ const Features: React.FC<HeadProps & {rx: number; iris: string; browC: string; b
 				<g>
 					{eyes.map((l, i) => {
 						const x = px(l), k = sq(l), p = ngon(x, -2, 21.5 * k, 20, 14, 3).map((q) => q.join(',')).join(' ');
-						return <g key={i}><polygon points={p} fill="#eaf6ff" fillOpacity={0.2} stroke="#7d5f50" strokeWidth={8.4} strokeLinejoin="round" /><polygon points={p} fill="none" stroke="#fff1dc" strokeWidth={5} strokeLinejoin="round" /><path d={`M${x - 11 * k} ${-12} L${x - 3 * k} ${-17}`} stroke="#fff" strokeWidth={3} opacity={0.85} /></g>;
+						return <g key={i}><polygon points={p} fill="#eaf6ff" fillOpacity={0.2} stroke="#7d5f50" strokeWidth={8.4} strokeLinejoin="round" /><polygon points={p} fill="none" stroke={frame} strokeWidth={5} strokeLinejoin="round" /><path d={`M${x - 11 * k} ${-12} L${x - 3 * k} ${-17}`} stroke="#fff" strokeWidth={3} opacity={0.85} /></g>;
 					})}
-					{eyes.length > 1 && <><path d={`M${px(-0.47) + 20 * sq(-0.47)} -6 Q${(px(-0.47) + px(0.47)) / 2} -13 ${px(0.47) - 20 * sq(0.47)} -6`} fill="none" stroke="#7d5f50" strokeWidth={8} /><path d={`M${px(-0.47) + 20 * sq(-0.47)} -6 Q${(px(-0.47) + px(0.47)) / 2} -13 ${px(0.47) - 20 * sq(0.47)} -6`} fill="none" stroke="#fff1dc" strokeWidth={4.6} /></>}
+					{eyes.length > 1 && <><path d={`M${px(-0.47) + 20 * sq(-0.47)} -6 Q${(px(-0.47) + px(0.47)) / 2} -13 ${px(0.47) - 20 * sq(0.47)} -6`} fill="none" stroke="#7d5f50" strokeWidth={8} /><path d={`M${px(-0.47) + 20 * sq(-0.47)} -6 Q${(px(-0.47) + px(0.47)) / 2} -13 ${px(0.47) - 20 * sq(0.47)} -6`} fill="none" stroke={frame} strokeWidth={4.6} /></>}
 				</g>
 			)}
 		</>
 	);
 };
 // temple arm of the glasses, from the lens to the ear
-const Temple: React.FC<{psi: number; rx: number}> = ({psi, rx}) => (
+export const Temple: React.FC<{psi: number; rx: number; frame?: string}> = ({psi, rx, frame = '#fff1dc'}) => (
 	<>{[-1, 1].map((s) => {
 		const a = s * 0.47 + psi, b = s * 1.5 + psi;
 		if (Math.cos(b) < -0.25 || Math.cos(a) < 0.1) return null;
 		const x1 = rx * 0.94 * Math.sin(a) + s * 21 * (0.3 + 0.7 * Math.cos(a)), x2 = rx * Math.sin(b);
-		return <g key={s}><path d={`M${x1} -8 L${x2} -6`} stroke="#7d5f50" strokeWidth={8} /><path d={`M${x1} -8 L${x2} -6`} stroke="#fff1dc" strokeWidth={4.6} /></g>;
+		return <g key={s}><path d={`M${x1} -8 L${x2} -6`} stroke="#7d5f50" strokeWidth={8} /><path d={`M${x1} -8 L${x2} -6`} stroke={frame} strokeWidth={4.6} /></g>;
 	})}</>
 );
-const ears = (psi: number, rx: number, skin: string, seed: number) => [-Math.PI / 2, Math.PI / 2].map((l, i) => {
+export const ears = (psi: number, rx: number, skin: string, seed: number) => [-Math.PI / 2, Math.PI / 2].map((l, i) => {
 	const u = l + psi, d = Math.cos(u);
 	return d < -0.3 ? null : <g key={i}><Cut pts={ngon(rx * 1.0 * Math.sin(u), 5, 10 + 5 * Math.abs(d), 17, 9, seed + i)} fill={warm(skin, 0.9)} edge={0} seed={seed + 40 + i} boil={0.3} /><Cut pts={ngon(rx * 1.02 * Math.sin(u), 6, 4 + 3 * Math.abs(d), 9, 7, seed + i)} fill={warm(skin, 0.68)} edge={0} seed={seed + 42 + i} boil={0.3} /></g>;
 });
-const skull = (psi: number, half: [number, number][]): Pt[] => { const s = Math.sin(psi); return [...half.map(([x, y]) => [x + s * Math.max(0, y) * 0.16, y] as Pt), ...[...half].reverse().map(([x, y]) => [-x + s * Math.max(0, y) * 0.16, y] as Pt)]; };
+export const skull = (psi: number, half: [number, number][]): Pt[] => { const s = Math.sin(psi); return [...half.map(([x, y]) => [x + s * Math.max(0, y) * 0.16, y] as Pt), ...[...half].reverse().map(([x, y]) => [-x + s * Math.max(0, y) * 0.16, y] as Pt)]; };
 
 // GothamChess: tall dark curls over short sides, clear round glasses, trimmed full beard, strong brows
 export const GothamHead: React.FC<HeadProps> = (p) => {
